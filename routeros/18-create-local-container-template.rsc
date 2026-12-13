@@ -20,12 +20,14 @@
 :local ownerPhone "TELEFONE_DA_CONTA_OWNER_COM_DDI"
 :local adminCIDRs "10.77.77.0/24"
 :local routerPassword "SENHA_REST_FORTE_COM_32_CARACTERES_OU_MAIS"
+:local tlsKeyPassphrase "PREENCHER_LOCALMENTE"
 
 :if ($portalOrigin = "https://hme0b2p34as.sn.mynetname.net" && [:len [/ip cloud get dns-name]] = 0) do={ :error "Configure IP Cloud antes." }
 :if ($portalOrigin != ("https://" . [/ip cloud get dns-name])) do={ :error "portalOrigin deve corresponder exatamente ao DNS atual do IP Cloud." }
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS" || [:len $encryptionKey] != 44) do={ :error "DATA_ENCRYPTION_KEY precisa ser Base64 de exatamente 32 bytes." }
 :if ($ownerPhone = "TELEFONE_DA_CONTA_OWNER_COM_DDI" || [:len $ownerPhone] < 10) do={ :error "Preencha ADMIN_OWNER_PHONE com telefone normalizado incluindo DDI." }
 :if ($adminCIDRs = "" || $adminCIDRs = "0.0.0.0/0") do={ :error "ADMIN_ALLOWED_CIDRS precisa restringir o painel à VPN." }
+:if ($tlsKeyPassphrase = "PREENCHER_LOCALMENTE" || [:len $tlsKeyPassphrase] < 8) do={ :error "Defina TLS_KEY_PASSPHRASE igual à usada no script 14." }
 :if ($routerPassword = "SENHA_REST_FORTE_COM_32_CARACTERES_OU_MAIS" || [:len $routerPassword] < 24) do={ :error "Defina senha REST forte com pelo menos 24 caracteres." }
 
 :local diskIDs [/disk find where mount-point=$mountPoint]
@@ -49,7 +51,7 @@
 :local cids [/container find where name=$containerName]
 :if ([:len $cids] != 1) do={ :error "Esperado exatamente um Container local ernestonet." }
 :local cid [:pick $cids 0]
-:if ([/container get $cid status] != "stopped") do={ :error "Container precisa estar stopped; nenhuma alteração aplicada." }
+:if ([:len [/container find where name=$containerName and running]] > 0) do={ :error "Container está em execução; pare-o antes de alterar mounts/envs." }
 :if ([/container get $cid root-dir] != $rootDir) do={ :error "root-dir diferente de rootfs-v2; abortando para preservar os dados." }
 :if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Envlist ERNESTONET_ENV já existe; revise antes de repetir." }
 :if ([:len [/container mounts find where name=$dataMount]] > 0 || [:len [/container mounts find where name=$certMount]] > 0) do={ :error "Mounts já existem; revise antes de repetir." }
@@ -92,6 +94,7 @@
 /container envs add list=$envList key=ROUTEROS_CA_FILE value="/certs/router-ca.crt"
 /container envs add list=$envList key=TLS_CERT_FILE value="/certs/api.crt"
 /container envs add list=$envList key=TLS_KEY_FILE value="/certs/api.key"
+/container envs add list=$envList key=TLS_KEY_PASSPHRASE value=$tlsKeyPassphrase
 /container envs add list=$envList key=DATA_FILE value="/var/lib/hotspot/state.json"
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
