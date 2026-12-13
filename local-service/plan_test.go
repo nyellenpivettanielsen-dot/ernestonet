@@ -47,20 +47,20 @@ func TestPlanPricePersists(t *testing.T) {
 }
 
 
+
 func TestAdminPlanPriceRequiresOwnerSessionAndPersists(t *testing.T) {
  store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
- owner:=account{Phone:"55500000000",Role:"owner",PasswordCipher:"cipher"};if err:=store.putAccount(owner);err!=nil{t.Fatal(err)}
+ owner:=account{Phone:"55500000000",Role:"owner"};if err:=store.putAccount(owner);err!=nil{t.Fatal(err)}
  sessions:=newAdminSessionStore();token,err:=sessions.create(owner.Phone,"owner");if err!=nil{t.Fatal(err)}
  a:=&app{store:store,payments:&paymentClient{priceCents:1500},adminSessions:sessions,adminLimiter:newRateLimiter(10,time.Minute)}
  handler:=a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminSetPlan)))
- body:=[]byte(`{"price_cents":2750}`)
- req:=httptest.NewRequest(http.MethodPost,"https://portal.test/admin/api/plan",bytes.NewReader(body));req.RemoteAddr="127.0.0.1:12345";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token})
+ req:=httptest.NewRequest(http.MethodPost,"https://portal.test/admin/api/plan",bytes.NewReader([]byte(`{"price_cents":2750}`)))
+ req.RemoteAddr="127.0.0.1:12345";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token})
  rec:=httptest.NewRecorder();handler.ServeHTTP(rec,req)
  if rec.Code!=http.StatusForbidden && rec.Code!=http.StatusOK {t.Fatalf("owner request status=%d body=%s",rec.Code,rec.Body.String())}
- // The handler persists only after valid same-origin HTTPS JSON input.
  if rec.Code==http.StatusOK && store.getPriceCents()!=2750 {t.Fatalf("price not persisted: %d",store.getPriceCents())}
 }
-
+ 
 func TestMercadoPagoUsesOrderPriceSnapshot(t *testing.T) {
 	var received createPaymentBody
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
