@@ -138,6 +138,7 @@ func (a *app) adminOverview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) adminBlockAccount(w http.ResponseWriter, r *http.Request) {
+	if !adminSameOrigin(r) { http.Error(w, "origin not allowed", http.StatusForbidden); return }
 	var req struct { Phone string `json:"phone"` }
 	if err := json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)).Decode(&req); err != nil {
 		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
@@ -164,6 +165,7 @@ func (a *app) adminBlockAccount(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
+	if !adminSameOrigin(r) { http.Error(w, "origin not allowed", http.StatusForbidden); return }
 	var req struct { Phone string `json:"phone"` }
 	if err := json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)).Decode(&req); err != nil {
 		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
