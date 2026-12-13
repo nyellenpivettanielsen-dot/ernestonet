@@ -26,7 +26,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 ## C. Janela temporária para pagamento
 - [ ] Confirmar que o botão usa o texto “Acessar por 10 minutos para concluir o pagamento”.
 - [ ] Confirmar que a janela de 10 minutos inicia pelo link do RouterOS, por MAC, e não é chamada de degustação no portal.
-- [ ] Confirmar que a janela não cria conta paga, crédito de 24h ou estado de pagamento aprovado.
+- [ ] Confirmar que a janela não cria conta paga, crédito de 30 dias ou estado de pagamento aprovado.
 - [ ] Confirmar que o usuário temporário aparece no painel como “Acesso temporário para pagamento”, sem inventar proprietário.
 - [ ] Confirmar encerramento da navegação geral aos 10 minutos e retorno ao portal.
 - [ ] Confirmar que, após o prazo, somente o portal/API local e o checkout hospedado InfinitePay permanecem acessíveis pelo Walled Garden; outros sites continuam bloqueados.
@@ -51,7 +51,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que o browser não consegue declarar pagamento aprovado.
 - [ ] Confirmar consulta server-side, payment ID, external_reference, BRL e valor original.
 - [ ] Simular pagamento pendente, aprovado, recusado, expirado, falha HTTP e resposta perdida na criação.
-- [ ] Confirmar recuperação de cobrança e que o prazo de 24h não é somado duas vezes.
+- [ ] Confirmar recuperação de cobrança e que o prazo de 30 dias não é somado duas vezes.
 
 ### InfinitePay
 - [ ] Configurar InfiniteTag e API Key `inchk_` pelo painel; confirmar cifragem no state.json e ausência da chave no browser/logs.
@@ -69,17 +69,25 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 
 ### Liberação no MikroTik
 - [ ] Confirmar que apenas confirmação server-side aprovada e valor correto cria/renova usuário Hotspot.
-- [ ] Confirmar perfil plano-24h e shared-users=3.
+- [ ] Confirmar perfil plano-30d e shared-users=3.
 - [ ] Simular RouterOS REST indisponível após aprovação e confirmar retry seguro.
 - [ ] Confirmar que usuário vencido é desativado e desconectado pelo worker.
 - [ ] Confirmar que trocar o provedor ativo não altera a credencial histórica de pedidos existentes.
 
 ## F. Validade e renovação
-- [ ] Confirmar 24h desde a aprovação real.
-- [ ] Renovar antes do vencimento: somar 24h ao vencimento atual.
-- [ ] Renovar depois do vencimento: iniciar 24h na nova aprovação.
+- [ ] Confirmar 30 dias desde a aprovação real.
+- [ ] Renovar antes do vencimento: somar 30 dias ao vencimento atual.
+- [ ] Renovar depois do vencimento: iniciar 30 dias na nova aprovação.
 - [ ] Reiniciar Container/roteador e confirmar que o vencimento não é perdido.
 - [ ] Testar NTP indisponível, relógio incorreto e duas tentativas simultâneas para o mesmo telefone.
+
+## F2. Preço do plano e renovação
+- [ ] Confirmar preço inicial de R$ 15,00 por 30 dias.
+- [ ] Alterar o preço com administrador autenticado; confirmar persistência após reinício do Container.
+- [ ] Confirmar que o novo preço aparece no portal e é usado em novas cobranças Mercado Pago e InfinitePay.
+- [ ] Confirmar que pedidos já criados mantêm o valor original mesmo após mudança de preço.
+- [ ] Confirmar que preço abaixo de R$ 1,00, acima do limite ou inválido é recusado.
+- [ ] Confirmar registro do preço e data de alteração no histórico administrativo.
 
 ## G. Painéis e administração
 - [ ] Confirmar lista de clientes com nome real cadastrado, telefone, e-mail, status, vencimento e aparelhos.
@@ -90,6 +98,9 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar configuração e troca de Mercado Pago/InfinitePay pelo painel.
 
 ## H. Segurança e operação
+- [ ] Confirmar que `/admin` e todas as rotas `/admin/api/*`, inclusive alteração de preço, exigem usuário e senha administrativa válidos.
+- [ ] Confirmar que credenciais de cliente não autenticam no painel administrativo.
+- [ ] Confirmar que IP fora da allowlist não consegue acessar a tela nem as APIs administrativas.
 - [ ] Confirmar HTTPS confiável em 443, 8443 e 8444.
 - [ ] Confirmar CORS restrito à origem do portal.
 - [ ] Confirmar admin Basic Auth, allowlist CIDR, 404 fora da allowlist e 401 para senha errada.
