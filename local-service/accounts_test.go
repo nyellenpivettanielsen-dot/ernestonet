@@ -82,16 +82,27 @@ func TestAdminCanStoreAndSelectInfinitePayWithoutExposingKey(t *testing.T) {
 	if contains(rec.Body.String(), "inchk_secret_test_key") { t.Fatal("API key leaked in admin response") }
 }
 
-func TestAdminPromotionMakesAccountFreeAndCannotPromoteOwner(t *testing.T) {
+func TestAdminPromotionPreservesPaidEntitlementAndPreviousBlockState(t *testing.T) {
  store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
- a:=account{Phone:"55511112222",PasswordCipher:"cipher",Disabled:true}
+ expiry:=time.Now().UTC().Add(10*24*time.Hour).Truncate(time.Second)
+ a:=account{Phone:"55511112222",PasswordCipher:"cipher",Disabled:true,ExpiresAt:expiry,LastPaymentID:"paid-1",Grants:[]paymentGrant{{PaymentID:"paid-1",ApprovedAt:time.Now().UTC(),DurationHours:30*24}}}
  if err:=store.putAccount(a);err!=nil{t.Fatal(err)}
- promoted,err:=store.promoteAccount(a.Phone,"55599990000");if err!=nil{t.Fatal(err)}
- if promoted.Role!="admin"||promoted.Disabled||!promoted.ExpiresAt.IsZero()||promoted.LastPaymentID!="admin-free"{t.Fatalf("unexpected promoted account: %+v",promoted)}
+ promoted,err:=store.promoteAccount(a.Phone,"55599990000","*A1");if err!=nil{t.Fatal(err)}
+ if promoted.Role!="admin"||promoted.Disabled||!promoted.ExpiresAt.Equal(expiry)||promoted.LastPaymentID!="paid-1"||len(promoted.Grants)!=1||!promoted.PromotedPreviousDisabled||promoted.RouterOSUserID!="*A1"{t.Fatalf("promotion did not preserve entitlements and record prior block: %+v",promoted)}
  persisted,ok:=store.getAccount(a.Phone);if !ok||persisted.Role!="admin"{t.Fatal("promotion was not persisted")}
  owner:=account{Phone:"55500000000",Role:"owner",PasswordCipher:"cipher"}
  if err:=store.putAccount(owner);err!=nil{t.Fatal(err)}
  if _,err:=store.demoteAccount(owner.Phone);err==nil{t.Fatal("owner demotion must be rejected")}
  demoted,err:=store.demoteAccount(a.Phone);if err!=nil{t.Fatal(err)}
- if demoted.Role!="customer"||!demoted.Disabled||!demoted.ExpiresAt.IsZero(){t.Fatalf("unexpected demotion: %+v",demoted)}
+ if demoted.Role!="customer"||!demoted.Disabled||!demoted.ExpiresAt.Equal(expiry)||len(demoted.Grants)!=1||demoted.PromotedPreviousDisabled{t.Fatalf("demotion did not restore prior blocked state and paid entitlement: %+v",demoted)}
+}
+
+func TestDemotingPromotedAdminRestoresStillValidPaidPlan(t *testing.T) {
+ store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
+ expiry:=time.Now().UTC().Add(5*24*time.Hour)
+ a:=account{Phone:"55522223333",PasswordCipher:"cipher",ExpiresAt:expiry,Grants:[]paymentGrant{{PaymentID:"paid-2",ApprovedAt:time.Now().UTC(),DurationHours:30*24}}}
+ if err:=store.putAccount(a);err!=nil{t.Fatal(err)}
+ if _,err:=store.promoteAccount(a.Phone,"55599990000","*A2");err!=nil{t.Fatal(err)}
+ demoted,err:=store.demoteAccount(a.Phone);if err!=nil{t.Fatal(err)}
+ if demoted.Disabled||demoted.Role!="customer"||!demoted.ExpiresAt.Equal(expiry){t.Fatalf("valid paid entitlement was not restored: %+v",demoted)}
 }
