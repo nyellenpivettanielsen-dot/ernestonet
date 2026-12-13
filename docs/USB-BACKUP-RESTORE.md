@@ -1,3 +1,5 @@
+> **Revisão necessária antes de executar:** este procedimento foi escrito para USB exclusivamente como backup e ainda não está alinhado ao plano de reavaliação do Kingston como possível armazenamento de runtime. O Kingston observado está em FAT32 e montado como `usb1-part1`; não está aprovado para rootfs de Container. Não execute o script 06 nem formate a unidade até concluir `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`, obter uma cópia externa verificada e autorizar explicitamente qualquer operação destrutiva. Se runtime e backup ficarem na mesma unidade física, isso não substitui uma segunda cópia desconectada.
+
 # Backup e restauração pelo USB
 
 ## O que o backup contém
