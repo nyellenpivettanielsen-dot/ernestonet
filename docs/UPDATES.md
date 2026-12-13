@@ -37,7 +37,7 @@ Depois que a imagem estiver instalada a partir do GHCR, a atualização normal n
 
 1. Publique uma nova tag, por exemplo `v1.0.1`, depois de validar CI e testes.
 2. Confirme que a Release foi criada e que o pacote GHCR contém a tag `stable` e a tag versionada.
-3. No MikroTik, execute `routeros/22-update-container-template.rsc`.
+3. No MikroTik, baixe `routeros/22-update-container-template.rsc` da branch/release aprovada e importe o arquivo pelo Terminal. A execução é manual e controlada; ainda não há botão de atualização no painel.
 4. Aguarde o pull/extract terminar e confirme que o Container voltou a `running`.
 5. Teste `https://SEU-HOSTNAME:8443/healthz`, login do painel, cadastro e operações sem pagamento real.
 
@@ -45,7 +45,7 @@ O comando RouterOS `/container update` atualiza a imagem remota configurada no C
 
 ## Rollback
 
-As tags versionadas não são sobrescritas. Para voltar, edite localmente a variável `targetImage` em `routeros/22-update-container-template.rsc` para a tag anterior, por exemplo `ghcr.io/nyellenpivetta-nielsen-dot/ernestonet:v1.0.0` (use o nome exato da conta: `nyellenpivettanielsen-dot`), execute o script e valide o serviço.
+As tags versionadas não são sobrescritas. Para voltar, edite localmente a variável `expectedImage` em `routeros/22-update-container-template.rsc` para a tag anterior, por exemplo `ghcr.io/nyellenpivettanielsen-dot/ernestonet:v1.0.0`, execute o script e valide o serviço.
 
 O rollback da imagem não reverte migrações de dados. Por isso, toda mudança futura de schema deve ser retrocompatível e migrar o estado de forma atômica, mantendo cópia de segurança antes de alterar o formato.
 
@@ -61,4 +61,4 @@ O rollback da imagem não reverte migrações de dados. Por isso, toda mudança 
 
 ## Estado de homologação
 
-O workflow automatiza build e publicação. A atualização pelo MikroTik depende de primeiro instalar o Container a partir do GHCR e validar no E50UG/RouterOS 7.20.8. Não aceitar pagamentos reais até completar os testes físicos, inclusive reboot, persistência dos dados, recuperação e confirmação server-side dos provedores.
+O workflow automatiza build e publicação; o administrador inicia a atualização executando o template no RouterOS. Não há ainda verificação periódica automática nem botão de atualização no painel. A atualização pelo MikroTik depende de primeiro instalar o Container a partir do GHCR e validar no E50UG/RouterOS 7.20.8. Não aceitar pagamentos reais até completar os testes físicos, inclusive reboot, persistência dos dados, recuperação e confirmação server-side dos provedores.
