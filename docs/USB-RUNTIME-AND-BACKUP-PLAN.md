@@ -74,7 +74,7 @@ O backup binário RouterOS é específico do equipamento. Para migração a outr
 
 - `routeros/23-usb-storage-preflight.rsc`: somente leitura; verifica mount-point, filesystem e espaço livre. Não mede desempenho.
 - `routeros/16-create-local-directories-template.rsc`: cria `ernestonet/rootfs`, `tmp`, `data`, `certs` e `portal` no volume ext4 e copia o Hotspot original sem modificar a origem.
-- `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExperimentalKingston=NO`; também exige ext4 e pelo menos 1 GiB livre.
+- `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExternalRuntime=NO`; exige volume ext4 e pelo menos 1 GiB livre. Kingston FAT32/USB 2.0 permanece não aprovado.
 - `routeros/06-usb-backup-template.rsc`: grava backup binário protegido e cópias recursivas de `data`, `certs`, `portal` e Hotspot original em `backups/`. Não copia `rootfs`, pois a imagem deve ser recuperada do GHCR por tag versionada. Exige ext4 e nomes exclusivos.
 
 Os templates são código versionado, não comandos já homologados. Devem ser revisados/importados em laboratório RouterOS 7.20.8 antes de uso. O script de backup requer política `sensitive` e permissões de arquivos adequadas.
