@@ -1,6 +1,6 @@
-# CRIA mounts, envlist e Container local para RouterOS 7.20.8.
-# IMPORTANTE: 7.20 usa mounts= e /container/mounts add name=...; nao use mountlists= (7.21+).
-# Tudo fica na NAND; USB e apenas backup.
+# CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.20.8.
+# IMPORTANTE: 7.20 usa mounts= e /container/mounts add name=...; nao use mountlists= (7.21+). GHCR precisa estar publico.
+# Dados/certificados/root-dir ficam na NAND; USB e apenas backup. Verifique espaco antes do pull.
 # Nao incluir MP_ACCESS_TOKEN: configure a conta pelo painel HTTPS /admin depois de iniciar.
 # Preencha todos os placeholders localmente. ROUTEROS_PASSWORD deve ser idêntica a restPassword no template 10. Apague a copia editada deste script apos executar. Nunca commitar valores reais.
 
@@ -9,7 +9,8 @@
 :local rootDir ($appRoot . "/rootfs")
 :local dataDir ($appRoot . "/data")
 :local certDir ($appRoot . "/certs")
-:local tarFile ($appRoot . "/hotspot-pix-armv5.tar")
+:local tmpDir ($appRoot . "/tmp")
+:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable"
 :local envList "HOTSPOT_PIX_ENV"
 :local dataMount "HOTSPOT_PIX_DATA"
 :local certMount "HOTSPOT_PIX_CERTS"
@@ -31,13 +32,13 @@
 :if ([:len [/file find where name=$rootDir]] = 0) do={ :error ("root-dir nao encontrado: " . $rootDir . "; execute script 16.") }
 :if ([:len [/file find where name=$dataDir]] = 0) do={ :error ("Diretorio data nao encontrado: " . $dataDir) }
 :if ([:len [/file find where name=$certDir]] = 0) do={ :error ("Diretorio certs nao encontrado: " . $certDir) }
-:if ([:len [/file find where name=$tarFile]] = 0) do={ :error ("TAR ARMv5 nao encontrado: " . $tarFile) }
+:if ([:len [/file find where name=$tmpDir]] = 0) do={ /file add name=$tmpDir type=directory }
 :if ([:len [/file find where name=($certDir . "/api.crt")]] = 0) do={ :error "Certificado publico api.crt nao encontrado; execute script 14." }
 :if ([:len [/file find where name=($certDir . "/api.key")]] = 0) do={ :error "Chave TLS api.key nao encontrada; execute script 14." }
 :if ([:len [/file find where name=($certDir . "/router-ca.crt")]] = 0) do={ :error "CA REST router-ca.crt nao encontrada; execute script 09." }
 :if ([:len [/interface veth find where name="veth-pix"]] = 0) do={ :error "VETH veth-pix nao encontrada; execute template 08." }
 :if ([:len [/user find where name="hotspot-pix-service"]] = 0) do={ :error "Usuario REST hotspot-pix-service nao encontrado; execute template 10." }
-:if ([:len [/ip hotspot user profile find where name="plano-24h"]] = 0) do={ :error "Perfil plano-24h nao encontrado; execute template 01." }
+:if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={ :error "Perfil plano-30d nao encontrado; execute template 01." }
 :if ([:len [/container find where name=$containerName]] > 0) do={ :error "Container ja existe; nao execute novamente." }
 :if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Env list ja existe; revise antes de executar." }
 
@@ -58,12 +59,14 @@
 /container envs add list=$envList key=TLS_KEY_FILE value="/certs/api.key"
 /container envs add list=$envList key=DATA_FILE value="/var/lib/hotspot/state.json"
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
-/container envs add list=$envList key=HOTSPOT_PROFILE value="plano-24h"
+/container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
 /container envs add list=$envList key=PRICE_CENTS value="1500"
 
+# O pacote GHCR deve estar PUBLICO. O tmpdir fica na NAND, sujeito a verificacao de espaco.
 # RouterOS 7.20.8 usa mounts= e envlists=.
-/container add file=$tarFile interface=veth-pix root-dir=$rootDir mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes auto-restart-interval=10s
+/container/config set registry-url=https://ghcr.io tmpdir=$tmpDir
+/container add remote-image=$image interface=veth-pix root-dir=$rootDir mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes auto-restart-interval=10s
 
-:put "Container importado. Aguarde status=stopped e depois execute /container start hotspot-pix-service."
+:put "Pull GHCR iniciado. Aguarde status=stopped e depois execute routeros/19-start-local-container-template.rsc."
 :put "Depois confira /container print detail e acesse https://<dns-name-ip-cloud>:8443/admin a partir do IP administrativo."
 :put "Configure o Access Token Mercado Pago no painel /admin; ele sera cifrado no state.json."
