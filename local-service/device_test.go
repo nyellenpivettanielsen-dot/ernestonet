@@ -135,3 +135,32 @@ func TestRemoveDeviceAccessDisconnectsOnlyMatchingUserAndMACCookie(t *testing.T)
 	if len(removedActive) != 1 || removedActive[0] != "*A1" { t.Fatalf("removed active sessions=%v", removedActive) }
 	if len(removedCookie) != 1 || removedCookie[0] != "*C1" { t.Fatalf("removed cookies=%v", removedCookie) }
 }
+
+
+func TestDisableAndDisconnectAlsoRevokesOfflineMACCookies(t *testing.T) {
+	var removed []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPatch && r.URL.Path == "/ip/hotspot/user/*U1":
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/active":
+			_, _ = w.Write([]byte("[]"))
+		case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/cookie":
+			_ = json.NewEncoder(w).Encode([]map[string]string{
+				{".id":"*C1","user":"51999990000","mac-address":"AA:BB:CC:00:00:01"},
+				{".id":"*C2","user":"51999990000","mac-address":"AA:BB:CC:00:00:02"},
+				{".id":"*C3","user":"51999990001","mac-address":"AA:BB:CC:00:00:03"},
+			})
+		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/ip/hotspot/cookie/"):
+			removed = append(removed, strings.TrimPrefix(r.URL.Path, "/ip/hotspot/cookie/"))
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client := &routerOSClient{baseURL:server.URL, http:server.Client()}
+	if err := client.disableAndDisconnect(context.Background(), "51999990000", "*U1"); err != nil { t.Fatal(err) }
+	if len(removed) != 2 || removed[0] != "*C1" || removed[1] != "*C2" { t.Fatalf("removed cookies=%v", removed) }
+}
