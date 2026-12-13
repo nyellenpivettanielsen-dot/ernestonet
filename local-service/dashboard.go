@@ -180,6 +180,9 @@ func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	password,err := a.vault.open(acct.PasswordCipher)
 	if err != nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível recuperar a credencial do cliente"}); return }
+	identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+	if identity.Role!="owner" && isPrivilegedAccount(acct) { writeJSON(w,http.StatusForbidden,map[string]string{"error":"administradores limitados não podem alterar outras contas administrativas"}); return }
+
 	ctx,cancel := context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
 	comment := "ernestonet admin-release expires="+acct.ExpiresAt.Format(time.RFC3339)
