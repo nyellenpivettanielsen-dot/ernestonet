@@ -18,8 +18,8 @@
 - Portal em português com cadastro, login, painel do cliente, renovação, QR Pix e checkout hospedado.
 - Cadastro guarda nome real informado pelo cliente, telefone e e-mail; conta sem plano não recebe acesso Hotspot.
 - Backend Go para linux/arm/v5 e imagem Docker scratch.
-- Mercado Pago: criação Pix, recuperação por referência, consulta server-side, validação de ID, referência, BRL e valor.
-- Mercado Pago: webhook HTTPS em `/api/v1/webhooks/mercadopago` com validação HMAC-SHA256 de `x-signature`/`x-request-id`, janela antirreplay de 5 minutos e confirmação independente via consulta autenticada do pagamento; webhook nunca libera acesso com base apenas no payload recebido.
+- Mercado Pago: novas cobranças Pix usam Checkout API Orders (`POST /v1/orders`) conforme o projeto HotSpot de referência; idempotência pela referência local, QR/copia e cola, recuperação por `external_reference`, consulta server-side por ID `ORD...` e validação de ID, referência, país Brasil, valor total e `total_paid_amount` integral. Pedidos antigos numéricos mantêm compatibilidade com Payments API.
+- Mercado Pago: webhook HTTPS em `/api/v1/webhooks/mercadopago` aceita IDs de order `ORD...` e IDs numéricos antigos; valida HMAC-SHA256 de `x-signature`/`x-request-id`, janela antirreplay de 5 minutos e confirmação independente via consulta autenticada da order/pagamento; webhook nunca libera acesso com base apenas no payload recebido.
 - InfinitePay: criação de link Checkout com pedido único e validade, retorno para o portal, webhook em listener HTTPS isolado na porta 8444 e confirmação via `payment_check` no servidor.
 - Credenciais Mercado Pago e InfinitePay cifradas em AES-256-GCM no state.json; pedidos guardam a credencial usada para reconciliação.
 - Provedor ativo selecionável no painel administrativo; o painel permite inserir Access Token Mercado Pago ou InfiniteTag/API Key InfinitePay.
@@ -42,7 +42,7 @@
 - Emitir certificado público IP Cloud/ACME e confirmar renovação.
 - Configurar IP administrativo e ADMIN_ALLOWED_CIDRS.
 - Aplicar o encaminhamento WAN TCP/8444 para o listener de webhook InfinitePay; se houver CGNAT, webhook de entrada não funcionará e a confirmação dependerá do retorno do comprador ao portal.
-- Inserir credenciais reais do gateway no painel. Configurar também `MERCADOPAGO_WEBHOOK_SECRET` como variável de ambiente secreta do container e cadastrar no painel do Mercado Pago a URL HTTPS `https://<dominio-publico>:8443/api/v1/webhooks/mercadopago` para notificações de pagamento; não colocar o segredo no GitHub ou no portal. InfinitePay Checkout não oferece sandbox; seu primeiro teste requer transação real de baixo valor. A documentação do provedor também informa que o cartão permanece disponível no Checkout, mesmo quando o Pix é habilitado.
+- Inserir credenciais reais do gateway no painel. Configurar também `MERCADOPAGO_WEBHOOK_SECRET` como variável de ambiente secreta do container e cadastrar no painel do Mercado Pago a URL HTTPS `https://<dominio-publico>:8443/api/v1/webhooks/mercadopago` para notificações de **orders** (Checkout API Orders); não colocar o segredo no GitHub ou no portal. InfinitePay Checkout não oferece sandbox; seu primeiro teste requer transação real de baixo valor. A documentação do provedor também informa que o cartão permanece disponível no Checkout, mesmo quando o Pix é habilitado.
 - Testar pagamento, renovação, estorno, vencimento, três aparelhos, MAC privado, DHCP hostname, Android/iOS/Windows, reboot, falha de energia e restauração USB.
 - Confirmar no Hotspot real que /ip/hotspot/active retorna MAC/endereço e que o IP visto pelo Container corresponde ao IP do cliente.
 - Confirmar DNS/certificado/CORS da API local e que appRoot/portal/alogin.html é selecionado pelo perfil Hotspot.
