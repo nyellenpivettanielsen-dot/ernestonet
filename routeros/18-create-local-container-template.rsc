@@ -2,9 +2,9 @@
 # Destino externo: usb1-part1/ernestonet (ext4). Nao usa NAND para rootfs/tmpdir/dados.
 # O Kingston observado e USB 2.0 e esta FAT32; NAO esta aprovado para producao.
 # Este template permanece bloqueado por padrao. So habilite o opt-in local apos:
-# (1) backup externo verificado; (2) volume ext4; (3) teste de leitura/escrita/desempenho;
-# (4) aceitacao explicita do risco de desempenho USB 2.0 para homologacao NAO produtiva.
-# Nao formata nem apaga arquivos. Nao incluir MP_ACCESS_TOKEN no envlist.
+# (1) backup externo verificado e segunda copia fisica; (2) volume ext4 aprovado;
+# (3) teste de leitura/escrita/desempenho e estabilidade; (4) homologacao do hardware.
+# Kingston FAT32/USB 2.0 observado nao esta aprovado. Nao formata nem apaga arquivos.
 
 :local mountPoint "usb1-part1"
 :local appRoot ($mountPoint . "/ernestonet")
@@ -39,7 +39,7 @@
 :if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
-:if ($adminCIDRs = "IP_ADMINISTRATIVO/32") do={ :error "Defina ADMIN_ALLOWED_CIDRS localmente." }
+:if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
 
 :foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={
