@@ -62,6 +62,12 @@ Não há implementação substituta segura a ser fingida com HTML/JS ou REST adm
 
 O gerenciamento remoto do MikroTik pode ser feito por WireGuard e, dentro da VPN, por WebFig/WinBox/REST com usuário de privilégio mínimo. Isso gerencia o roteador; não cria por si só um backend do portal nem um painel comercial para clientes.
 
+## Testes estáticos automatizados
+
+O workflow `.github/workflows/routeros-native-ci.yml` verifica a presença dos scripts, UTF-8 e invariantes básicas: auditoria/prova sem comandos de mutação, nomes documentados dos parâmetros de trial e ausência de chave privada no template WireGuard. É uma verificação estática; não valida sintaxe completa do RouterOS nem substitui execução no E50UG.
+
+O workflow legado `local-service-ci` foi ajustado para executar publicação de imagem Docker e atualização de release somente em `push` para `main`. Um run anterior disparado pelo PR ainda concluiu a publicação da imagem legada; não é artefato nativo e não deve ser usado como pacote de instalação do requisito atual.
+
 ## Próximos testes no E50UG
 
 - executar `routeros/30-native-capability-audit.rsc` (somente leitura);
