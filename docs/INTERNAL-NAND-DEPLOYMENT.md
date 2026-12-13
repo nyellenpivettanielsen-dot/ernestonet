@@ -58,14 +58,14 @@ O certificado público exportado inclui chave privada sem senha para que o Go co
 - Imagem Docker scratch, sem shell nem gerenciador de pacotes.
 - Serviço Go compilado estaticamente; painel administrativo embutido.
 - CA bundle para validar TLS de Mercado Pago e InfinitePay.
-- Importar TAR via WinBox e /container/add file=...; não compilar no roteador.
+- Publicar a imagem OCI ARMv5 no GHCR por uma tag versionada e instalar via remote-image; não compilar no roteador.
 - Root-dir é extraído na NAND, contra a recomendação da MikroTik.
 
 ## Rede do Container
 
 O template 08 prepara VETH 172.31.255.2/29 e bridge privada 172.31.255.1/29, NAT de saída e redirecionamento da API local. O template usa a LAN 192.168.88.1/24 vista no preflight anterior e exige WAN na interface list WAN. Conferir tudo antes; se a topologia atual divergir, ajustar o template.
 
-No RouterOS 7.20.8, o template 18 usa /container/mounts add name=... e a propriedade mounts= (não mountlists=, introduzida depois). O estado e certificados são bind mounts na NAND; o TAR fica em root-dir. O template 19 inicia o Container após status=stopped.
+No RouterOS 7.20.8, o template 18 usa /container/mounts add name=... e a propriedade mounts= (não mountlists=, introduzida depois). O estado e certificados são bind mounts na NAND; a imagem é baixada do GHCR com remote-image e extraída em root-dir. O template 19 inicia o Container após status=stopped. Atualizações posteriores usam /container update pelo template 22, sem substituir os mounts persistentes.
 
 O Container precisa:
 - alcançar RouterOS REST por HTTPS na VETH;
@@ -101,7 +101,7 @@ Antes da criação do Container, execute routeros/16-create-local-directories-te
 9. Executar script 13 para Hotspot HTTPS e login seguro.
 10. Executar script 08 para VETH/NAT, depois scripts 09 e 10 para REST interno e usuário dedicado.
 11. Exportar certificado público com script 14; copiar router-ca.crt para certs; configurar scheduler pelo script 15.
-12. Importar imagem TAR ARMv5, criar mounts/envs e iniciar Container.
+12. Publicar uma versão ARMv5 por tag Git, tornar o pacote GHCR público após a primeira publicação, criar mounts/envs e iniciar o Container via remote-image conforme routeros/18-create-local-container-template.rsc. Só promover a tag stable após homologação física.
 13. Configurar PORTAL_ORIGIN com o dns-name do IP Cloud e validar /healthz, API, CORS e Mercado Pago sandbox; configurar InfinitePay apenas se desejado e testar com transação real de baixo valor (não há sandbox).
 14. Copiar portal para a pasta Hotspot, configurar html-directory e testar login, janela temporária de pagamento de 10 minutos, identificação real do dispositivo, Pix/Checkout e três sessões por notebook ligado por cabo.
 15. Somente depois conectar o roteador Wi-Fi em modo AP/Bridge.
