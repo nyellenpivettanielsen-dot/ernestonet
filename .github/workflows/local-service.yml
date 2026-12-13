@@ -33,7 +33,7 @@ on:
       - ".github/workflows/local-service.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test-and-cross-build:
@@ -104,10 +104,68 @@ jobs:
           echo "$docker_archive_manifest" | grep -q 'ernestonet'
           du -h dist/hotspot-pix-armv5.tar
           rm -f dist/hotspot-pix-armv5.oci.tar
+      - name: Prepare release notes and checksum
+        run: |
+          cd dist
+          sha256sum hotspot-pix-armv5.tar > SHA256SUMS.txt
+          cat > INSTALL-RELEASE.md <<'EOF'
+          # ErnestoNet ARMv5 candidate package
+
+          This is a Docker-archive TAR for MikroTik RouterOS 7.20.8 / ARMv5.
+          It is a PRE-RELEASE candidate, not production-approved firmware.
+
+          ## Verify
+          Download hotspot-pix-armv5.tar and SHA256SUMS.txt, then verify:
+          `sha256sum -c SHA256SUMS.txt`
+
+          ## Install caution
+          Do not overwrite an existing Container or root directory. Back up the
+          router configuration and the external USB data first. Follow the exact
+          sequence in docs/DEPLOYMENT.md on the matching source branch. The
+          current E50UG already has an imported Container named ernestonet,
+          stopped, using root-dir usb1-part1/ernestonet/rootfs-v2; do not import
+          over it or replace that root directory. Physical acceptance tests are
+          still required before real payments or production use.
+
+          ## Package
+          Docker archive: hotspot-pix-armv5.tar
+          Architecture: linux/arm/v5
+          EOF
       - uses: actions/upload-artifact@v4
         with:
           name: hotspot-pix-armv5-docker-archive
           path: |
-            local-service/dist/payment-service
             local-service/dist/hotspot-pix-armv5.tar
+            local-service/dist/SHA256SUMS.txt
+            local-service/dist/INSTALL-RELEASE.md
           retention-days: 30
+
+  publish-candidate-release:
+    name: Publish GitHub pre-release
+    needs: test-and-cross-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/e50ug-local-tar-routeros-7208'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hotspot-pix-armv5-docker-archive
+          path: release-assets
+      - name: Create immutable candidate release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          SHORT_SHA="${SOURCE_SHA:0:7}"
+          TAG="candidate-${RUN_NUMBER}-${SHORT_SHA}"
+          test -s release-assets/hotspot-pix-armv5.tar
+          test -s release-assets/SHA256SUMS.txt
+          test -s release-assets/INSTALL-RELEASE.md
+          gh release create "$TAG" release-assets/hotspot-pix-armv5.tar release-assets/SHA256SUMS.txt release-assets/INSTALL-RELEASE.md \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --title "ErnestoNet Candidate ${RUN_NUMBER} (${SHORT_SHA})" \
+            --notes "Automated ARMv5 candidate build. CI passed. PRE-RELEASE only: physical MikroTik acceptance and payment gateway validation are still required. Verify SHA-256 using SHA256SUMS.txt. Installation cautions are in INSTALL-RELEASE.md." \
+            --prerelease
