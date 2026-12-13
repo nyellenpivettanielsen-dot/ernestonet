@@ -399,44 +399,21 @@ func TestPaymentStatusRejectsWrongAmountOrCurrency(t *testing.T) {
 }
 
 
-func TestAdminMiddlewareRequiresAllowedIPAndPassword(t *testing.T) {
-	_, network, err := net.ParseCIDR("192.168.99.10/32")
-	if err != nil { t.Fatal(err) }
-	salt, hash, err := newAdminPasswordHash("a-very-long-test-admin-password")
-	if err != nil { t.Fatal(err) }
-	a := &app{
-		adminUsername:"admin",
-		adminPasswordSalt:salt,
-		adminPasswordHash:hash,
-		adminCIDRs:[]*net.IPNet{network},
-		adminLimiter:newRateLimiter(10, time.Minute),
-	}
-	handler := a.adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	req := httptest.NewRequest(http.MethodGet, "https://admin.example/admin", nil)
-	req.RemoteAddr = "192.168.99.10:50000"
-	req.SetBasicAuth("admin", "a-very-long-test-admin-password")
-	rec := httptest.NewRecorder()
-	handler.ServeHTTP(rec, req)
-	if rec.Code != http.StatusNoContent { t.Fatalf("allowed admin status=%d", rec.Code) }
 
-	req = httptest.NewRequest(http.MethodGet, "https://admin.example/admin", nil)
-	req.RemoteAddr = "192.168.99.11:50000"
-	req.SetBasicAuth("admin", "a-very-long-test-admin-password")
-	rec = httptest.NewRecorder()
-	handler.ServeHTTP(rec, req)
-	if rec.Code != http.StatusNotFound { t.Fatalf("unlisted IP status=%d", rec.Code) }
-
-	req = httptest.NewRequest(http.MethodGet, "https://admin.example/admin", nil)
-	req.RemoteAddr = "192.168.99.10:50000"
-	req.SetBasicAuth("admin", "wrong-password")
-	rec = httptest.NewRecorder()
-	handler.ServeHTTP(rec, req)
-	if rec.Code != http.StatusUnauthorized { t.Fatalf("wrong password status=%d", rec.Code) }
+func TestAdminSessionRequiresHTTPSAndRespectsRevokedRole(t *testing.T) {
+ store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
+ acct:=account{Phone:"55511112222",Name:"Admin",Role:"admin",PasswordCipher:"unused"};if err:=store.putAccount(acct);err!=nil{t.Fatal(err)}
+ sessions:=newAdminSessionStore();token,err:=sessions.create(acct.Phone,"admin");if err!=nil{t.Fatal(err)}
+ a:=&app{store:store,adminSessions:sessions}
+ handler:=a.adminAuthenticated(a.adminAccess(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusNoContent)})))
+ req:=httptest.NewRequest(http.MethodGet,"https://admin.example/admin",nil);req.RemoteAddr="192.0.2.1:1234";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token});rec:=httptest.NewRecorder();handler.ServeHTTP(rec,req)
+ if rec.Code!=http.StatusNoContent{t.Fatalf("valid HTTPS session returned %d: %s",rec.Code,rec.Body.String())}
+ req=httptest.NewRequest(http.MethodGet,"http://admin.example/admin",nil);req.RemoteAddr="192.0.2.1:1234";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token});rec=httptest.NewRecorder();handler.ServeHTTP(rec,req)
+ if rec.Code!=http.StatusUpgradeRequired{t.Fatalf("HTTP session returned %d",rec.Code)}
+ acct.Role="customer";if err:=store.putAccount(acct);err!=nil{t.Fatal(err)}
+ req=httptest.NewRequest(http.MethodGet,"https://admin.example/admin",nil);req.RemoteAddr="192.0.2.1:1234";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token});rec=httptest.NewRecorder();handler.ServeHTTP(rec,req)
+ if rec.Code!=http.StatusUnauthorized{t.Fatalf("revoked role session returned %d",rec.Code)}
 }
-
-
 func TestRecoverPaymentRequiresPasswordAndReturnsOnlyPublicFields(t *testing.T) {
 	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
 	vault, err := newPasswordVault(key)
