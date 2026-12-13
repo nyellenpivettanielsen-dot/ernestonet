@@ -20,6 +20,8 @@ func TestAdminLoginAndPageRespectIPAllowlist(t *testing.T) {
  a := &app{adminCIDRs: networks}
 
  login := httptest.NewRequest("POST", "/admin/api/login", strings.NewReader("{}"))
+ login.Header.Set("Origin", "https://portal.example")
+ login.Host = "portal.example"
  login.RemoteAddr = "192.168.88.25:50000"
  loginResult := httptest.NewRecorder()
  a.adminLogin(loginResult, login)
