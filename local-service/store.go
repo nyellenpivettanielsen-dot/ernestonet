@@ -29,6 +29,9 @@ type registeredDevice struct {
 }
 
 type account struct {
+	Role string `json:"role,omitempty"`
+	PromotedAt time.Time `json:"promoted_at,omitempty"`
+	PromotedBy string `json:"promoted_by,omitempty"`
 	Name string `json:"name,omitempty"`
 	Phone string `json:"phone"`
 	Email string `json:"email,omitempty"`
@@ -161,6 +164,46 @@ func (s *fileStore) putAccountWithPaymentExpiry(a account) error {
 		return err
 	}
 	return nil
+}
+
+func (s *fileStore) promoteAccount(phone, actor string) (account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old, ok := s.data.Accounts[phone]
+	if !ok { return account{}, errNotFound }
+	if old.Role == "owner" { return account{}, errors.New("conta proprietária protegida") }
+	updated := old
+	updated.Role = "admin"
+	updated.PromotedAt = time.Now().UTC()
+	updated.PromotedBy = actor
+	updated.Disabled = false
+	updated.ExpiresAt = time.Time{}
+	updated.Grants = nil
+	updated.LastPaymentID = "admin-free"
+	updated.UpdatedAt = time.Now().UTC()
+	s.data.Accounts[phone] = updated
+	if err := s.flushLocked(); err != nil { s.data.Accounts[phone] = old; return account{}, err }
+	return updated, nil
+}
+
+func (s *fileStore) demoteAccount(phone string) (account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old, ok := s.data.Accounts[phone]
+	if !ok { return account{}, errNotFound }
+	if old.Role == "owner" { return account{}, errors.New("conta proprietária protegida") }
+	updated := old
+	updated.Role = "customer"
+	updated.PromotedAt = time.Time{}
+	updated.PromotedBy = ""
+	updated.Disabled = true
+	updated.ExpiresAt = time.Time{}
+	updated.Grants = nil
+	updated.LastPaymentID = ""
+	updated.UpdatedAt = time.Now().UTC()
+	s.data.Accounts[phone] = updated
+	if err := s.flushLocked(); err != nil { s.data.Accounts[phone] = old; return account{}, err }
+	return updated, nil
 }
 
 func (s *fileStore) getAccount(phone string) (account, bool) {
