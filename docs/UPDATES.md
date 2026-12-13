@@ -24,7 +24,7 @@ A publicação versionada só ocorre quando uma tag `v*` é enviada. Commits em 
 
 O Container deve ser criado com `remote-image` apontando para uma tag versionada já publicada, não com um TAR experimental. Antes da primeira instalação, ajuste a variável `image` no template `routeros/18-create-local-container-template.rsc` para a tag realmente publicada. Depois da homologação, promova a versão testada para `stable` pelo workflow manual. O template configura o registry e cria o Container com:
 
-- imagem remota `ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable`;
+- imagem remota versionada `ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0` (ajuste para a versão candidata realmente publicada);
 - interface VETH e diretório root próprios;
 - mounts de dados e certificados separados;
 - envlist persistente com as configurações e segredos locais.
