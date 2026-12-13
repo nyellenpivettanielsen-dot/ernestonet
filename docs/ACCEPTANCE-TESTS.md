@@ -46,11 +46,11 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 
 ### Mercado Pago
 - [ ] Usar credenciais de teste e validar o Access Token no painel.
-- [ ] Confirmar criação de Pix de R$ 15,00, QR/copia e cola e expiração.
+- [ ] Confirmar criação de Pix de R$ 15,00 pela Checkout API Orders (`POST /v1/orders`), retorno de ID `ORD...`, QR/copia e cola e expiração de 30 minutos.
 - [ ] Confirmar que CPF é validado no servidor e não persistido.
 - [ ] Confirmar que o browser não consegue declarar pagamento aprovado.
-- [ ] Confirmar consulta server-side, payment ID, external_reference, BRL e valor original.
-- [ ] Simular pagamento pendente, aprovado, recusado, expirado, falha HTTP e resposta perdida na criação.
+- [ ] Confirmar consulta server-side por `GET /v1/orders/{id}`, ID `ORD...`, `external_reference`, `country_code=BRA`, `total_amount` e `total_paid_amount` integral antes da liberação.
+- [ ] Simular status Orders `action_required`, `processing`, `processed`, `failed`, `canceled` e `refunded`; falha HTTP e resposta perdida na criação; confirmar recuperação pela busca Orders com `external_reference`.
 - [ ] Confirmar recuperação de cobrança e que o prazo de 30 dias não é somado duas vezes.
 
 ### InfinitePay
