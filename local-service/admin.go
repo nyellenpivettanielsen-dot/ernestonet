@@ -26,7 +26,7 @@ func (a *app) adminPage(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) adminStatus(w http.ResponseWriter, r *http.Request) {
 	if a.payments.currentToken() == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"configured":false, "price_cents":a.payments.priceCents})
+		writeJSON(w, http.StatusOK, map[string]any{"configured":false, "price_cents":a.payments.currentPrice()})
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
@@ -46,8 +46,8 @@ func (a *app) adminStatus(w http.ResponseWriter, r *http.Request) {
 		"configured": true,
 		"account_id": account.ID,
 		"nickname": account.Nickname,
-		"price_cents": a.payments.priceCents,
-		"plan_duration_hours": 24,
+		"price_cents": a.payments.currentPrice(),
+		"plan_duration_days": 30,
 	})
 }
 
@@ -176,6 +176,35 @@ func (a *app) adminPaymentConfig(w http.ResponseWriter, r *http.Request) {
 		"infinitepay_handle":handle,
 		"infinitepay_webhook_url":a.payments.infiniteWebhookURL,
 		"price_cents":a.payments.priceCents,
-		"plan_duration_hours":24,
+		"plan_duration_days":30,
 	})
+}
+
+
+// adminSetPlan updates the central commercial price. New checkouts use the
+// persisted price snapshot; already-created orders keep their original amount.
+func (a *app) adminSetPlan(w http.ResponseWriter, r *http.Request) {
+	expectedOrigin := "https://" + r.Host
+	if r.Header.Get("Origin") != expectedOrigin {
+		http.Error(w, "origin not allowed", http.StatusForbidden)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2048)
+	var req struct { PriceCents int64 `json:"price_cents"` }
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
+		return
+	}
+	if req.PriceCents < 100 || req.PriceCents > 100000000 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"o preço deve estar entre R$ 1,00 e R$ 1.000.000,00"})
+		return
+	}
+	if err := a.store.setPriceCents(req.PriceCents); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível salvar o preço"})
+		return
+	}
+	a.payments.setPrice(req.PriceCents)
+	writeJSON(w, http.StatusOK, map[string]any{"saved":true,"price_cents":req.PriceCents,"plan_duration_days":30})
 }
