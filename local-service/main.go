@@ -577,7 +577,7 @@ func (a *app) recoverCreating(ctx context.Context, o order) (order, error) {
 	if o.Provider == "infinitepay" { return o, nil }
 	token, err := a.tokenForOrder(o)
 	if err != nil { return o, err }
-	found, ok, err := a.payments.findByExternalReference(ctx, o.PublicID, token)
+	found, ok, err := a.payments.findByExternalReference(ctx, o.PublicID, token, o.AmountCents)
 	if err != nil || !ok { return o, err }
 	found.Phone = o.Phone
 	found.Name = o.Name
