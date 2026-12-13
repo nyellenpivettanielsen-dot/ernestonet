@@ -59,3 +59,14 @@ Painel implementado no backend local e embutido no binário Go. Rota: `/admin`; 
 ## Validação restante
 
 Homologar fisicamente no E50UG: IP visto pelo Container após NAT, HTTPS, Basic Auth, allowlist, leitura de sessões RouterOS, bloqueio/liberação, rotação de credenciais, Mercado Pago sandbox, InfinitePay com compra real baixa, webhook/CGNAT e restauração USB.
+
+
+## Papéis, acesso gratuito e administração remota
+
+- Cada cadastro recebe papel "customer"; registros antigos sem papel são interpretados como "customer".
+- "ADMIN_OWNER_PHONE" identifica a conta principal. Cadastre essa conta com o telefone configurado; ela recebe "owner" no ato do cadastro. Esse valor é configuração protegida do serviço, nunca um campo editável do painel.
+- O proprietário pode promover/rebaixar contas. Papel "admin" isenta o plano pago: nenhuma cobrança é exigida, a conta não recebe pedido fictício e não expira por falta de pagamento.
+- Administradores promovidos podem consultar o painel e executar operações de cliente autorizadas, mas não podem promover/rebaixar usuários, alterar preço, trocar gateway ou inserir credenciais de pagamento. Não podem alterar contas administrativas.
+- Login individual por telefone e senha da própria conta. Sessões aleatórias no servidor, cookie "Secure", "HttpOnly", "SameSite=Strict", escopo "/admin", prazo de 8 horas. A mudança de papel invalida a sessão na próxima requisição.
+- Para celular fora da LAN: VPN privada (WireGuard) conectada à rede de administração e endereço HTTPS com certificado confiável. A allowlist por IP pode ficar vazia para clientes móveis dinâmicos, mas firewall deve aceitar o painel apenas pela VPN.
+- A API REST RouterOS continua disponível somente para o Container local; não abrir REST, Winbox, SSH ou API na WAN.
