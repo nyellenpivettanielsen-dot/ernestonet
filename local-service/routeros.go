@@ -273,4 +273,3 @@ func (c *routerOSClient) readStatus(ctx context.Context) (routerStatusSnapshot, 
 	if snapshot.Interfaces == nil { snapshot.Interfaces = []routerInterfaceStatus{} }
 	return snapshot, nil
 }
-
