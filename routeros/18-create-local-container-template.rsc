@@ -17,6 +17,8 @@
 :local certMount "ERNESTONET_CERTS"
 
 # Preencher localmente:
+# portalOrigin: somente a origem HTTPS do DNS (sem :8443, :8444 ou caminho).
+# routerPassword: use a MESMA senha criada no template 10; 32+ caracteres A-Z/a-z/0-9.
 :local portalOrigin "https://SUBSTITUA-PELO-DNS-IP-CLOUD"
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
