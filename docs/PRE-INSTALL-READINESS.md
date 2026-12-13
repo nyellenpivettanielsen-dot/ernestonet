@@ -73,7 +73,7 @@ A MikroTik recomenda armazenamento externo para volumes Container e desaconselha
 5. Confirmar cadastro real, login, nome/MAC/IP/hostname e associação à conta.
 6. Testar três aparelhos e rejeição do quarto.
 7. Testar Mercado Pago sandbox; testar InfinitePay somente após autorizar uma compra real baixa.
-8. Confirmar que só a validação server-side libera 24 horas.
+8. Confirmar que só a validação server-side libera 30 dias.
 9. Testar renovação, vencimento, bloqueio, restauração, reboot e perda de energia.
 
 O roteador Wi-Fi entra somente depois desses testes por cabo.
