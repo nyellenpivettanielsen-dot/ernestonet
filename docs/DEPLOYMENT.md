@@ -19,12 +19,12 @@ Roteador Wi-Fi em AP/Bridge — sem DHCP/NAT próprios
 Clientes
 ```
 
-Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. USB é somente backup. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
+Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. O armazenamento do Container está em reavaliação; não presumir NAND interna nem o Kingston atual como destino válido. Consultar `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
 
 ## Etapa 0 — preservar e diagnosticar
 
 1. Não resetar o MikroTik.
-2. Fazer backup binário criptografado e confirmar USB.
+2. Preservar o conteúdo atual do Kingston e obter uma cópia externa verificada antes de qualquer operação destrutiva. Consultar `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 3. Executar somente routeros/00-preflight.rsc.
 4. Inspecionar ether ports, bridge ports, interface lists, DHCP client/server, pools, rotas, DNS, serviços, firewall, arquivos e discos.
 5. Confirmar com o provedor DHCP, PPPoE, IP estático, VLAN ou vínculo de MAC.
@@ -66,7 +66,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 
 1. Publique uma versão validada criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
-3. Confirme margem de NAND suficiente para pull e extração. O valor anteriormente medido (104,4 MB livres) não comprova que a imagem caberá; pare se não houver margem segura. O fabricante recomenda disco externo para Containers.
+3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston FAT32 atual não está aprovado; a interface USB 2.0 também fica abaixo da velocidade sequencial recomendada pelo fabricante.
 4. Execute `routeros/18-create-local-container-template.rsc` depois de preencher localmente os placeholders. Ele configura `registry-url=https://ghcr.io`, um diretório temporário na NAND e cria o Container com `remote-image=ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0 (ajustar para a primeira tag publicada)`.
 5. O template usa sintaxe RouterOS 7.20.8: `/container/mounts add name=...`, propriedade `mounts=` e `envlists=`. Não usar `mountlists=` de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
