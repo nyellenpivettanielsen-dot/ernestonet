@@ -246,7 +246,7 @@ func (p *paymentClient) findMPOrderByExternalReference(ctx context.Context, refe
 	query := url.Values{}
 	query.Set("external_reference", reference)
 	query.Set("begin_date", now.Add(-time.Hour).Format(time.RFC3339))
-	query.Set("end_date", now.Add(time.Minute).Format(time.RFC3339))
+	query.Set("end_date", now.Format(time.RFC3339))
 	query.Set("page", "1")
 	query.Set("page_size", "100")
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.baseURLValue()+"/v1/orders?"+query.Encode(), nil)
