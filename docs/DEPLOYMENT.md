@@ -83,12 +83,12 @@ A imagem já foi importada do TAR e o Container ernestonet já existe com root-d
 4. Abrir routeros/18-create-local-container-template.rsc e preencher localmente: portalOrigin, encryptionKey (Base64 de 32 bytes), ownerPhone, adminCIDRs (VPN) e routerPassword (mínimo 24 caracteres aleatórios).
 5. Executar o script 18 apenas com Container parado. Ele valida ext4, rootfs-v2, TAR local, certificados, perfil e VETH; cria mounts data e certs, envlist e associa ao Container existente.
 6. Revisar /container print detail, /container envs print detail e /container mounts print detail; não compartilhar valores secretos.
-7. Executar routeros/19-start-local-container-template.rsc. Confirmar status=running, https://<dns-ip-cloud>:8443/healthz e acesso administrativo somente pela VPN.
+7. Executar routeros/19-start-local-container-template.rsc. Confirmar status=running, https://<dns-ip-cloud>:8443/healthz e acesso administrativo somente pela VPN.\n8. Executar routeros/25-existing-network-api-forwarding.rsc. Esse script acrescenta somente os encaminhamentos ausentes de 8443/8444, a regra REST interna e o Walled Garden; não recria bridge/VETH/NAT de saída.\n9. Revisar NAT/firewall e confirmar que TCP/8443 não está publicado na WAN. O webhook TCP/8444 só funciona com IP público/port-forward upstream.
 8. Não executar routeros/22-update-container-template.rsc: esse atualizador é exclusivamente para futura migração a uma imagem GHCR e bloqueia Containers criados por TAR local.
 
 ## Etapa 5 — Hotspot e janela temporária
 
-1. Confirmar LAN bridge, IP 192.168.88.1/24, DHCP ativo e AP ainda desconectado.
+1. Confirmar LAN bridge, IP 192.168.88.1/24, DHCP ativo e AP ainda desconectado. O template 25 já deve ter liberado a API local no Walled Garden.
 2. Executar routeros/20-hotspot-server-template.rsc somente depois de revisar a configuração da LAN. Ele cria o Hotspot na bridge.
 3. Executar routeros/21-trial-10min-template.rsc. A janela temporária é de 10 minutos por MAC (trial-uptime 10m/3650d); não é plano gratuito.
 4. Confirmar que o portal está no perfil default, HTTPS válido e o login CHAP funciona.
