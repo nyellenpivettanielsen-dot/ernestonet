@@ -38,7 +38,9 @@ Execute os scripts abaixo, nesta ordem, a partir de usb1-part1/ernestonet/script
 4. `13-hotspot-https-profile-template.rsc` — associa o certificado IP Cloud ao perfil Hotspot.
 5. `14-export-api-cert-template.rsc` — exporta api.crt/api.key para o Container e agenda renovação diária se o device-mode permitir scheduler.
 6. `17-hotspot-html-directory-template.rsc` — baixa automaticamente todas as páginas, CSS e JavaScript do portal para usb1-part1/ernestonet/portal.
-7. `01-hotspot-profile.rsc` — cria o perfil de usuário plano-30d, com até três sessões e sem rate-limit.
+7. `01-hotspot-profile.rsc` — cria o perfil plano-30d, com até três sessões, sem rate-limit e com MAC-cookie persistente de 30 dias.
+
+Após o primeiro login válido de um aparelho pago, o RouterOS grava um MAC-cookie. Nas reconexões ao mesmo Wi-Fi, o próprio HotSpot autentica esse MAC automaticamente, sem pedir telefone/senha. Não é uma senha guardada no navegador. Ao vencer/bloquear a conta ou remover o aparelho no painel, o serviço local apaga os MAC-cookies correspondentes e desconecta sessões. Depois de instalar essa atualização, cada aparelho que já estava conectado deve fazer um último login normal para receber seu MAC-cookie. Se Android/iOS trocar o MAC privado daquela rede, o roteador verá um aparelho novo e poderá pedir login novamente.
 8. Edite `18-create-local-container-template.rsc`:
    - portalOrigin: https:// seguido exatamente do dns-name em /ip cloud.
    - encryptionKey: Base64 de 32 bytes aleatórios. Gere no Windows PowerShell com:\n\n     ```powershell\n     $b = New-Object byte[] 32\n     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)\n     [Convert]::ToBase64String($b)\n     ```\n   - ownerPhone: telefone da conta owner com DDI, somente números.
