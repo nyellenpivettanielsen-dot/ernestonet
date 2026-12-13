@@ -77,4 +77,4 @@ Nunca comite tokens, senhas, CPF, dados de clientes ou exports sensíveis. Não 
 - [E50UG / hEX Refresh](https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh)
 - [Documentação Checkout InfinitePay](https://www.infinitepay.io/checkout-documentacao)
 
-O PR permanece draft até a homologação física. Nenhum dado de cliente ou pagamento fictício é usado pelo backend; os dados do painel vêm do cadastro local e das sessões reais do RouterOS.
+A implementação foi integrada à branch `main` pela PR #2. O código passou no CI automatizado, mas ainda não foi instalado nem homologado no E50UG físico. Não aceitar pagamentos reais até concluir a homologação. Nenhum dado de cliente ou pagamento fictício é usado pelo backend; os dados do painel vêm do cadastro local e das sessões reais do RouterOS.
