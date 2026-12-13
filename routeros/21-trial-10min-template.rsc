@@ -7,7 +7,8 @@
 # 1) Confirme o nome do Server Profile em /ip hotspot profile print detail.
 # 2) Faca backup: /export file=before-ernestonet-trial
 # 3) Execute este script. Ele cria/valida somente o User Profile do trial.
-# 4) No Server Profile, configure trial-uptime-limit=10m,
+# 4) No Server Profile, configure # RouterOS 7.20.x: parametro combinado trial-uptime=limite/reset.
+#    trial-uptime=10m/3650d,
 #    trial-uptime-reset=3650d e trial-user-profile=ernestonet-trial-10m.
 # 5) Inclua "trial" no login-by SEM remover os metodos que ja estao ativos.
 #
