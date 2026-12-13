@@ -29,10 +29,11 @@ on:
       - "hotspot/trial.html"
       - "routeros/21-trial-10min-template.rsc"
       - "alogin.html"
+      - "routeros/**"
       - ".github/workflows/local-service.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test-and-cross-build:
@@ -68,14 +69,25 @@ jobs:
           file dist/payment-service
           du -h dist/payment-service
       - uses: docker/setup-buildx-action@v3
-      - name: Build ARMv5 Docker archive (no push)
+      - name: Build Docker-compatible ARMv5 image archive
         run: |
-          docker buildx build --platform linux/arm/v5 --output type=docker,dest=dist/hotspot-pix-armv5.tar .
+          docker buildx build --platform linux/arm/v5 --load --tag ernestonet:armv5 .
+          docker save --output dist/hotspot-pix-armv5.tar ernestonet:armv5
+          tar -tf dist/hotspot-pix-armv5.tar | grep -qx 'manifest.json'
+          if tar -tf dist/hotspot-pix-armv5.tar | grep -q '^oci-layout$'; then
+            echo "Unexpected OCI layout archive; expected Docker archive."
+            exit 1
+          fi
           du -h dist/hotspot-pix-armv5.tar
       - uses: actions/upload-artifact@v4
         with:
-          name: hotspot-pix-armv5-experimental
+          name: hotspot-pix-armv5-docker-archive
           path: |
             local-service/dist/payment-service
             local-service/dist/hotspot-pix-armv5.tar
           retention-days: 30
+      - name: Update ErnestoNetARMv5 release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload ErnestoNetARMv5 dist/hotspot-pix-armv5.tar --clobber
