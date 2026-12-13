@@ -5,6 +5,8 @@
 :global lastErnestoNetFingerprint
 :local dnsName [/ip cloud get dns-name]
 :local certDir "usb1-part1/ernestonet/certs"
+:local tlsKeyPassphrase "PREENCHER_LOCALMENTE"
+:if ($tlsKeyPassphrase = "PREENCHER_LOCALMENTE" || [:len $tlsKeyPassphrase] < 8) do={ :error "Defina localmente TLS_KEY_PASSPHRASE (mínimo 8 caracteres)." }
 :if ([:len $dnsName] = 0) do={ :error "IP Cloud dns-name vazio." }
 :if ([:len [/file find where name=$certDir]] = 0) do={ :error "Diretório certs ausente." }
 :local certIDs [/certificate find where common-name=$dnsName]
@@ -16,7 +18,7 @@
 :if ($lastErnestoNetFingerprint != $fingerprint || [:len [/file find where name=($certDir . "/api.crt")]] = 0 || [:len [/file find where name=($certDir . "/api.key")]] = 0) do={
     :foreach f in=[/file find where name=($certDir . "/api-next.crt")] do={ /file remove $f }
     :foreach f in=[/file find where name=($certDir . "/api-next.key")] do={ /file remove $f }
-    /certificate export-certificate $certID file-name=($certDir . "/api-next")
+    /certificate export-certificate $certID file-name=($certDir . "/api-next") export-passphrase=$tlsKeyPassphrase
     :delay 3s
     :local newCert [/file find where name=($certDir . "/api-next.crt")]
     :local newKey [/file find where name=($certDir . "/api-next.key")]
