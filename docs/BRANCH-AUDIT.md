@@ -36,6 +36,10 @@ Revisão em 13/12/2026. Base de comparação: `main`. Esta revisão não mescla 
 6. A auditoria RouterOS nativo permanece um estudo de viabilidade; scripts 30/31 são provas somente leitura/outbound e não substituem a API do Container.
 7. Não copiar código de projetos externos sem revisar licença, diff e compatibilidade; a contribuição HotSpot externa ainda não teve seu diff verificado.
 
+## Diagnóstico operacional
+
+Foi adicionado `routeros/26-readonly-operational-diagnostics.rsc`, um relatório somente leitura para reunir versão, recursos, disco, Container/mounts, interfaces, HotSpot, DHCP, WireGuard, firewall, DNS e IP Cloud. A saída pode conter topologia e identificadores de clientes; revisar e mascarar antes de compartilhar. O workflow verifica estaticamente a presença do script e uma guarda básica contra comandos de alteração.
+
 ## Melhorias verificadas na branch de implantação
 
 - Mesmo-Origin central para POST/PUT/PATCH/DELETE administrativos autenticados (proteção CSRF).
