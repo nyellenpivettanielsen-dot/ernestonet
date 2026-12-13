@@ -44,6 +44,11 @@ type account struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+type planPriceChange struct {
+	PriceCents int64 `json:"price_cents"`
+	ChangedAt time.Time `json:"changed_at"`
+}
+
 type storeData struct {
 	Orders map[string]order `json:"orders"`
 	Accounts map[string]account `json:"accounts"`
@@ -53,6 +58,7 @@ type storeData struct {
 	InfinitePayHandle string `json:"infinitepay_handle,omitempty"`
 	InfinitePayKeyCipher string `json:"infinitepay_key_cipher,omitempty"`
 	PriceCents int64 `json:"price_cents,omitempty"`
+	PriceHistory []planPriceChange `json:"price_history,omitempty"`
 }
 
 type fileStore struct {
@@ -469,16 +475,26 @@ func (s *fileStore) getPriceCents() int64 {
 }
 
 func (s *fileStore) setPriceCents(price int64) error {
-	if price < 100 || price > 100000000 {
-		return errors.New("price must be between R$ 1,00 and R$ 1.000.000,00")
-	}
+	if price < 100 || price > 100000000 { return errors.New("invalid plan price") }
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	old := s.data.PriceCents
-	s.data.PriceCents = price
+	oldPrice := s.data.PriceCents
+	oldHistory := append([]planPriceChange(nil), s.data.PriceHistory...)
+	if oldPrice != price {
+		s.data.PriceCents = price
+		s.data.PriceHistory = append(s.data.PriceHistory, planPriceChange{PriceCents:price, ChangedAt:time.Now().UTC()})
+		if len(s.data.PriceHistory) > 50 { s.data.PriceHistory = append([]planPriceChange(nil), s.data.PriceHistory[len(s.data.PriceHistory)-50:]...) }
+	}
 	if err := s.flushLocked(); err != nil {
-		s.data.PriceCents = old
+		s.data.PriceCents = oldPrice
+		s.data.PriceHistory = oldHistory
 		return err
 	}
 	return nil
+}
+
+func (s *fileStore) getPriceHistory() []planPriceChange {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return append([]planPriceChange(nil), s.data.PriceHistory...)
 }
