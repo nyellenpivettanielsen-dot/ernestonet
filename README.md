@@ -1,103 +1,80 @@
+# ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
 
----
+Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. O portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. Runtime, root-dir, tmpdir e dados exigem volume externo ext4 aprovado. O Kingston atualmente conectado é FAT32/USB 2.0 e está bloqueado para runtime. Consulte `docs/ARCHITECTURE-DECISION.md` e `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 
-### 📜 **README.md**
+**Estado atual: código em integração e ainda não homologado no E50UG físico. Não aceitar pagamentos reais de clientes até concluir a homologação.**
 
-# 🎛️ MikroTik Captive Portal Template - Uvatis  
+## Requisitos
 
-This repository contains a **responsive captive portal template** for **MikroTik routers**, designed for seamless user authentication and Wi-Fi access control. The template is customizable and compatible with MikroTik's built-in hotspot system.  
+- Serviço local em Container ARMv5 no E50UG.
+- Armazenamento do Container: volume externo ext4 aprovado. A NAND tem apenas cerca de 104 MiB livres. O Kingston atual é FAT32/USB 2.0 e não está aprovado para produção; consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
+- Plano inicial R$ 15,00 por 30 dias corridos, com preço editável e persistente no painel administrativo.
+- Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
+- Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
+- Cadastro obrigatório com nome completo, telefone, e-mail e senha.
+- Janela temporária de 10 minutos por MAC para abrir o portal e concluir pagamento. Não é degustação, plano gratuito nem acesso pago.
+- Acesso normal liberado somente após confirmação server-side do provedor de pagamento.
+- Mercado Pago Pix e InfinitePay Checkout Integrado implementados como provedores selecionáveis no painel. Outros gateways precisam de adaptador próprio.
 
-## 📸 Preview  
+## Pagamentos e segurança
 
-![Captive Portal Preview](./hotspot_screenshot.png)  
+**Mercado Pago:** cria cobrança Pix, exibe QR/copia e cola e consulta o status diretamente no servidor, validando ID, referência, valor e moeda.
 
-## 🚀 Features  
+**InfinitePay:** cria link de Checkout, recebe retorno do comprador e webhook HTTPS isolado na porta 8444. Como o webhook não possui assinatura, o backend consulta o endpoint oficial `/payment_check` e valida a referência e o valor original antes de liberar. O Checkout Integrado não oferece sandbox e não permite desligar totalmente cartão; o primeiro teste exige transação real de baixo valor. Se a operadora estiver sob CGNAT, o webhook de entrada não alcança o roteador; nesse caso, o comprador precisa retornar ao portal após pagar para confirmar a transação.
 
-✅ Modern and responsive design  
-✅ Customizable login page  
-✅ MikroTik hotspot compatibility  
-✅ Supports username/password or voucher-based authentication  
+Nenhum browser, QR ou webhook isolado pode declarar pagamento aprovado. Se o servidor não conseguir confirmar, o acesso permanece bloqueado. Notificações de estorno InfinitePay são sinalizadas para revisão administrativa porque o provedor não oferece consulta de estorno documentada que permita distinguir automaticamente estorno de pagamento pendente.
 
-## 📥 Installation  
+## Identificação de dispositivos
 
-1. **Download the template**:  
-   ```sh
-   git clone https://github.com/Uvatis/mikrotik-captive-portal.git
-   cd mikrotik-captive-portal
-   ```
+O painel administrativo relaciona sessão ativa com nome completo, telefone e e-mail da conta, MAC e IP observados no RouterOS, hostname DHCP quando fornecido e tempo conectado. O cliente pode escolher um nome para o aparelho. Se o RouterOS não fornecer hostname e o cliente não tiver nomeado o dispositivo, a interface mostra “Não identificado pelo roteador”; não inventa marca, modelo ou proprietário.
 
-2. **Upload the files** to the MikroTik router (`hotspot` directory) via FTP, Winbox, or SCP.
+## Estado técnico
 
-3. **Set the portal path** in the MikroTik terminal:
-   ```sh
-   /ip hotspot profile set [profile-name] html-directory=mikrotik-captive-portal
-   ```
+O serviço Go ARMv5 mantém ledger de créditos de 30 dias, renovações, vencimento e provisionamento via RouterOS REST HTTPS. Credenciais de pagamento e senhas ficam cifradas com AES-256-GCM no estado local. O painel administrativo usa login individual por telefone/senha da conta, sessão aleatória em cookie Secure/HttpOnly/SameSite=Strict (8 h), allowlist CIDR opcional, rate limit e VPN WireGuard recomendada para acesso remoto. O owner promove/rebaixa administradores; admins promovidos têm acesso gratuito e permissões limitadas. Somente owner altera preço e credenciais de gateways.
 
-4. Restart the hotspot service:
-   ```sh
-   /ip hotspot disable [hotspot-name]
-   /ip hotspot enable [hotspot-name]
-   ```
+O CI valida sintaxe JavaScript, testes Go com race detector, go vet, compilação linux/arm/v5 e construção da imagem Docker. **CI aprovado não equivale a teste físico.**
 
-5. The captive portal should now be active.
+## Administração e acesso remoto
 
-## 🛠️ Customization
+A conta owner é identificada por `ADMIN_OWNER_PHONE`, que deve corresponder ao telefone da conta principal cadastrada no portal. Cadastre essa conta antes de iniciar o serviço. O painel não usa Basic Auth nem uma senha administrativa global: cada administrador entra com a própria conta. O acesso remoto deve passar por WireGuard e HTTPS; não exponha REST, WinBox, SSH ou API RouterOS à WAN.
 
-- Modify `login.html` to customize the design and branding.
-- Edit `login.css` for style adjustments.
-- Adapt `login.js` to implement custom authentication logic.
+## Limites físicos
 
-## 📄 License
+O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O Kingston atual é USB 2.0/FAT32: a montagem funciona, mas isso não comprova compatibilidade com o filesystem Linux exigido pelo rootfs, nem atende à velocidade sequencial recomendada. Nenhuma formatação ou implantação foi autorizada.
 
-This project is licensed under the **MIT** license.
+## Estrutura
 
----
+- `local-service/`: backend Go, adaptadores Mercado Pago/InfinitePay, painel administrativo e imagem ARMv5.
+- `hotspot/`: portal de cadastro/login, painel do cliente, janela temporária de pagamento e checkout.
+- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, preflight USB (`23-usb-storage-preflight.rsc`), diretórios externos, backup USB, VPN administrativa WireGuard (`24-wireguard-admin-template.rsc`), implantação e atualizador GHCR (`22-update-container-template.rsc`).
+- `docs/DEPLOYMENT.md`: implantação controlada.
+- `docs/UPDATES.md`: publicação de versões no GitHub Container Registry e atualização/rollback da imagem pelo RouterOS.
+- `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
+- `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
+- `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
+- `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
+- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do Kingston, requisitos de filesystem, separação de runtime e backup e sequência segura.
 
-## 🇫🇷 Template de portail captif MikroTik - Uvatis
+## Antes de executar
 
-Ce dépôt contient un **template de portail captif moderne et responsive** pour les **routeurs MikroTik**, conçu pour une authentification fluide des utilisateurs et un contrôle d’accès Wi-Fi. Il est personnalisable et compatible avec le système hotspot intégré de MikroTik.
+1. Não resetar o MikroTik.
+2. Preservar o conteúdo existente do Kingston e manter cópia externa verificada antes de qualquer operação destrutiva. Seguir `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
+3. Executar somente `routeros/00-preflight.rsc`.
+4. Conferir portas, bridge, DHCP, rotas, DNS, disco, device-mode e arquivos existentes.
+5. Confirmar o tipo de WAN com o provedor (DHCP, PPPoE, IP estático, VLAN ou vínculo MAC).
+6. Seguir `docs/DEPLOYMENT.md` e concluir todos os testes físicos antes de aceitar clientes.
 
-## 📸 Aperçu
+Nunca comite tokens, senhas, CPF, dados de clientes ou exports sensíveis. Não compartilhe credenciais em chat.
 
-![Aperçu du portail captif](./hotspot_screenshot.png)
+## Links úteis
 
-## 🚀 Fonctionnalités
+- [Guia de implantação](docs/DEPLOYMENT.md)
+- [Estado de implementação](docs/IMPLEMENTATION-STATUS.md)
+- [Matriz de requisitos](docs/REQUIREMENTS-MATRIX.md)
+- [Testes de aceitação](docs/ACCEPTANCE-TESTS.md)
+- [Backup USB](docs/USB-BACKUP-RESTORE.md)
+- [MikroTik Container docs](https://manual.mikrotik.com/docs/containers/)
+- [E50UG / hEX Refresh](https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh)
+- [Documentação Checkout InfinitePay](https://www.infinitepay.io/checkout-documentacao)
 
-✅ Design moderne et responsive  
-✅ Page de connexion personnalisable  
-✅ Compatible avec le hotspot MikroTik  
-✅ Prise en charge de l’authentification par identifiant/mot de passe ou via des tickets
-
-## 📥 Installation
-
-1. **Télécharger le template** :
-   ```sh
-   git clone https://github.com/Uvatis/mikrotik-captive-portal.git
-   cd mikrotik-captive-portal
-   ```
-
-2. **Transférer les fichiers** sur le routeur MikroTik (dossier `hotspot`) via FTP, Winbox ou SCP.
-
-3. **Définir le chemin du portail** dans le terminal MikroTik :
-   ```sh
-   /ip hotspot profile set [nom-du-profil] html-directory=mikrotik-captive-portal
-   ```
-
-4. Redémarrer le service hotspot :
-   ```sh
-   /ip hotspot disable [nom-du-hotspot]
-   /ip hotspot enable [nom-du-hotspot]
-   ```
-
-5. Le portail captif est maintenant actif.
-
-## 🛠️ Personnalisation
-
-- Modifier `login.html` pour personnaliser le design et le branding.
-- Éditer `login.css` pour ajuster le style.
-- Adapter `login.js` pour ajouter une logique d’authentification spécifique.
-
-## 📄 Licence
-
-Ce projet est sous licence **MIT**.
-
+O PR permanece draft até a homologação física. Nenhum dado de cliente ou pagamento fictício é usado pelo backend; os dados do painel vêm do cadastro local e das sessões reais do RouterOS.

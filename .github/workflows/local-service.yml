@@ -1,0 +1,98 @@
+name: local-service-ci
+
+on:
+  push:
+    branches: [main, feature/routeros-native-pix-foundation, feature/ernestonet-device-registry, feature/admin-roles-remote-access]
+    paths:
+      - "local-service/**"
+      - "hotspot/login.html"
+      - "hotspot/pix-*.js"
+      - "hotspot/device-registry.js"
+      - "hotspot/account-portal.js"
+      - "hotspot/status.html"
+      - "hotspot/trial.html"
+      - "routeros/21-trial-10min-template.rsc"
+      - "alogin.html"
+      - "routeros/**"
+      - "docs/UPDATES.md"
+      - ".github/workflows/release-container.yml"
+      - ".github/workflows/promote-stable.yml"
+      - ".github/workflows/local-service.yml"
+  pull_request:
+    paths:
+      - "local-service/**"
+      - "hotspot/login.html"
+      - "hotspot/pix-*.js"
+      - "hotspot/device-registry.js"
+      - "hotspot/account-portal.js"
+      - "hotspot/status.html"
+      - "hotspot/trial.html"
+      - "routeros/21-trial-10min-template.rsc"
+      - "alogin.html"
+      - "routeros/**"
+      - ".github/workflows/local-service.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-cross-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache-dependency-path: local-service/go.mod
+      - name: Check portal files and JavaScript syntax
+        run: |
+          test -f ../hotspot/pix-config.js
+          node --check ../hotspot/pix-checkout.js
+          node --check ../hotspot/pix-config.js
+          node --check ../hotspot/device-registry.js
+          node --check ../hotspot/account-portal.js
+          node -e 'const fs=require("fs"); const h=fs.readFileSync("../alogin.html","utf8"); const p=fs.readFileSync("../hotspot/login.html","utf8"); if(!h.includes("register-session") || !h.includes("username-esc") || !h.includes("link-logout") || !h.includes("T-") || !h.includes("trial.html")) throw new Error("paid-session device registration, trial bypass, or fail-closed guard missing"); if(!p.includes("$(trial)") || !p.includes("10 minutos para concluir o pagamento") || !p.includes("register-panel")) throw new Error("customer registration or ten-minute trial link missing"); if(!h.includes("status.html")) throw new Error("post-login dashboard redirect missing");'
+          node -e 'const fs=require("fs"); const h=fs.readFileSync("admin.html","utf8"); const s=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim()); if(!s.length) throw new Error("admin inline script missing"); for(const x of s) new Function(x);'
+      - name: Format Go source
+        run: gofmt -w .
+      - name: Unit tests
+        run: go test -race -count=1 ./...
+      - name: Static analysis
+        run: go vet ./...
+      - name: ARMv5 cross-build
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -ldflags="-s -w -buildid=" -o dist/payment-service .
+          file dist/payment-service
+          du -h dist/payment-service
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and convert ARMv5 image to Docker archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          docker buildx build --platform linux/arm/v5 --output type=oci,dest=dist/hotspot-pix-armv5.oci.tar .
+          skopeo copy oci-archive:dist/hotspot-pix-armv5.oci.tar docker-archive:dist/hotspot-pix-armv5.tar:ernestonet:armv5
+          tar -tf dist/hotspot-pix-armv5.tar | grep -qx 'manifest.json'
+          if tar -tf dist/hotspot-pix-armv5.tar | grep -qE '^(oci-layout|index.json)$'; then
+            echo "Unexpected OCI metadata in Docker archive."
+            exit 1
+          fi
+          docker_archive_manifest="$(tar -xOf dist/hotspot-pix-armv5.tar manifest.json)"
+          echo "$docker_archive_manifest" | grep -q 'ernestonet'
+          du -h dist/hotspot-pix-armv5.tar
+          rm -f dist/hotspot-pix-armv5.oci.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotspot-pix-armv5-docker-archive
+          path: |
+            local-service/dist/payment-service
+            local-service/dist/hotspot-pix-armv5.tar
+          retention-days: 30
+      - name: Update ErnestoNetARMv5 release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload ErnestoNetARMv5 dist/hotspot-pix-armv5.tar --clobber
