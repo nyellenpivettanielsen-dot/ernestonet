@@ -101,7 +101,7 @@ Antes da criação do Container, execute routeros/16-create-local-directories-te
 9. Executar script 13 para Hotspot HTTPS e login seguro.
 10. Executar script 08 para VETH/NAT, depois scripts 09 e 10 para REST interno e usuário dedicado.
 11. Exportar certificado público com script 14; copiar router-ca.crt para certs; configurar scheduler pelo script 15.
-12. Publicar uma versão ARMv5 por tag Git, tornar o pacote GHCR público após a primeira publicação, criar mounts/envs e iniciar o Container via remote-image conforme routeros/18-create-local-container-template.rsc. Só promover a tag stable após homologação física.
+12. Publicar uma versão ARMv5 por tag Git, tornar o pacote GHCR público após a primeira publicação, criar mounts/envs e iniciar o Container via remote-image com uma tag versionada já publicada conforme routeros/18-create-local-container-template.rsc. Só promover a tag stable após homologação física.
 13. Configurar PORTAL_ORIGIN com o dns-name do IP Cloud e validar /healthz, API, CORS e Mercado Pago sandbox; configurar InfinitePay apenas se desejado e testar com transação real de baixo valor (não há sandbox).
 14. Copiar portal para a pasta Hotspot, configurar html-directory e testar login, janela temporária de pagamento de 10 minutos, identificação real do dispositivo, Pix/Checkout e três sessões por notebook ligado por cabo.
 15. Somente depois conectar o roteador Wi-Fi em modo AP/Bridge.
