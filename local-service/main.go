@@ -89,8 +89,13 @@ func main() {
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil || len(adminCIDRs) == 0 { log.Fatal("ADMIN_ALLOWED_CIDRS must contain one or more trusted management CIDRs") }
 
-	priceCents, err := strconv.ParseInt(envOr("PRICE_CENTS", "1500"), 10, 64)
-	if err != nil || priceCents < 100 { log.Fatal("PRICE_CENTS must be an integer of at least 100") }
+	initialPriceCents, err := strconv.ParseInt(envOr("PRICE_CENTS", "1500"), 10, 64)
+	if err != nil || initialPriceCents < 100 { log.Fatal("PRICE_CENTS must be an integer of at least 100") }
+	priceCents := store.getPriceCents()
+	if priceCents == 0 {
+		priceCents = initialPriceCents
+		if err := store.setPriceCents(priceCents); err != nil { log.Fatalf("persist initial plan price: %v", err) }
+	}
 	paymentHTTP := &http.Client{Timeout: 12 * time.Second}
 	infiniteHandle, infiniteKeyCipher := store.getInfinitePayConfig()
 	infiniteKey := ""
@@ -109,7 +114,7 @@ func main() {
 	a := &app{
 		payments: payments,
 		router: router, vault: vault, store: store,
-		origin: portalOrigin, profile: envOr("HOTSPOT_PROFILE", "plano-24h"),
+		origin: portalOrigin, profile: envOr("HOTSPOT_PROFILE", "plano-30d"),
 		adminUsername: adminUsername, adminPasswordHash: adminPasswordHash, adminPasswordSalt: adminPasswordSalt, adminCIDRs: adminCIDRs,
 		limiter: newRateLimiter(10, time.Minute),
 		pollLimiter: newRateLimiter(30, time.Minute),
@@ -162,6 +167,7 @@ func main() {
 	mux.Handle("POST /admin/api/token", a.adminOnly(http.HandlerFunc(a.adminSetToken)))
 	mux.Handle("POST /admin/api/infinitepay", a.adminOnly(http.HandlerFunc(a.adminSetInfinitePay)))
 	mux.Handle("GET /admin/api/payment-config", a.adminOnly(http.HandlerFunc(a.adminPaymentConfig)))
+	mux.Handle("POST /admin/api/plan", a.adminOnly(http.HandlerFunc(a.adminSetPlan)))
 
 	server := &http.Server{
 		Addr: envOr("LISTEN_ADDR", ":8443"),
@@ -382,6 +388,7 @@ type recoverPaymentRequest struct {
 }
 
 type createPaymentRequest struct {
+	priceCents int64
 	Name string `json:"name,omitempty"`
 	Email string `json:"email"`
 	Phone string `json:"phone"`
@@ -394,7 +401,7 @@ func (a *app) publicConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"pix_enabled": a.paymentGatewayConfigured(),
 		"payment_provider":a.payments.currentProvider(),
-		"price_cents": a.payments.priceCents,
+		"price_cents": a.payments.currentPrice(),
 	})
 }
 
@@ -496,11 +503,12 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now().UTC()
+	req.priceCents = a.payments.currentPrice()
 	intent := order{
 		PublicID:publicID, Name:req.Name, Phone:req.Phone, Email:req.Email,
 		PasswordCipher:passwordCipher, MPTokenCipher:tokenCipher, MPAccountID:mpAccountID,
 		Provider:provider, ProviderCredentialCipher:providerCredentialCipher, ProviderHandle:providerHandle,
-		Status:"creating", AmountCents:a.payments.priceCents,
+		Status:"creating", AmountCents:req.priceCents,
 		CreatedAt:now, UpdatedAt:now,
 	}
 	if err := a.store.put(intent); err != nil {
@@ -772,6 +780,8 @@ func hasGrant(grants []paymentGrant, paymentID string) bool {
 	return false
 }
 
+const planDuration = 30 * 24 * time.Hour
+
 func recomputeExpiry(acct account) (time.Time, string) {
 	expiry := acct.LegacyUntil
 	lastID := ""
@@ -780,7 +790,7 @@ func recomputeExpiry(acct account) (time.Time, string) {
 	for _, grant := range grants {
 		if grant.Reversed || grant.ApprovedAt.IsZero() { continue }
 		if expiry.Before(grant.ApprovedAt) { expiry = grant.ApprovedAt }
-		expiry = expiry.Add(24*time.Hour)
+		expiry = expiry.Add(30*24*time.Hour)
 		lastID = grant.PaymentID
 	}
 	return expiry, lastID
