@@ -1,0 +1,4 @@
+package main
+import("os";"path/filepath";"testing";"time")
+func TestAuditLoggerPersistsAndReturnsNewestFirst(t *testing.T){p:=filepath.Join(t.TempDir(),"private","audit.jsonl");l,e:=newAuditLogger(p);if e!=nil{t.Fatal(e)};for i:=1;i<=3;i++{if e:=l.Record(auditEvent{At:time.Date(2026,1,1,0,i,0,0,time.UTC),Actor:"51999998888",Role:"owner",Method:"POST",Action:"/admin/api/plan",Status:200});e!=nil{t.Fatal(e)}};got,e:=l.Recent(2);if e!=nil{t.Fatal(e)};if len(got)!=2||got[0].At.Minute()!=3||got[1].At.Minute()!=2{t.Fatalf("unexpected events: %+v",got)};st,e:=os.Stat(p);if e!=nil{t.Fatal(e)};if st.Mode().Perm()!=0600{t.Fatalf("mode=%o",st.Mode().Perm())}}
+func TestAuditLoggerSkipsIncompleteEvent(t *testing.T){l,e:=newAuditLogger(filepath.Join(t.TempDir(),"audit.jsonl"));if e!=nil{t.Fatal(e)};if e=l.Record(auditEvent{Actor:"owner"});e!=nil{t.Fatal(e)};got,e:=l.Recent(10);if e!=nil||len(got)!=0{t.Fatalf("events=%v err=%v",got,e)}}
