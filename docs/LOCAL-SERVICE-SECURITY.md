@@ -18,6 +18,7 @@ O serviço roda no próprio E50UG; não há backend de aplicação externo. Runt
 - sessão aleatória de 256 bits em cookie Secure, HttpOnly, SameSite=Strict, com validade de oito horas e hash do token armazenado no servidor;
 - ADMIN_OWNER_PHONE configurado com o telefone normalizado da conta principal, que deve ser cadastrada antes da primeira inicialização;
 - rate limit, CSP, no-store, validação Origin nos POSTs e firewall/VPN para limitar a superfície de rede;
+- o middleware `adminAuthenticated` exige `Origin` exatamente igual à origem HTTPS do serviço em todo POST/PUT/PATCH/DELETE autenticado, centralizando a proteção CSRF também para rotas administrativas futuras;
 - ADMIN_ALLOWED_CIDRS pode restringir IPs. Se vazio, o código não restringe por IP; nesse caso o firewall deve permitir 8443 somente pela VPN/rede administrativa;
 - validação do Access Token Mercado Pago em /users/me;
 - gravação cifrada da credencial e ausência de segredo na resposta.
