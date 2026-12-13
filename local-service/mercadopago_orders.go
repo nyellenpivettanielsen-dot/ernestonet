@@ -69,6 +69,28 @@ func mpOrderLocalStatus(data mpOrderResponse, expectedReference string, expected
 	if !ok || total != expectedAmount {
 		return "", time.Time{}, fmt.Errorf("Mercado Pago order amount did not match the local order")
 	}
+	for _, payment := range data.Transactions.Payments {
+		switch strings.ToLower(payment.Status) {
+		case "refunded":
+			return "refunded", time.Time{}, nil
+		case "failed", "rejected":
+			return "rejected", time.Time{}, nil
+		case "canceled", "cancelled", "expired":
+			return "expired", time.Time{}, nil
+		}
+		switch strings.ToLower(payment.StatusDetail) {
+		case "refunded", "partially_refunded":
+			return "refunded", time.Time{}, nil
+		case "expired", "canceled":
+			return "expired", time.Time{}, nil
+		}
+	}
+	switch strings.ToLower(data.StatusDetail) {
+	case "refunded", "partially_refunded":
+		return "refunded", time.Time{}, nil
+	case "expired", "canceled":
+		return "expired", time.Time{}, nil
+	}
 	switch strings.ToLower(data.Status) {
 	case "processed":
 		paid, paidOK := amountToCents(data.TotalPaidAmount)
