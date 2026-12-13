@@ -8,7 +8,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Registrar espaço NAND livre antes/depois; confirmar imagem e rootfs sem comprometer RouterOS.
 - [ ] Confirmar portal e backend sem dependência do GitHub em runtime.
 - [ ] Confirmar IP Cloud DDNS, certificado ACME válido e renovação automática.
-- [ ] Confirmar Hotspot HTTPS, API local 8443 e listener webhook isolado 8444.
+- [ ] Confirmar Hotspot HTTPS, API local 8443 e listener webhook isolado 8444.\n- [ ] Confirmar que routeros/25-existing-network-api-forwarding.rsc cria somente DNAT/forward/walled-garden faltantes, sem duplicar bridge/VETH/NAT de saída.\n- [ ] Confirmar que TCP/8443 não está acessível pela WAN e que WAN TCP/8444 expõe somente o handler do webhook.
 - [ ] Confirmar anúncio captive-portal via DHCP e https-redirect=no.
 - [ ] Confirmar login CHAP sem POST de credenciais em HTTP.
 - [ ] Confirmar persistência do root-dir após reboot e backup/restauração do JSON junto da chave AES.
