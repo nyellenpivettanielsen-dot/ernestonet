@@ -38,6 +38,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `DATA_ENCRYPTION_KEY`: Base64 de exatamente 32 bytes aleatórios para AES-256-GCM. Sem essa chave, senhas e tokens cifrados não podem ser recuperados.
 - `PORTAL_ORIGIN`: origem HTTPS exata do portal, sem barra final.
 - `TLS_CERT_FILE` / `TLS_KEY_FILE`: certificado e chave TLS do serviço.
+- `TLS_KEY_PASSPHRASE`: senha usada pelo RouterOS para exportar a chave PKCS#8 cifrada; o serviço a decifra somente em memória na inicialização. Nunca grave essa senha no GitHub público.
 - `ROUTEROS_REST_URL`, `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`, `ROUTEROS_CA_FILE`: acesso REST HTTPS dedicado ao RouterOS.
 - `HOTSPOT_PROFILE`: perfil Hotspot existente, padrão `plano-30d`.
 - `PRICE_CENTS`: preço inicial usado somente na primeira inicialização (padrão 1500 centavos); depois, o preço persistido no `state.json` é a fonte de verdade.
