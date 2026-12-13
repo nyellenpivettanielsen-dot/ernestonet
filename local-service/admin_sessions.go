@@ -19,6 +19,7 @@ type adminSession struct { Phone string; Role string; ExpiresAt time.Time }
 type adminSessionStore struct { mu sync.Mutex; sessions map[[32]byte]adminSession }
 
 func newAdminSessionStore()*adminSessionStore{return &adminSessionStore{sessions:make(map[[32]byte]adminSession)}}
+func adminSameOrigin(r *http.Request) bool { return r.Header.Get("Origin") == "https://" + r.Host }
 func (s *adminSessionStore) create(phone,role string)(string,error){
  b:=make([]byte,32); if _,err:=rand.Read(b);err!=nil{return "",err}
  token:=base64.RawURLEncoding.EncodeToString(b); key:=sha256.Sum256([]byte(token))
@@ -41,6 +42,7 @@ func(a *app)adminLoginPage(w http.ResponseWriter,r *http.Request){
  _,_=w.Write([]byte(adminLoginHTML))
 }
 func(a *app)adminLogin(w http.ResponseWriter,r *http.Request){
+ if !adminSameOrigin(r) { http.Error(w,"origin not allowed",http.StatusForbidden); return }
  if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
  if r.TLS==nil && r.Header.Get("X-Forwarded-Proto")!="https"{http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return}
  if !a.adminLimiter.allow(clientIP(r)){writeJSON(w,http.StatusTooManyRequests,map[string]string{"error":"muitas tentativas; aguarde"});return}
@@ -58,6 +60,7 @@ func(a *app)adminLogin(w http.ResponseWriter,r *http.Request){
  writeJSON(w,http.StatusOK,map[string]any{"authenticated":true,"role":role,"name":acct.Name})
 }
 func(a *app)adminLogout(w http.ResponseWriter,r *http.Request){
+ if !adminSameOrigin(r) { http.Error(w,"origin not allowed",http.StatusForbidden); return }
  if c,err:=r.Cookie("ernestonet_admin");err==nil{a.adminSessions.revoke(c.Value)}
  http.SetCookie(w,&http.Cookie{Name:"ernestonet_admin",Value:"",Path:"/admin",Secure:true,HttpOnly:true,SameSite:http.SameSiteStrictMode,MaxAge:-1})
  writeJSON(w,http.StatusOK,map[string]bool{"logged_out":true})
@@ -86,6 +89,7 @@ func (a *app) restoreRouterAccount(ctx context.Context, previous account, fallba
 }
 
 func (a *app) adminPromoteAccount(w http.ResponseWriter, r *http.Request) {
+	if !adminSameOrigin(r) { http.Error(w, "origin not allowed", http.StatusForbidden); return }
 	identity, _ := r.Context().Value(adminIdentityKey{}).(adminIdentity)
 	var req struct { Phone string `json:"phone"` }
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
@@ -117,6 +121,7 @@ func (a *app) adminPromoteAccount(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) adminDemoteAccount(w http.ResponseWriter, r *http.Request) {
+	if !adminSameOrigin(r) { http.Error(w, "origin not allowed", http.StatusForbidden); return }
 	identity, _ := r.Context().Value(adminIdentityKey{}).(adminIdentity)
 	var req struct { Phone string `json:"phone"` }
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
