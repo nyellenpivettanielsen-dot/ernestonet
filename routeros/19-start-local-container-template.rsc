@@ -10,6 +10,6 @@
 /container start $cid
 :delay 8s
 :local stateAfter [/container get $cid status]
-:container print detail where name=$containerName
+/container print detail where name=$containerName
 :if ($stateAfter != "running") do={ :error ("Container nao confirmou running. Confira /log print where topics~container. Status: " . $stateAfter) }
 :put "Container iniciado. Teste /healthz e /admin/login pela LAN/VPN antes de ativar o Hotspot."
