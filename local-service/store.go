@@ -51,6 +51,7 @@ type storeData struct {
 	PaymentProvider string `json:"payment_provider,omitempty"`
 	InfinitePayHandle string `json:"infinitepay_handle,omitempty"`
 	InfinitePayKeyCipher string `json:"infinitepay_key_cipher,omitempty"`
+	PriceCents int64 `json:"price_cents,omitempty"`
 }
 
 type fileStore struct {
@@ -452,6 +453,30 @@ func (s *fileStore) setInfinitePayConfig(handle, keyCipher string) error {
 	s.data.InfinitePayKeyCipher = keyCipher
 	if err := s.flushLocked(); err != nil {
 		s.data.InfinitePayHandle, s.data.InfinitePayKeyCipher = oldHandle, oldCipher
+		return err
+	}
+	return nil
+}
+
+
+// getPriceCents returns the persisted commercial price, or zero when the
+// installation has not yet initialized its plan settings.
+func (s *fileStore) getPriceCents() int64 {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.data.PriceCents
+}
+
+func (s *fileStore) setPriceCents(price int64) error {
+	if price < 100 || price > 100000000 {
+		return errors.New("price must be between R$ 1,00 and R$ 1.000.000,00")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old := s.data.PriceCents
+	s.data.PriceCents = price
+	if err := s.flushLocked(); err != nil {
+		s.data.PriceCents = old
 		return err
 	}
 	return nil
