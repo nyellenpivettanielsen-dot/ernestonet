@@ -1,6 +1,6 @@
 # Associa ao Hotspot o certificado público existente do IP Cloud.
 # Compatível com RouterOS 7.20.x e os certificados IP Cloud existentes.
-# Preserva os métodos de login já configurados e acrescenta HTTPS.
+# Preserva os métodos existentes e acrescenta HTTPS + MAC-cookie para reconexão automática.
 
 :local hsProfile "default"
 :local dnsName [/ip cloud get dns-name]
