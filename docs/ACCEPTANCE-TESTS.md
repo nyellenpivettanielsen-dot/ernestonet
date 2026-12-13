@@ -104,6 +104,8 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar HTTPS confiável em 443, 8443 e 8444.
 - [ ] Confirmar CORS restrito à origem do portal.
 - [ ] Confirmar login individual por telefone/senha, cookie Secure/HttpOnly/SameSite=Strict, expiração/logout, rate limit, papel owner/admin e firewall/VPN; testar 401 sem sessão e 404 fora da allowlist quando configurada.
+- [ ] Testar WireGuard no celular em rede externa: handshake, DNS do hostname IP Cloud para o IP LAN, acesso HTTPS ao painel pela VPN e bloqueio de TCP/8443 direto pela WAN.
+- [ ] Confirmar que `ADMIN_ALLOWED_CIDRS` contém a sub-rede VPN e que login/página administrativa são negados fora da allowlist.
 - [ ] Confirmar que WAN:8444 só alcança o handler webhook; WAN não alcança /admin nem as APIs de clientes.
 - [ ] Confirmar que REST/Winbox/SSH não são acessíveis pela rede de clientes nem pela WAN.
 - [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e DATA_ENCRYPTION_KEY não aparecem em logs, HTML, JS ou Git.
