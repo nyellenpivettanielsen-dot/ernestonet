@@ -66,7 +66,8 @@ O gerenciamento remoto do MikroTik pode ser feito por WireGuard e, dentro da VPN
 
 - executar `routeros/30-native-capability-audit.rsc` (somente leitura);
 - verificar versão exata e os comandos disponíveis no RouterOS instalado;
-- provar `/tool fetch` outbound com TLS validado e resposta JSON pequena, sem credenciais reais;
+- executar `routeros/31-native-primitives-probe.rsc`: prova nao destrutiva de JSON e HTTPS outbound com TLS validado (GET publico, sem credenciais); registrar a saida do E50UG;
+- provar `/tool fetch` com os endpoints oficiais de cada gateway somente depois, em etapa separada e sem pagamento real;
 - provar parsing/serialização JSON e comportamento de arquivos com dados sintéticos;
 - medir limites de memória, tamanho, concorrência e recuperação após reboot;
 - validar WireGuard com chave pública real e firewall atual;
@@ -76,4 +77,4 @@ O gerenciamento remoto do MikroTik pode ser feito por WireGuard e, dentro da VPN
 
 ## Critério de decisão
 
-Uma prova de conceito de outbound HTTPS/JSON e persistência local é útil, mas **não** fecha o bloqueio do cadastro/login/painel web. O bloqueio só pode ser removido se for demonstrado um mecanismo suportado para receber requisições HTTP customizadas, autenticar usuários do portal e responder sem expor credenciais administrativas nem segredos de gateway.
+Uma prova de conceito de outbound HTTPS/JSON e persistência local é útil, mas **não** fecha o bloqueio do cadastro/login/painel web. O script `routeros/31-native-primitives-probe.rsc` testa apenas JSON e HTTPS outbound; ainda precisa ser executado no E50UG e não é teste de gateway. O bloqueio só pode ser removido se for demonstrado um mecanismo suportado para receber requisições HTTP customizadas, autenticar usuários do portal e responder sem expor credenciais administrativas nem segredos de gateway.
