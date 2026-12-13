@@ -1,6 +1,6 @@
 # Segurança do serviço local ErnestoNet
 
-O serviço roda no próprio E50UG. Não há backend de aplicação externo. State JSON, credenciais cifradas, root-dir e certificados ficam na NAND interna por requisito; USB é somente backup. A NAND contraria a recomendação MikroTik para volumes Container e exige medir margem livre e desgaste. Perda abrupta de energia pode corromper dados ainda em cache.
+O serviço roda no próprio E50UG; não há backend de aplicação externo. Runtime, root-dir, tmpdir, state JSON, credenciais cifradas e certificados devem ficar em volume externo ext4 aprovado. A NAND observada tinha cerca de 104 MiB livres e não é destino aprovado para root-dir. O Kingston atual é FAT32/USB 2.0 e está bloqueado para runtime. Mantenha uma segunda cópia de backup em outro dispositivo físico.
 
 ## Segredos
 
@@ -14,9 +14,11 @@ O serviço roda no próprio E50UG. Não há backend de aplicação externo. Stat
 
 `/admin` exige:
 - HTTPS confiável;
-- Basic Auth, usuário `ADMIN_USERNAME` e senha `ADMIN_PASSWORD`;
-- allowlist `ADMIN_ALLOWED_CIDRS`, limitada a IP/CIDR administrativo;
-- rate limit, CSP, no-store e validação Origin nos POSTs;
+- login individual com telefone e senha de conta cujo papel seja `owner` ou `admin`;
+- sessão aleatória de 256 bits em cookie `Secure`, `HttpOnly`, `SameSite=Strict`, com validade de oito horas e hash do token armazenado no servidor;
+- `ADMIN_OWNER_PHONE` configurado com o telefone normalizado da conta principal, que deve ser cadastrada antes da primeira inicialização;
+- rate limit, CSP, no-store, validação Origin nos POSTs e firewall/VPN para limitar a superfície de rede;
+- `ADMIN_ALLOWED_CIDRS` pode restringir IPs. Se vazio, o código não restringe por IP; nesse caso o firewall deve permitir 8443 somente pela VPN/rede administrativa;
 - validação do Access Token Mercado Pago em `/users/me`;
 - gravação cifrada da credencial e ausência de segredo na resposta.
 
@@ -59,20 +61,19 @@ O JSON é gravado em arquivo temporário, sincronizado e renomeado atomicamente.
 - cópia segura de `DATA_ENCRYPTION_KEY`;
 - credenciais de recuperação.
 
-O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado ao nome do disco e caminho NAND.
+O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado ao mount-point do volume externo aprovado. Faça também cópia física independente.
 
 ## Riscos e validações restantes
 
 - Container roda como root no ambiente Linux.
-- NAND interna é usada apesar da recomendação MikroTik para armazenamento externo.
-- Compatibilidade do pacote, espaço após extração e desgaste precisam ser medidos.
+- Compatibilidade do pacote, espaço após extração, desempenho e estabilidade do volume externo precisam ser medidos.
 - Domínio/certificados, VETH, firewall, webhook público, allowlist e backup/restore precisam de homologação no E50UG físico.
 - Testar Mercado Pago sandbox e InfinitePay com transação real de baixo valor antes de produção.
 
 
 ## Login individual do painel e acesso remoto
 
-O proprietário é configurado por "ADMIN_OWNER_PHONE", com o telefone da conta cadastrada no portal. O servidor concede o papel "owner" somente para essa identidade configurada. Não há endpoint de autoelevação. Contas comuns só recebem "admin" por ação autenticada do proprietário.
+O proprietário é configurado por `ADMIN_OWNER_PHONE`, com o telefone da conta cadastrada no portal. O servidor concede o papel `owner` somente para essa identidade configurada. Não há endpoint de autoelevação. Contas comuns só recebem `admin` por ação autenticada do owner. Configure essa variável no template de Container; sem ela o processo encerra.
 
 Após login por telefone/senha, o serviço cria um token aleatório de 256 bits, guarda apenas o hash do token e envia cookie "Secure", "HttpOnly", "SameSite=Strict", "Path=/admin", com validade de 8 horas. Cada requisição confere novamente o papel atual no armazenamento; promoção/rebaixamento invalida a sessão anterior no acesso seguinte.
 
