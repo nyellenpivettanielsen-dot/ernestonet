@@ -73,7 +73,7 @@ O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado 
 
 ## Login individual do painel e acesso remoto
 
-O proprietário é configurado por `ADMIN_OWNER_PHONE`, com o telefone da conta cadastrada no portal. O servidor concede o papel `owner` somente para essa identidade configurada. Não há endpoint de autoelevação. Contas comuns só recebem `admin` por ação autenticada do owner. Configure essa variável no template de Container; sem ela o processo encerra.
+O proprietário é configurado por `ADMIN_OWNER_PHONE`, com o telefone da conta cadastrada no portal. O servidor concede o papel `owner` somente para essa identidade configurada. Não há endpoint de autoelevação. Contas comuns só recebem `admin` por ação autenticada do owner. A promoção provisiona o usuário Hotspot sem expiração e preserva créditos pagos. O rebaixamento desativa/desconecta a conta quando não há plano pago vigente ou restaura o prazo pago restante. Configure essa variável no template de Container; sem ela o processo encerra.
 
 Após login por telefone/senha, o serviço cria um token aleatório de 256 bits, guarda apenas o hash do token e envia cookie "Secure", "HttpOnly", "SameSite=Strict", "Path=/admin", com validade de 8 horas. Cada requisição confere novamente o papel atual no armazenamento; promoção/rebaixamento invalida a sessão anterior no acesso seguinte.
 
