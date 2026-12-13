@@ -1,58 +1,56 @@
-# Plano de migração para RouterOS nativo
+# Migração para ErnestoNet nativo no RouterOS
 
-## Objetivo
+## Meta obrigatória
 
-Substituir a arquitetura Go/Container por uma implementação que execute integralmente no MikroTik E50UG com RouterOS 7.20.x. Nenhum processo de aplicação deve depender de Container Linux, VPS, servidor externo ou armazenamento USB de runtime.
+Manter 100% das funcionalidades existentes e executar toda a aplicação no MikroTik E50UG / RouterOS 7.20.x. Não usar Container Linux, VPS, servidor de aplicação externo ou armazenamento USB/SSD para runtime. GitHub é somente versionamento e distribuição.
 
-## Fases e entregáveis
+## Regra de desenvolvimento
 
-### Fase 1 — inventário e provas de conceito
-- Registrar versão exata do RouterOS, arquitetura, RAM/NAND disponível e pacotes instalados.
-- Validar `/tool fetch` ou mecanismo HTTPS suportado: TLS, CA, SNI, timeout, códigos HTTP e tamanho de resposta.
-- Validar parsing/geração JSON com respostas reais e entradas inválidas.
-- Medir limites práticos de scripts, variáveis, scheduler, memória, logs e gravação.
-- Investigar primitivas criptográficas nativas adequadas a hash de senha, autenticação de sessão e proteção de credenciais.
-- Demonstrar gravação consistente e recuperação de estado após reboot e interrupção.
+Não remover nem enfraquecer funções para fazer a migração parecer concluída. Cada requisito tem de ter implementação equivalente, teste e evidência. Se RouterOS não oferecer um mecanismo seguro para uma função, registrar bloqueio técnico e não publicar como pronto.
 
-**Saída obrigatória:** relatório de viabilidade com comandos reproduzíveis e resultados no RouterOS 7.20.x. Não avançar para pagamentos se segurança/HTTPS/JSON/persistência não forem comprovados.
+## Ordem de trabalho
 
-### Fase 2 — núcleo de acesso
-- Definir modelo de dados mínimo para contas, dispositivos, planos, pedidos, sessões e auditoria.
-- Definir autenticação sem senha em texto puro e sem criptografia artesanal.
-- Implementar cadastro/login, validade de 30 dias, bloqueio/expiração e limite de três dispositivos/sessões.
-- Implementar janela temporária de 10 minutos por MAC, sem conceder plano gratuito.
-- Garantir operações idempotentes e tratamento de concorrência.
+### 1. Prova de conceito da plataforma
+- Testar `/tool fetch` HTTPS com validação de certificado, hostname, timeout, erro HTTP e resposta JSON.
+- Testar `:deserialize` e `:serialize` com JSON aninhado, campos ausentes, strings especiais e entradas malformadas.
+- Testar primitives criptográficas disponíveis no RouterOS 7.20.x; definir hash de senha e proteção de tokens sem criptografia artesanal.
+- Testar persistência local, atualização consistente, limites de arquivo e recuperação após reboot/interrupção.
+- Testar limites de scheduler, execução simultânea, memória e logs.
 
-### Fase 3 — pagamentos
-- Implementar criação de cobrança Mercado Pago Pix e InfinitePay somente se as provas de HTTPS/JSON/segredos forem aprovadas.
-- O roteador deve consultar diretamente o provedor e validar identificador, referência, moeda, valor e estado.
-- Nunca liberar acesso por retorno do browser, QR, parâmetro do cliente ou webhook isolado.
-- Registrar estados pendentes e reconciliar respostas perdidas sem duplicar crédito.
-- Preservar preço original de cada pedido; alterações de preço só afetam pedidos novos.
+### 2. Núcleo de acesso
+- Reutilizar Hotspot para autenticação e sessões de rede.
+- Definir como as contas do portal se relacionam com usuários Hotspot.
+- Implementar cadastro e autenticação segura sem expor senhas no browser ou em scripts públicos.
+- Implementar plano, preço versionado por pedido, validade de 720 horas e renovação idempotente.
+- Implementar até três MACs e três sessões, incluindo remoção e quarto aparelho.
+- Implementar janela de 10 minutos por MAC sem crédito gratuito.
 
-### Fase 4 — painéis e administração
-- Portal cliente: cadastro, login, plano, vencimento, pagamento e gestão de dispositivos.
-- Painel administrativo: clientes, sessões, pagamentos, preço, bloqueio e auditoria.
-- Owner pode promover/rebaixar administradores e alterar configurações críticas.
-- Administradores promovidos têm acesso gratuito e permissões limitadas.
-- Se RouterOS não puder hospedar com segurança uma interface dinâmica, documentar alternativa local compatível; não fingir que scripts de Hotspot oferecem capacidades de servidor web que não possuem.
+### 3. Pagamentos
+- Implementar Mercado Pago Pix e InfinitePay com credenciais guardadas apenas no roteador e protegidas.
+- O roteador cria a cobrança e consulta o gateway diretamente.
+- Validar identificador, referência, valor, moeda e estado.
+- Não confiar no browser, retorno de checkout ou webhook sem autenticação.
+- Garantir reconciliação após timeout/reboot sem cobrança ou crédito duplicado.
+- Testar estorno, cancelamento e retorno tardio.
 
-### Fase 5 — acesso remoto e homologação
-- WireGuard para administração remota e firewall com negação por padrão.
-- Não expor Winbox, SSH, API ou painel administrativo à WAN.
-- Testar Android, iOS e Windows, MAC aleatório, três/quatro dispositivos, pagamentos pendentes/aprovados, vencimento, reboot, falha de energia, backup e restauração.
-- Medir CPU, RAM, NAND, latência e estabilidade em operação prolongada.
+### 4. Painéis e permissões
+- Construir portal cliente e painel administrativo em HTML/CSS/JS.
+- As páginas são somente interface: todas as operações sensíveis devem ser autorizadas no lado confiável.
+- Implementar visão de clientes, sessões, dispositivos, pagamentos, preço, bloqueios e auditoria.
+- Implementar owner e admin limitado, com promoção/rebaixamento exclusivos do owner.
+- Nunca inserir token, chave ou senha administrativa em JavaScript.
 
-## Segurança e limites
+### 5. Acesso remoto
+- WireGuard e firewall restritivo.
+- Painel acessível somente pela rede administrativa/VPN.
+- Não publicar Winbox, SSH, API ou REST na WAN.
 
-- Não armazenar senha em texto puro.
-- Não inventar algoritmos criptográficos.
-- Não colocar tokens, chaves privadas ou dados reais no GitHub.
-- Não confiar em dados enviados pelo navegador para confirmar pagamento.
-- Não permitir cobrança/liberação duplicada em concorrência ou retry.
-- Não instalar scripts automaticamente sem revisar cada comando e seu impacto.
-- Não formatar mídia, apagar arquivos, alterar device-mode ou rede durante a migração sem diagnóstico e autorização explícita.
+### 6. Homologação
+- Executar todos os itens de `docs/ACCEPTANCE-TESTS.md`.
+- Medir CPU, RAM, NAND, tempo de resposta e estabilidade.
+- Testar Android, iOS, Windows, MAC aleatório, reboot, falha de energia, backup e restauração.
+- Só preparar instalador quando tudo passar.
 
-## Critério de conclusão
+## Estado atual
 
-A migração só termina quando todos os requisitos funcionais estiverem implementados e testados no equipamento físico, com execução sem Container e sem armazenamento USB de runtime. Até lá, manter o estado como desenvolvimento e não processar pagamentos reais.
+A documentação e a matriz de requisitos foram atualizadas. Ainda não há implementação nativa completa. A versão Go/Container anterior permanece preservada na branch principal e não deve ser confundida com a versão nativa.
