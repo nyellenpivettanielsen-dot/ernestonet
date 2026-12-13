@@ -37,6 +37,10 @@ Nenhum browser, QR ou webhook isolado declara pagamento aprovado. Se o backend n
 
 Credenciais e senhas ficam cifradas com AES-256-GCM no state.json. Tokens nunca ficam no repositório/envlist; configurar no painel owner.
 
+## Inventário de branches
+
+O inventário de branches, PRs mescladas e decisões de integração está em [docs/BRANCH-AUDIT.md](docs/BRANCH-AUDIT.md). A linha recomendada para concluir o deployment do E50UG é `fix/e50ug-local-tar-routeros-7208`; as branches antigas e de pesquisa permanecem preservadas.
+
 ## Estrutura
 
 - local-service/: backend Go, adaptadores de pagamento, painel administrativo e Dockerfile ARMv5.
