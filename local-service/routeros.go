@@ -160,6 +160,31 @@ func (c *routerOSClient) disconnectHotspotSession(ctx context.Context, username,
 	return nil
 }
 
+// removeDeviceAccess revokes only the selected user's selected MAC from HotSpot.
+// Removing an active session also makes RouterOS discard its MAC-cookie; the
+// explicit cookie sweep covers stale entries left after a previous disconnect.
+func (c *routerOSClient) removeDeviceAccess(ctx context.Context, username, mac string) error {
+	mac = normalizeMAC(mac)
+	if mac == "" || !validPhone(username) { return fmt.Errorf("invalid HotSpot device identity") }
+	var active []map[string]string
+	if err := c.request(ctx, http.MethodGet, "/ip/hotspot/active?user="+url.QueryEscape(username), nil, &active); err != nil { return err }
+	for _, row := range active {
+		if row["user"] != username || normalizeMAC(row["mac-address"]) != mac { continue }
+		id := row[".id"]
+		if !routerIDPattern.MatchString(id) { return fmt.Errorf("invalid HotSpot active session identifier") }
+		if err := c.request(ctx, http.MethodDelete, "/ip/hotspot/active/"+id, nil, nil); err != nil { return err }
+	}
+	var cookies []map[string]string
+	if err := c.request(ctx, http.MethodGet, "/ip/hotspot/cookie?user="+url.QueryEscape(username), nil, &cookies); err != nil { return err }
+	for _, row := range cookies {
+		if row["user"] != username || normalizeMAC(row["mac-address"]) != mac { continue }
+		id := row[".id"]
+		if !routerIDPattern.MatchString(id) { return fmt.Errorf("invalid HotSpot MAC-cookie identifier") }
+		if err := c.request(ctx, http.MethodDelete, "/ip/hotspot/cookie/"+id, nil, nil); err != nil { return err }
+	}
+	return nil
+}
+
 func (c *routerOSClient) disableAndDisconnect(ctx context.Context, username, id string) error {
 	if id != "" {
 		if !routerIDPattern.MatchString(id) { return fmt.Errorf("invalid RouterOS user identifier") }
