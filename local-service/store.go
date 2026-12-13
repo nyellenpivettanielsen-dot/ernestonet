@@ -563,8 +563,8 @@ func (s *fileStore) getPriceHistory() []planPriceChange {
 	return append([]planPriceChange(nil), s.data.PriceHistory...)
 }
 
-func (s *fileStore) getPlanDurationDays() int { s.mu.RLock(); defer s.mu.RUnlock(); if s.data.PlanDurationDays < 1 { return 30 }; return s.data.PlanDurationDays }
-func (s *fileStore) getDeviceLimit() int { s.mu.RLock(); defer s.mu.RUnlock(); if s.data.DeviceLimit < 1 { return 3 }; return s.data.DeviceLimit }
+func (s *fileStore) getPlanDurationDays() int { if s == nil { return 30 }; s.mu.RLock(); defer s.mu.RUnlock(); if s.data.PlanDurationDays < 1 { return 30 }; return s.data.PlanDurationDays }
+func (s *fileStore) getDeviceLimit() int { if s == nil { return 3 }; s.mu.RLock(); defer s.mu.RUnlock(); if s.data.DeviceLimit < 1 { return 3 }; return s.data.DeviceLimit }
 func (s *fileStore) setCommercialSettings(days, devices int) error {
  if days < 1 || days > 365 || devices < 1 || devices > 20 { return errors.New("invalid commercial settings") }
  s.mu.Lock(); defer s.mu.Unlock()

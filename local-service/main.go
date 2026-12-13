@@ -409,7 +409,7 @@ func (a *app) deleteDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := a.store.deleteDevice(acct.Phone, mac)
 	if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"acesso automático revogado, mas não foi possível atualizar a lista de aparelhos"}); return }
-	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 type recoverPaymentRequest struct {
@@ -554,6 +554,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusAccepted, publicPayment(intent))
 		return
 	}
+	created.DurationHours = intent.DurationHours
 	created.DurationHours = intent.DurationHours
 	created.Name = req.Name
 	created.PasswordCipher = passwordCipher
