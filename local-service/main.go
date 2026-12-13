@@ -39,6 +39,7 @@ type app struct {
 	providerChecks map[string]time.Time
 	adminSessions *adminSessionStore
 	ownerPhone string
+	audit *auditLogger
 }
 
 func main() {
@@ -55,6 +56,8 @@ func main() {
 	certFile := strings.TrimSpace(os.Getenv("TLS_CERT_FILE"))
 	keyFile := strings.TrimSpace(os.Getenv("TLS_KEY_FILE"))
 	if certFile == "" || keyFile == "" { log.Fatal("TLS_CERT_FILE and TLS_KEY_FILE are required") }
+	tlsCertificate, err := loadTLSCertificate(certFile, keyFile, os.Getenv("TLS_KEY_PASSPHRASE"))
+	if err != nil { log.Fatalf("load HTTPS certificate: %v", err) }
 
 	vault, err := newPasswordVault(strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY")))
 	if err != nil { log.Fatal(err) }
@@ -67,6 +70,8 @@ func main() {
 	if err != nil { log.Fatal(err) }
 	store, err := newFileStore(envOr("DATA_FILE", "/var/lib/hotspot/state.json"))
 	if err != nil { log.Fatalf("open payment store: %v", err) }
+	audit, err := newAuditLogger(envOr("AUDIT_FILE", store.path+".audit.jsonl"))
+	if err != nil { log.Fatalf("open administrative audit log: %v", err) }
 
 	token := ""
 	if encrypted := store.getMPTokenCipher(); encrypted != "" {
@@ -123,6 +128,7 @@ func main() {
 		providerChecks: make(map[string]time.Time),
 		adminSessions:newAdminSessionStore(),
 		ownerPhone:ownerPhone,
+		audit:audit,
 	}
 	go a.runWorker()
 
@@ -134,11 +140,11 @@ func main() {
 			a.infinitePayWebhook(w, r)
 		}),
 		ReadHeaderTimeout:5*time.Second, ReadTimeout:10*time.Second,
-		WriteTimeout:15*time.Second, IdleTimeout:30*time.Second,
-		TLSConfig:&tls.Config{MinVersion:tls.VersionTLS12},
+		WriteTimeout:15*time.Second, IdleTimeout:30*time.Second, MaxHeaderBytes:16 << 10,
+		TLSConfig:&tls.Config{MinVersion:tls.VersionTLS12, Certificates:[]tls.Certificate{tlsCertificate}},
 	}
 	go func() {
-		if err := webhookServer.ListenAndServeTLS(certFile, keyFile); err != nil && err != http.ErrServerClosed {
+		if err := webhookServer.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
 			log.Printf("InfinitePay webhook listener unavailable: %v", err)
 		}
 	}()
@@ -164,6 +170,7 @@ func main() {
 	mux.Handle("GET /admin", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminPage))))
 	mux.Handle("GET /admin/api/me", a.adminAuthenticated(http.HandlerFunc(a.adminMe)))
 	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
+	mux.Handle("GET /admin/api/audit", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminAudit))))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
 	mux.Handle("POST /admin/api/accounts/promote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPromoteAccount))))
@@ -181,10 +188,11 @@ func main() {
 		ReadTimeout: 10*time.Second,
 		WriteTimeout: 30*time.Second,
 		IdleTimeout: 60*time.Second,
-		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+		MaxHeaderBytes: 16 << 10,
+		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{tlsCertificate}},
 	}
 	log.Printf("local payment and admin API listening with HTTPS")
-	log.Fatal(server.ListenAndServeTLS(certFile, keyFile))
+	log.Fatal(server.ListenAndServeTLS("", ""))
 }
 
 func envOr(key, fallback string) string {
@@ -225,11 +233,32 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.TLS==nil { http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired); return }
 		if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
+		// Centralized CSRF protection for every authenticated administrative
+		// mutation. Individual handlers may keep their own checks as defense
+		// in depth, but a new POST/PATCH/DELETE route cannot omit this guard.
+		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+			// A missing Origin is not proof of a same-origin browser request.
+			// Do not trust X-Forwarded-Host/Proto here: the service is reached
+			// directly through its configured HTTPS origin.
+			origin := r.Header.Get("Origin")
+			if origin == "" || origin != a.origin || !adminSameOrigin(r) {
+				http.Error(w,"origin not allowed",http.StatusForbidden)
+				return
+			}
+		}
 		c,err:=r.Cookie("ernestonet_admin"); if err!=nil { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		phone,role,ok:=a.adminSessions.lookup(c.Value); if !ok { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		acct,exists:=a.store.getAccount(phone); if !exists || acct.Disabled || effectiveAccountRole(acct)!=role { a.adminSessions.revoke(c.Value); http.Error(w,"authentication required",http.StatusUnauthorized); return }
-		r=r.WithContext(context.WithValue(r.Context(),adminIdentityKey{},adminIdentity{Phone:phone,Role:role}))
-		next.ServeHTTP(w,r)
+		identity := adminIdentity{Phone:phone,Role:role}
+		r=r.WithContext(context.WithValue(r.Context(),adminIdentityKey{},identity))
+		recorder := &auditResponseWriter{ResponseWriter:w}
+		next.ServeHTTP(recorder,r)
+		if recorder.status == 0 { recorder.status = http.StatusOK }
+		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete) {
+			if err := a.audit.Record(auditEvent{At:time.Now().UTC(), Actor:identity.Phone, Role:identity.Role, Method:r.Method, Action:r.URL.Path, Status:recorder.status, RemoteIP:clientIP(r)}); err != nil {
+				log.Printf("administrative audit write failed: %v", err)
+			}
+		}
 	})
 }
 func (a *app) adminAccess(next http.Handler) http.Handler {
@@ -287,9 +316,7 @@ type deviceCredentialsRequest struct {
 
 func decodeDeviceCredentials(w http.ResponseWriter, r *http.Request) (deviceCredentialsRequest, bool) {
 	var req deviceCredentialsRequest
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8*1024))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return req, false
 	}
@@ -329,7 +356,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req deviceSessionRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 2048, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
@@ -353,9 +380,9 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error":"plano não ativo; acesso desconectado"})
 		return
 	}
-	updated, err := a.store.upsertDevice(req.Phone, device.MAC, device.HostName, time.Now().UTC())
+	updated, err := a.store.upsertDeviceWithLimit(req.Phone, device.MAC, device.HostName, time.Now().UTC(), a.store.getDeviceLimit())
 	if err != nil {
-		if strings.Contains(err.Error(), "limite de 3 dispositivos") {
+		if strings.Contains(err.Error(), "limite de") {
 			_ = a.router.disconnectHotspotSession(ctx, req.Phone, ip)
 			writeJSON(w, http.StatusConflict, map[string]string{"error":"sua conta já possui três aparelhos cadastrados. Remova um aparelho antigo para liberar este."})
 			return
@@ -363,13 +390,13 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível registrar o aparelho"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"registered":true,"device":device,"used":len(updated.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"registered":true,"device":device,"used":len(updated.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 func (a *app) listDevices(w http.ResponseWriter, r *http.Request) {
 	acct, _, ok := a.authenticatedDeviceAccount(w, r)
 	if !ok { return }
-	writeJSON(w, http.StatusOK, map[string]any{"devices":acct.Devices,"used":len(acct.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"devices":acct.Devices,"used":len(acct.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 func (a *app) renameDevice(w http.ResponseWriter, r *http.Request) {
@@ -377,15 +404,25 @@ func (a *app) renameDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok { return }
 	updated, err := a.store.renameDevice(acct.Phone, req.MAC, req.Name, time.Now().UTC())
 	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":err.Error()}); return }
-	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 func (a *app) deleteDevice(w http.ResponseWriter, r *http.Request) {
 	acct, req, ok := a.authenticatedDeviceAccount(w, r)
 	if !ok { return }
-	updated, err := a.store.deleteDevice(acct.Phone, req.MAC)
-	if err != nil { writeJSON(w, http.StatusNotFound, map[string]string{"error":"dispositivo não encontrado"}); return }
-	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":3})
+	mac := normalizeMAC(req.MAC)
+	registered := false
+	for _, device := range acct.Devices { if device.MAC == mac { registered = true; break } }
+	if !registered { writeJSON(w, http.StatusNotFound, map[string]string{"error":"dispositivo não encontrado"}); return }
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	if err := a.router.removeDeviceAccess(ctx, acct.Phone, mac); err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error":"não foi possível revogar a sessão automática deste aparelho no MikroTik"})
+		return
+	}
+	updated, err := a.store.deleteDevice(acct.Phone, mac)
+	if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"acesso automático revogado, mas não foi possível atualizar a lista de aparelhos"}); return }
+	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 type recoverPaymentRequest struct {
@@ -395,6 +432,7 @@ type recoverPaymentRequest struct {
 
 type createPaymentRequest struct {
 	priceCents int64
+	durationDays int
 	Name string `json:"name,omitempty"`
 	Email string `json:"email"`
 	Phone string `json:"phone"`
@@ -408,6 +446,8 @@ func (a *app) publicConfig(w http.ResponseWriter, r *http.Request) {
 		"pix_enabled": a.paymentGatewayConfigured(),
 		"payment_provider":a.payments.currentProvider(),
 		"price_cents": a.payments.currentPrice(),
+		"plan_duration_days": a.store.getPlanDurationDays(),
+		"device_limit": a.store.getDeviceLimit(),
 	})
 }
 
@@ -418,11 +458,8 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error":"rate limit exceeded"})
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	var req createPaymentRequest
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid request"})
 		return
 	}
@@ -514,11 +551,12 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	req.priceCents = a.payments.currentPrice()
+	req.durationDays = a.store.getPlanDurationDays()
 	intent := order{
 		PublicID:publicID, Name:req.Name, Phone:req.Phone, Email:req.Email,
 		PasswordCipher:passwordCipher, MPTokenCipher:tokenCipher, MPAccountID:mpAccountID,
 		Provider:provider, ProviderCredentialCipher:providerCredentialCipher, ProviderHandle:providerHandle,
-		Status:"creating", AmountCents:req.priceCents,
+		Status:"creating", AmountCents:req.priceCents, DurationHours:a.store.getPlanDurationDays()*24,
 		CreatedAt:now, UpdatedAt:now,
 	}
 	if err := a.store.put(intent); err != nil {
@@ -531,6 +569,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusAccepted, publicPayment(intent))
 		return
 	}
+	created.DurationHours = intent.DurationHours
 	created.Name = req.Name
 	created.PasswordCipher = passwordCipher
 	created.MPTokenCipher = tokenCipher
@@ -608,7 +647,7 @@ func (a *app) recoverPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req recoverPaymentRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8*1024)).Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
@@ -766,7 +805,7 @@ func (a *app) provisionOrder(ctx context.Context, o order) error {
 	}
 	if acct.Email == "" { acct.Email = current.Email }
 	if !hasGrant(acct.Grants, current.PublicID) {
-		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt, DurationHours:30*24})
+		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt, DurationHours:func() int { if current.DurationHours > 0 { return current.DurationHours }; return 30*24 }()})
 	}
 	acct.ExpiresAt, acct.LastPaymentID = recomputeExpiry(acct)
 	privileged := isPrivilegedAccount(acct)

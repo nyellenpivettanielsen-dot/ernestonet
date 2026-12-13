@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -62,6 +63,8 @@ type storeData struct {
 	InfinitePayHandle string `json:"infinitepay_handle,omitempty"`
 	InfinitePayKeyCipher string `json:"infinitepay_key_cipher,omitempty"`
 	PriceCents int64 `json:"price_cents,omitempty"`
+	PlanDurationDays int `json:"plan_duration_days,omitempty"`
+	DeviceLimit int `json:"device_limit,omitempty"`
 	PriceHistory []planPriceChange `json:"price_history,omitempty"`
 }
 
@@ -86,6 +89,8 @@ func newFileStore(path string) (*fileStore, error) {
 		if s.data.Orders == nil { s.data.Orders = map[string]order{} }
 		if s.data.Accounts == nil { s.data.Accounts = map[string]account{} }
 	}
+	if s.data.PlanDurationDays == 0 { s.data.PlanDurationDays = 30 }
+	if s.data.DeviceLimit == 0 { s.data.DeviceLimit = 3 }
 	return s, nil
 }
 
@@ -213,6 +218,19 @@ func (s *fileStore) getAccount(phone string) (account, bool) {
 	return a, ok
 }
 
+// hasAccountEmail prevents two accounts from sharing the same login/contact
+// email. Comparison is case-insensitive and ignores surrounding whitespace.
+func (s *fileStore) hasAccountEmail(email string) bool {
+	email = strings.TrimSpace(email)
+	if email == "" { return false }
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, a := range s.data.Accounts {
+		if strings.EqualFold(strings.TrimSpace(a.Email), email) { return true }
+	}
+	return false
+}
+
 func (s *fileStore) hasPendingPhone(phone string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -271,7 +289,9 @@ func normalizeMAC(mac string) string {
 }
 
 
-func (s *fileStore) upsertDevice(phone, mac, name string, now time.Time) (account, error) {
+func (s *fileStore) upsertDevice(phone, mac, name string, now time.Time) (account, error) { return s.upsertDeviceWithLimit(phone, mac, name, now, 3) }
+
+func (s *fileStore) upsertDeviceWithLimit(phone, mac, name string, now time.Time, limit int) (account, error) {
 	mac = normalizeMAC(mac)
 	if mac == "" { return account{}, errors.New("MAC inválido") }
 	name = strings.TrimSpace(name)
@@ -293,7 +313,8 @@ func (s *fileStore) upsertDevice(phone, mac, name string, now time.Time) (accoun
 			return acct, nil
 		}
 	}
-	if len(acct.Devices) >= 3 { return old, errors.New("limite de 3 dispositivos atingido") }
+	if limit < 1 || limit > 3 { return old, errors.New("limite de dispositivos inválido") }
+	if len(acct.Devices) >= limit { return old, fmt.Errorf("limite de %d dispositivos atingido", limit) }
 	if name == "" { name = "Dispositivo " + strconv.Itoa(len(acct.Devices)+1) }
 	acct.Devices = append(acct.Devices, registeredDevice{MAC:mac, Name:name, FirstSeen:now.UTC(), LastSeen:now.UTC()})
 	s.data.Accounts[phone] = acct
@@ -540,4 +561,15 @@ func (s *fileStore) getPriceHistory() []planPriceChange {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return append([]planPriceChange(nil), s.data.PriceHistory...)
+}
+
+func (s *fileStore) getPlanDurationDays() int { if s == nil { return 30 }; s.mu.RLock(); defer s.mu.RUnlock(); if s.data.PlanDurationDays < 1 { return 30 }; return s.data.PlanDurationDays }
+func (s *fileStore) getDeviceLimit() int { if s == nil { return 3 }; s.mu.RLock(); defer s.mu.RUnlock(); if s.data.DeviceLimit < 1 { return 3 }; return s.data.DeviceLimit }
+func (s *fileStore) setCommercialSettings(days, devices int) error {
+ if days < 1 || days > 365 || devices < 1 || devices > 3 { return errors.New("invalid commercial settings") }
+ s.mu.Lock(); defer s.mu.Unlock()
+ oldDays, oldDevices := s.data.PlanDurationDays, s.data.DeviceLimit
+ s.data.PlanDurationDays, s.data.DeviceLimit = days, devices
+ if err := s.flushLocked(); err != nil { s.data.PlanDurationDays, s.data.DeviceLimit = oldDays, oldDevices; return err }
+ return nil
 }

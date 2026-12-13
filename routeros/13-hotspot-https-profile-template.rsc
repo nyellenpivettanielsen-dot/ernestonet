@@ -1,17 +1,18 @@
-# Liga o certificado publico ao perfil Hotspot existente.
-# https-redirect=no evita erros de certificado ao cliente abrir sites HTTPS externos; o DHCP captive-portal option usa o hostname/certificado valido.
-# O DNS name IP Cloud cria uma entrada DNS estatica local para o Hotspot.
-# Confirme o nome do perfil e o certificado antes de executar.
+# Associa ao Hotspot o certificado público existente do IP Cloud.
+# Compatível com RouterOS 7.20.x e os certificados IP Cloud existentes.
+# Preserva os métodos existentes e acrescenta HTTPS + MAC-cookie para reconexão automática.
 
 :local hsProfile "default"
-:local certName "hotspot-pix-public"
 :local dnsName [/ip cloud get dns-name]
 :local pids [/ip hotspot profile find where name=$hsProfile]
-:if ([:len $pids] = 0) do={ :error ("Perfil Hotspot nao encontrado: " . $hsProfile) }
-:if ([:len [/certificate find where name=$certName]] = 0) do={ :error "Certificado publico nao encontrado." }
+:if ([:len $pids] != 1) do={ :error "Esperado exatamente um perfil Hotspot default." }
 :if ([:len $dnsName] = 0) do={ :error "IP Cloud dns-name vazio." }
+:local certIDs [/certificate find where common-name=$dnsName]
+:if ([:len $certIDs] = 0) do={ :error "Certificado público do IP Cloud não encontrado; execute 12 e aguarde ACME valid." }
+:local certID [:pick $certIDs ([:len $certIDs] - 1)]
+:local certName [/certificate get $certID name]
 :local pid [:pick $pids 0]
-/ip hotspot profile set $pid dns-name=$dnsName ssl-certificate=$certName https-redirect=no
+/ip hotspot profile set $pid dns-name=$dnsName ssl-certificate=$certName
 :local loginBy [/ip hotspot profile get $pid login-by]
 :if ([:find $loginBy "https"] = nil) do={
     :if ([:len $loginBy] = 0) do={
@@ -20,5 +21,10 @@
         /ip hotspot profile set $pid login-by=($loginBy . ",https")
     }
 }
-:put ("Hotspot usando HTTPS: " . $dnsName)
-:put ("Metodos de login preservados: " . [/ip hotspot profile get $pid login-by])
+:set loginBy [/ip hotspot profile get $pid login-by]
+:if ([:find $loginBy "mac-cookie"] = nil) do={
+    /ip hotspot profile set $pid login-by=($loginBy . ",mac-cookie")
+}
+:put ("Hotspot HTTPS configurado com " . $certName . " para " . $dnsName)
+:put ("Login methods preservados: " . [/ip hotspot profile get $pid login-by])
+:put "MAC-cookie ativo: clientes pagos que já autenticaram neste aparelho reconectam automaticamente."

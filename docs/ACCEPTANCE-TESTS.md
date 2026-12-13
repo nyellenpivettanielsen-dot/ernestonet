@@ -9,6 +9,8 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar portal e backend sem dependência do GitHub em runtime.
 - [ ] Confirmar IP Cloud DDNS, certificado ACME válido e renovação automática.
 - [ ] Confirmar Hotspot HTTPS, API local 8443 e listener webhook isolado 8444.
+- [ ] Confirmar que routeros/25-existing-network-api-forwarding.rsc cria somente DNAT/forward/walled-garden faltantes, sem duplicar bridge/VETH/NAT de saída.
+- [ ] Confirmar que TCP/8443 não está acessível pela WAN e que WAN TCP/8444 expõe somente o handler do webhook.
 - [ ] Confirmar anúncio captive-portal via DHCP e https-redirect=no.
 - [ ] Confirmar login CHAP sem POST de credenciais em HTTP.
 - [ ] Confirmar persistência do root-dir após reboot e backup/restauração do JSON junto da chave AES.
@@ -18,6 +20,14 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Criar conta com nome completo, telefone, e-mail e senha; confirmar que cadastro não libera internet.
 - [ ] Confirmar duplicidade de telefone recusada.
 - [ ] Testar login e painel com nome, plano, vencimento, tempo restante e aparelhos.
+- [ ] Confirmar que, após o primeiro login válido em aparelho de plano ativo, RouterOS cria MAC-cookie e a reconexão ao Wi-Fi autentica automaticamente sem solicitar telefone/senha.
+- [ ] Confirmar que MAC-cookie está limitado a 30 dias e é removido ao vencer/bloquear a conta, inclusive quando o aparelho estiver offline.
+- [ ] Confirmar que a renovação do plano permite novo MAC-cookie após login e não mantém cookie revogado.
+- [ ] Reiniciar o MikroTik e testar reconexão automática; documentar persistência dos MAC-cookies no RouterOS 7.20.8.
+- [ ] Confirmar que a reconexão no mesmo SSID com MAC privado estável não solicita senha; ao alterar/esquecer o MAC privado, o aparelho deve ser reconhecido como novo.
+- [ ] Remover um aparelho no painel e confirmar que o RouterOS desconecta a sessão e apaga o MAC-cookie daquele MAC, sem afetar os outros aparelhos.
+- [ ] Confirmar que o quarto aparelho não recebe MAC-cookie persistente e é desconectado após falha no registro.
+- [ ] Confirmar que o perfil do trial de 10 minutos mantém `add-mac-cookie=no`; o acesso temporário nunca deve criar login persistente.
 - [ ] Testar senha incorreta e rate limit.
 - [ ] Confirmar que o checkout fica desabilitado sem gateway configurado.
 - [ ] Confirmar CPF obrigatório apenas no Mercado Pago; não exigido pelo Checkout InfinitePay.
@@ -57,7 +67,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Configurar InfiniteTag e API Key `inchk_` pelo painel; confirmar cifragem no state.json e ausência da chave no browser/logs.
 - [ ] Confirmar geração do link de checkout com order_nsu local, valor fixado no backend, pagamento único e validade.
 - [ ] Confirmar que a URL de webhook usa HTTPS e porta 8444; o listener expõe somente a rota de webhook.
-- [ ] Confirmar encaminhamento WAN TCP/8444 e que o painel/admin não fica exposto nessa porta.
+- [ ] Se enableInfinitePayWebhook=true, confirmar encaminhamento WAN TCP/8444 e que o painel/admin não fica exposto nessa porta; se false, confirmar que não existe DNAT 8444.
 - [ ] Confirmar que webhook unsigned nunca libera por si só: cada notificação deve ser confirmada por `payment_check`.
 - [ ] Confirmar order_nsu, transaction_nsu, slug, success, paid e amount original.
 - [ ] Confirmar que paid_amount maior por taxas não é confundido com valor original.
@@ -101,12 +111,12 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que `/admin` e todas as rotas `/admin/api/*`, inclusive alteração de preço, exigem usuário e senha administrativa válidos.
 - [ ] Confirmar que credenciais de cliente não autenticam no painel administrativo.
 - [ ] Confirmar que IP fora da allowlist não consegue acessar a tela nem as APIs administrativas.
-- [ ] Confirmar HTTPS confiável em 443, 8443 e 8444.
+- [ ] Confirmar HTTPS confiável em 443 e 8443; validar 8444 quando o webhook público estiver habilitado.
 - [ ] Confirmar CORS restrito à origem do portal.
 - [ ] Confirmar login individual por telefone/senha, cookie Secure/HttpOnly/SameSite=Strict, expiração/logout, rate limit, papel owner/admin e firewall/VPN; testar 401 sem sessão e 404 fora da allowlist quando configurada.
 - [ ] Testar WireGuard no celular em rede externa: handshake, DNS do hostname IP Cloud para o IP LAN, acesso HTTPS ao painel pela VPN e bloqueio de TCP/8443 direto pela WAN.
 - [ ] Confirmar que `ADMIN_ALLOWED_CIDRS` contém a sub-rede VPN e que login/página administrativa são negados fora da allowlist.
-- [ ] Confirmar que WAN:8444 só alcança o handler webhook; WAN não alcança /admin nem as APIs de clientes.
+- [ ] Se enableInfinitePayWebhook=true, confirmar que WAN TCP/8444 só alcança o handler do webhook; se false, confirmar que a porta permanece fechada. WAN não alcança /admin nem as APIs de clientes.
 - [ ] Confirmar que REST/Winbox/SSH não são acessíveis pela rede de clientes nem pela WAN.
 - [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e DATA_ENCRYPTION_KEY não aparecem em logs, HTML, JS ou Git.
 - [ ] Testar backup USB e restauração integral.
