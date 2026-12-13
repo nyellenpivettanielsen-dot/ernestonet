@@ -1,12 +1,14 @@
 package main
 
 import (
+ "context"
  "crypto/rand"
  "crypto/sha256"
  "crypto/subtle"
  "encoding/base64"
  "encoding/json"
  "net/http"
+ "log"
  "sync"
  "time"
 )
@@ -67,27 +69,90 @@ func(a *app)adminMe(w http.ResponseWriter,r *http.Request){
 const adminLoginHTML = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ErnestoNet • Acesso administrativo</title><style>body{font:16px system-ui;background:#f2f5f9;display:grid;place-items:center;min-height:100vh;margin:0}.card{background:white;padding:28px;border-radius:16px;width:min(90%,380px);box-shadow:0 8px 30px #15223820}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #ccd5df;font:inherit}button{background:#173f68;color:white;border:0;font-weight:700}p{color:#58677a}</style><div class="card"><h1>ErnestoNet</h1><p>Entre com telefone e senha da conta administradora.</p><form id="f"><input name="phone" inputmode="tel" autocomplete="username" placeholder="Telefone cadastrado" required><input name="password" type="password" autocomplete="current-password" placeholder="Senha" required><button>Entrar</button></form><p id="m"></p></div><script>document.getElementById("f").onsubmit=async e=>{e.preventDefault();let f=e.target,m=document.getElementById("m");let r=await fetch("/admin/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:f.phone.value,password:f.password.value})});let v=await r.json();if(r.ok)location.href="/admin";else m.textContent=v.error||"Falha no acesso";};</script></html>`;
 
 
-func (a *app) adminPromoteAccount(w http.ResponseWriter,r *http.Request) {
- identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
- var req struct { Phone string `json:"phone"` }
- dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)); dec.DisallowUnknownFields()
- if err:=dec.Decode(&req);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return }
- phone:=normalizePhone(req.Phone)
- if !validPhone(phone)||phone==identity.Phone||(a.ownerPhone!=""&&phone==a.ownerPhone) { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"conta protegida ou inválida"}); return }
- target,ok:=a.store.getAccount(phone)
- if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"conta não encontrada"}); return }
- if effectiveAccountRole(target)=="owner" { writeJSON(w,http.StatusForbidden,map[string]string{"error":"conta proprietária protegida"}); return }
- if _,err:=a.store.promoteAccount(phone,identity.Phone);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"não foi possível promover a conta"}); return }
- writeJSON(w,http.StatusOK,map[string]any{"promoted":true,"phone":phone,"role":"admin","free_access":true})
+func (a *app) restoreRouterAccount(ctx context.Context, previous account, fallbackID string) error {
+	id := previous.RouterOSUserID
+	if id == "" { id = fallbackID }
+	if previous.Disabled || (!isPrivilegedAccount(previous) && !previous.ExpiresAt.After(time.Now().UTC())) {
+		return a.router.disableAndDisconnect(ctx, previous.Phone, id)
+	}
+	password, err := a.vault.open(previous.PasswordCipher)
+	if err != nil { return err }
+	comment := "ErnestoNet admin free access"
+	if !isPrivilegedAccount(previous) {
+		comment = "hotspot-pix expires=" + previous.ExpiresAt.Format(time.RFC3339) + " payment=" + previous.LastPaymentID
+	}
+	_, err = a.router.upsertUser(ctx, previous.Phone, password, a.profile, comment, id)
+	return err
 }
 
-func (a *app) adminDemoteAccount(w http.ResponseWriter,r *http.Request) {
- identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
- var req struct { Phone string `json:"phone"` }
- if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)).Decode(&req);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return }
- phone:=normalizePhone(req.Phone)
- if !validPhone(phone)||phone==identity.Phone||(a.ownerPhone!=""&&phone==a.ownerPhone) { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"conta protegida ou inválida"}); return }
- if _,err:=a.store.demoteAccount(phone);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"não foi possível rebaixar a conta"}); return }
- writeJSON(w,http.StatusOK,map[string]any{"demoted":true,"phone":phone,"role":"customer"})
+func (a *app) adminPromoteAccount(w http.ResponseWriter, r *http.Request) {
+	identity, _ := r.Context().Value(adminIdentityKey{}).(adminIdentity)
+	var req struct { Phone string `json:"phone"` }
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"}); return }
+	phone := normalizePhone(req.Phone)
+	if !validPhone(phone) || phone == identity.Phone || (a.ownerPhone != "" && phone == a.ownerPhone) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"conta protegida ou inválida"}); return
+	}
+	a.createMu.Lock()
+	defer a.createMu.Unlock()
+	target, ok := a.store.getAccount(phone)
+	if !ok { writeJSON(w, http.StatusNotFound, map[string]string{"error":"conta não encontrada"}); return }
+	if effectiveAccountRole(target) == "owner" { writeJSON(w, http.StatusForbidden, map[string]string{"error":"conta proprietária protegida"}); return }
+	if effectiveAccountRole(target) == "admin" { writeJSON(w, http.StatusConflict, map[string]string{"error":"conta já é administradora"}); return }
+	password, err := a.vault.open(target.PasswordCipher)
+	if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível recuperar a credencial da conta"}); return }
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	userID, err := a.router.upsertUser(ctx, phone, password, a.profile, "ErnestoNet admin free access", target.RouterOSUserID)
+	if err != nil { writeJSON(w, http.StatusBadGateway, map[string]string{"error":"não foi possível habilitar o acesso gratuito no MikroTik"}); return }
+	promoted, err := a.store.promoteAccount(phone, identity.Phone, userID)
+	if err != nil {
+		if restoreErr := a.restoreRouterAccount(ctx, target, userID); restoreErr != nil { log.Printf("failed to restore RouterOS account after promotion rollback") }
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível salvar a promoção; o estado anterior foi restaurado quando possível"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"promoted":true,"phone":phone,"role":"admin","free_access":true,"routeros_user_id":promoted.RouterOSUserID})
 }
 
+func (a *app) adminDemoteAccount(w http.ResponseWriter, r *http.Request) {
+	identity, _ := r.Context().Value(adminIdentityKey{}).(adminIdentity)
+	var req struct { Phone string `json:"phone"` }
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"}); return }
+	phone := normalizePhone(req.Phone)
+	if !validPhone(phone) || phone == identity.Phone || (a.ownerPhone != "" && phone == a.ownerPhone) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"conta protegida ou inválida"}); return
+	}
+	a.createMu.Lock()
+	defer a.createMu.Unlock()
+	target, ok := a.store.getAccount(phone)
+	if !ok { writeJSON(w, http.StatusNotFound, map[string]string{"error":"conta não encontrada"}); return }
+	if effectiveAccountRole(target) != "admin" { writeJSON(w, http.StatusConflict, map[string]string{"error":"a conta não é administradora"}); return }
+	demoted, err := a.store.demoteAccount(phone)
+	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"não foi possível rebaixar a conta"}); return }
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	var routerErr error
+	if demoted.Disabled {
+		routerErr = a.router.disableAndDisconnect(ctx, phone, demoted.RouterOSUserID)
+	} else {
+		var password string
+		password, routerErr = a.vault.open(demoted.PasswordCipher)
+		if routerErr == nil {
+			comment := "hotspot-pix expires=" + demoted.ExpiresAt.Format(time.RFC3339) + " payment=" + demoted.LastPaymentID
+			var id string
+			id, routerErr = a.router.upsertUser(ctx, phone, password, a.profile, comment, demoted.RouterOSUserID)
+			if routerErr == nil { demoted.RouterOSUserID = id; routerErr = a.store.putAccount(demoted) }
+		}
+	}
+	if routerErr != nil {
+		if saveErr := a.store.putAccount(target); saveErr != nil { log.Printf("failed to roll back local role after RouterOS demotion failure") }
+		if restoreErr := a.restoreRouterAccount(ctx, target, demoted.RouterOSUserID); restoreErr != nil { log.Printf("failed to restore RouterOS admin access after demotion rollback") }
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error":"não foi possível aplicar o rebaixamento no MikroTik; a promoção foi restaurada quando possível"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"demoted":true,"phone":phone,"role":"customer","disabled":demoted.Disabled,"expires_at":demoted.ExpiresAt})
+}
