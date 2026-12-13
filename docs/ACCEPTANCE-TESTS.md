@@ -1,120 +1,64 @@
-# Plano de testes de aceitação
+# Testes de aceitação — arquitetura nativa ErnestoNet
 
-Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos reais de clientes antes de aprovar os testes de plataforma e segurança. A InfinitePay Checkout não oferece sandbox; seu teste de integração requer uma transação real de baixo valor, somente depois que o ambiente estiver protegido e autorizado.
+## Regra
 
-## A. Plataforma e recuperação
-- [ ] Confirmar modelo E50UG, RouterOS v7.20.8 e arquitetura arm32v5.
-- [ ] Confirmar pacote Container compatível com versão e plataforma.
-- [ ] Registrar espaço NAND livre antes/depois; confirmar imagem e rootfs sem comprometer RouterOS.
-- [ ] Confirmar portal e backend sem dependência do GitHub em runtime.
-- [ ] Confirmar IP Cloud DDNS, certificado ACME válido e renovação automática.
-- [ ] Confirmar Hotspot HTTPS, API local 8443 e listener webhook isolado 8444.
-- [ ] Confirmar anúncio captive-portal via DHCP e https-redirect=no.
-- [ ] Confirmar login CHAP sem POST de credenciais em HTTP.
-- [ ] Confirmar persistência do root-dir após reboot e backup/restauração do JSON junto da chave AES.
-- [ ] Confirmar NTP, relógio e fuso de São Paulo.
+Todos os testes devem ocorrer em ambiente de laboratório, com backup. A arquitetura final precisa funcionar no E50UG / RouterOS 7.20.x sem Container, VPS ou armazenamento USB/SSD para runtime. Não aceitar pagamentos reais antes da homologação.
 
-## B. Portal, cadastro e autenticação
-- [ ] Criar conta com nome completo, telefone, e-mail e senha; confirmar que cadastro não libera internet.
-- [ ] Confirmar duplicidade de telefone recusada.
-- [ ] Testar login e painel com nome, plano, vencimento, tempo restante e aparelhos.
-- [ ] Testar senha incorreta e rate limit.
-- [ ] Confirmar que o checkout fica desabilitado sem gateway configurado.
-- [ ] Confirmar CPF obrigatório apenas no Mercado Pago; não exigido pelo Checkout InfinitePay.
-- [ ] Confirmar que arquivos JS/CSS são locais e que o portal abre nos navegadores Android, iOS e Windows.
+## A. Plataforma
+- [ ] Confirmar modelo E50UG, versão RouterOS 7.20.x, arquitetura, RAM e NAND livre.
+- [ ] Confirmar que portal, lógica e persistência funcionam sem Container.
+- [ ] Confirmar que nenhum arquivo de runtime é necessário em USB/SSD.
+- [ ] Medir uso de CPU, RAM, NAND, latência e gravações.
+- [ ] Testar reboot, queda de energia, backup e restauração.
+- [ ] Confirmar que o funcionamento diário não depende do GitHub.
 
-## C. Janela temporária para pagamento
-- [ ] Confirmar que o botão usa o texto “Acessar por 10 minutos para concluir o pagamento”.
-- [ ] Confirmar que a janela de 10 minutos inicia pelo link do RouterOS, por MAC, e não é chamada de degustação no portal.
-- [ ] Confirmar que a janela não cria conta paga, crédito de 30 dias ou estado de pagamento aprovado.
-- [ ] Confirmar que o usuário temporário aparece no painel como “Acesso temporário para pagamento”, sem inventar proprietário.
-- [ ] Confirmar encerramento da navegação geral aos 10 minutos e retorno ao portal.
-- [ ] Confirmar que, após o prazo, somente o portal/API local e o checkout hospedado InfinitePay permanecem acessíveis pelo Walled Garden; outros sites continuam bloqueados.
-- [ ] Confirmar que cadastro sem pagamento e pagamento pendente/recusado não liberam usuário Hotspot pago.
+## B. Cadastro e autenticação
+- [ ] Cadastro de nome completo, telefone, e-mail e senha.
+- [ ] Recusar duplicidade de telefone/e-mail conforme regra definida.
+- [ ] Senhas protegidas por mecanismo criptográfico forte e verificável; nunca texto puro.
+- [ ] Cadastro não concede internet paga.
+- [ ] Login, logout, rate limit e recuperação de sessão.
+- [ ] Painel do cliente exibe plano, vencimento, tempo restante e dispositivos.
 
-## D. Identificação de dispositivos
-- [ ] Conectar um dispositivo e conferir MAC/IP diretamente em /ip/hotspot/active.
-- [ ] Confirmar nome de host DHCP quando fornecido.
-- [ ] Confirmar que, sem hostname, o painel mostra “Não identificado pelo roteador”, nunca fabricante/modelo inventado.
-- [ ] Confirmar que o painel relaciona sessão ao nome, telefone e e-mail da conta autenticada.
-- [ ] Renomear aparelho no painel do cliente e confirmar persistência.
-- [ ] Conectar 1, 2 e 3 MACs; confirmar que o quarto MAC é desconectado.
-- [ ] Remover um aparelho e confirmar que a vaga é liberada.
-- [ ] Testar MAC privado/aleatório em Android/iOS e documentar o comportamento.
+## C. Plano e dispositivos
+- [ ] Preço inicial R$ 15,00 por 30 dias.
+- [ ] Owner altera preço; novos pedidos usam o preço novo e pedidos existentes preservam o original.
+- [ ] Renovação antes do vencimento soma 30 dias; depois do vencimento inicia novo período.
+- [ ] No máximo três MACs persistentes por conta.
+- [ ] No máximo três sessões simultâneas.
+- [ ] Quarto dispositivo bloqueado/desconectado até remoção de um aparelho antigo.
+- [ ] Cliente pode renomear e remover dispositivo.
+- [ ] Janela de 10 minutos por MAC apenas para concluir pagamento; sem plano gratuito.
 
-## E. Pagamentos e provisionamento
+## D. Pagamentos
+- [ ] Mercado Pago Pix: criar cobrança, QR/copia e cola e recuperar cobrança.
+- [ ] InfinitePay: criar checkout e reconciliar retorno.
+- [ ] Credenciais ficam somente em armazenamento protegido do roteador; nunca no browser, HTML, JS ou Git.
+- [ ] RouterOS consulta o gateway diretamente e valida ID, referência, valor, moeda e estado.
+- [ ] Browser, QR, query string e webhook isolado nunca aprovam pagamento.
+- [ ] Repetição de chamada, timeout e retorno tardio não criam crédito duplicado.
+- [ ] Pagamento pendente/recusado/expirado não libera acesso.
+- [ ] Estorno/cancelamento segue regra de reconciliação confiável.
+- [ ] Preço original de cada pedido permanece imutável.
+- [ ] Testes de gateway em sandbox quando disponível; InfinitePay exige teste real de baixo valor somente após autorização.
 
-### Mercado Pago
-- [ ] Usar credenciais de teste e validar o Access Token no painel.
-- [ ] Confirmar criação de Pix de R$ 15,00, QR/copia e cola e expiração.
-- [ ] Confirmar que CPF é validado no servidor e não persistido.
-- [ ] Confirmar que o browser não consegue declarar pagamento aprovado.
-- [ ] Confirmar consulta server-side, payment ID, external_reference, BRL e valor original.
-- [ ] Simular pagamento pendente, aprovado, recusado, expirado, falha HTTP e resposta perdida na criação.
-- [ ] Confirmar recuperação de cobrança e que o prazo de 30 dias não é somado duas vezes.
+## E. Painéis e papéis
+- [ ] Painel cliente: cadastro, login, plano, vencimento, pagamentos e dispositivos.
+- [ ] Painel admin: clientes, sessões, MAC/IP/hostname real, pagamentos, preço, gateway e bloqueios.
+- [ ] Owner pode promover/rebaixar administradores.
+- [ ] Admin promovido tem acesso gratuito e permissões limitadas.
+- [ ] Admin não altera preço, credenciais ou papéis de outros administradores.
+- [ ] Nenhuma credencial RouterOS ou gateway é enviada ao JavaScript.
+- [ ] Todas as operações administrativas exigem autenticação e autorização no lado confiável.
 
-### InfinitePay
-- [ ] Configurar InfiniteTag e API Key `inchk_` pelo painel; confirmar cifragem no state.json e ausência da chave no browser/logs.
-- [ ] Confirmar geração do link de checkout com order_nsu local, valor fixado no backend, pagamento único e validade.
-- [ ] Confirmar que a URL de webhook usa HTTPS e porta 8444; o listener expõe somente a rota de webhook.
-- [ ] Confirmar encaminhamento WAN TCP/8444 e que o painel/admin não fica exposto nessa porta.
-- [ ] Confirmar que webhook unsigned nunca libera por si só: cada notificação deve ser confirmada por `payment_check`.
-- [ ] Confirmar order_nsu, transaction_nsu, slug, success, paid e amount original.
-- [ ] Confirmar que paid_amount maior por taxas não é confundido com valor original.
-- [ ] Confirmar retorno do checkout ao portal e confirmação server-side mesmo quando o webhook não chega.
-- [ ] Executar uma transação real de baixo valor somente após autorizar o teste; a InfinitePay não oferece sandbox para este Checkout.
-- [ ] Confirmar que CGNAT impede webhook de entrada e que o fluxo de retorno do comprador funciona como alternativa.
-- [ ] Confirmar que aviso de estorno/cancelamento só cria alerta de revisão; não deve liberar nem bloquear automaticamente sem verificação confiável.
-- [ ] Documentar que cartão permanece habilitado no Checkout InfinitePay; o provedor não permite desligá-lo totalmente.
+## F. Acesso remoto e segurança
+- [ ] WireGuard funciona pelo celular fora da LAN.
+- [ ] Firewall bloqueia administração pela WAN pública.
+- [ ] Winbox, SSH, API e REST não são expostos à rede de clientes nem à WAN.
+- [ ] HTTPS valida certificado e hostname.
+- [ ] Proteção contra CSRF, replay, brute force e enumeração de contas.
+- [ ] Logs não contêm senhas, tokens, API Keys ou dados pessoais desnecessários.
 
-### Liberação no MikroTik
-- [ ] Confirmar que apenas confirmação server-side aprovada e valor correto cria/renova usuário Hotspot.
-- [ ] Confirmar perfil plano-30d e shared-users=3.
-- [ ] Simular RouterOS REST indisponível após aprovação e confirmar retry seguro.
-- [ ] Confirmar que usuário vencido é desativado e desconectado pelo worker.
-- [ ] Confirmar que trocar o provedor ativo não altera a credencial histórica de pedidos existentes.
+## Critério final
 
-## F. Validade e renovação
-- [ ] Confirmar 30 dias desde a aprovação real.
-- [ ] Renovar antes do vencimento: somar 30 dias ao vencimento atual.
-- [ ] Renovar depois do vencimento: iniciar 30 dias na nova aprovação.
-- [ ] Reiniciar Container/roteador e confirmar que o vencimento não é perdido.
-- [ ] Testar NTP indisponível, relógio incorreto e duas tentativas simultâneas para o mesmo telefone.
-
-## F2. Preço do plano e renovação
-- [ ] Confirmar preço inicial de R$ 15,00 por 30 dias.
-- [ ] Alterar o preço com administrador autenticado; confirmar persistência após reinício do Container.
-- [ ] Confirmar que o novo preço aparece no portal e é usado em novas cobranças Mercado Pago e InfinitePay.
-- [ ] Confirmar que pedidos já criados mantêm o valor original mesmo após mudança de preço.
-- [ ] Confirmar que preço abaixo de R$ 1,00, acima do limite ou inválido é recusado.
-- [ ] Confirmar registro do preço e data de alteração no histórico administrativo.
-
-## G. Painéis e administração
-- [ ] Confirmar lista de clientes com nome real cadastrado, telefone, e-mail, status, vencimento e aparelhos.
-- [ ] Confirmar lista de conectados com dispositivo/hostname real, MAC, IP, tempo, conta responsável e e-mail.
-- [ ] Confirmar “Não identificado pelo roteador” quando o hostname não existir.
-- [ ] Confirmar pagamentos com nome, telefone, provedor, valor, status, data, aprovação e provisionamento.
-- [ ] Testar bloqueio, desconexão e liberação administrativa.
-- [ ] Confirmar configuração e troca de Mercado Pago/InfinitePay pelo painel.
-
-## H. Segurança e operação
-- [ ] Confirmar que `/admin` e todas as rotas `/admin/api/*`, inclusive alteração de preço, exigem usuário e senha administrativa válidos.
-- [ ] Confirmar que credenciais de cliente não autenticam no painel administrativo.
-- [ ] Confirmar que IP fora da allowlist não consegue acessar a tela nem as APIs administrativas.
-- [ ] Confirmar HTTPS confiável em 443, 8443 e 8444.
-- [ ] Confirmar CORS restrito à origem do portal.
-- [ ] Confirmar login individual por telefone/senha, cookie Secure/HttpOnly/SameSite=Strict, expiração/logout, rate limit, papel owner/admin e firewall/VPN; testar 401 sem sessão e 404 fora da allowlist quando configurada.
-- [ ] Testar WireGuard no celular em rede externa: handshake, DNS do hostname IP Cloud para o IP LAN, acesso HTTPS ao painel pela VPN e bloqueio de TCP/8443 direto pela WAN.
-- [ ] Confirmar que `ADMIN_ALLOWED_CIDRS` contém a sub-rede VPN e que login/página administrativa são negados fora da allowlist.
-- [ ] Confirmar que WAN:8444 só alcança o handler webhook; WAN não alcança /admin nem as APIs de clientes.
-- [ ] Confirmar que REST/Winbox/SSH não são acessíveis pela rede de clientes nem pela WAN.
-- [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e DATA_ENCRYPTION_KEY não aparecem em logs, HTML, JS ou Git.
-- [ ] Testar backup USB e restauração integral.
-- [ ] Testar reboot, queda de energia, falha de internet, DNS, Mercado Pago, InfinitePay e REST.
-- [ ] Testar reembolso/chargeback Mercado Pago e revisão manual de estorno InfinitePay.
-- [ ] Confirmar root-dir/tmpdir/state/certificados no volume externo ext4 aprovado, espaço livre, estabilidade e ausência de gravação do runtime na NAND.
-- [ ] Documentar rollback.
-
-## Critério de liberação
-
-Todos os testes físicos e de aceitação devem passar. O CI e a imagem Docker não substituem a homologação no E50UG. Não aceitar pagamentos reais de clientes antes da validação completa de rede, certificados, provedor, provisionamento, backup e restauração.
+Todos os itens devem passar no equipamento físico. Testes de sintaxe ou CI não substituem homologação. Se um requisito não puder ser implementado nativamente com segurança, registrar o bloqueio e não declarar o ErnestoNet funcional.
