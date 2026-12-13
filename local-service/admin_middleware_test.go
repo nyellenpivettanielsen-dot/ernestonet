@@ -8,7 +8,7 @@ import (
 )
 
 func TestAdminAuthenticatedRequiresSameOriginForMutations(t *testing.T) {
-	app := &app{}
+	app := &app{origin: "https://portal.example"}
 	handler := app.adminAuthenticated(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
@@ -48,7 +48,7 @@ func TestAdminAuthenticatedRequiresSameOriginForMutations(t *testing.T) {
 }
 
 func TestAdminAuthenticatedDoesNotRequireOriginForReadOnlyRequests(t *testing.T) {
-	app := &app{}
+	app := &app{origin: "https://portal.example"}
 	handler := app.adminAuthenticated(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
