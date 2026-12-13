@@ -33,12 +33,20 @@ Painel implementado no backend local e embutido no binário Go. Rota: `/admin`; 
 
 - GET /admin — interface HTML embutida.
 - GET /admin/api/status — valida credencial Mercado Pago e retorna ID/apelido da conta.
-- GET /admin/api/payment-config — provedor ativo, estado das configurações e URL do webhook.
+- GET /admin/api/payment-config — provedor ativo, estado das configurações, preço e duração do plano.
+- POST /admin/api/plan — altera e persiste o preço para novas cobranças; exige Basic Auth e validação de origem.
 - GET /admin/api/overview — clientes, conexões ativas e pagamentos.
 - POST /admin/api/token — valida, cifra e ativa Mercado Pago.
 - POST /admin/api/infinitepay — cifra e ativa InfinitePay.
 - POST /admin/api/accounts/block — bloqueia usuário RouterOS e desconecta sessões.
-- POST /admin/api/accounts/release — reativa conta; se vencida, concede 24 horas administrativas.
+- POST /admin/api/accounts/release — reativa conta; se vencida, concede 30 dias administrativos.
+
+## Plano comercial
+
+- Preço inicial: R$ 15,00 por 30 dias corridos.
+- O administrador pode alterar o preço em `/admin`; o valor é salvo no `state.json` local e aplicado a novas cobranças nos dois provedores.
+- Pedidos já criados mantêm o valor original registrado; renovações usam o preço vigente no momento da nova compra.
+- Créditos novos duram 720 horas. Créditos legados sem duração registrada mantêm sua validade original de 24 horas.
 
 ## Configuração obrigatória
 
