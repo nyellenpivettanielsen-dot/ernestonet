@@ -97,6 +97,25 @@ func TestMPOrderLocalStatusRejectsUnderpaidProcessedOrder(t *testing.T) {
 	}
 }
 
+func TestMPOrderLocalStatusHonorsTransactionRefund(t *testing.T) {
+	data := mpOrderResponse{ID:"ORD01TESTORDER", Status:"processed", ExternalReference:"ref", TotalAmount:"15.00", TotalPaidAmount:"15.00", CountryCode:"BRA"}
+	data.Transactions.Payments = append(data.Transactions.Payments, struct {
+		Status string `json:"status"`
+		StatusDetail string `json:"status_detail"`
+		Amount string `json:"amount"`
+		PaidAmount string `json:"paid_amount"`
+		PaymentMethod struct {
+			QRCode string `json:"qr_code"`
+			QRCodeBase64 string `json:"qr_code_base64"`
+			TicketURL string `json:"ticket_url"`
+		} `json:"payment_method"`
+	}{Status:"refunded"})
+	status, _, err := mpOrderLocalStatus(data, "ref", 1500)
+	if err != nil || status != "refunded" {
+		t.Fatalf("expected transaction refund to be honored, got status=%q err=%v", status, err)
+	}
+}
+
 func TestMPResourceIDAcceptsOrdersAndLegacyPaymentIDs(t *testing.T) {
 	for _, id := range []string{"ORD01ABCDEF", "PAY01ABCDEF", "123456789"} {
 		if !isMPResourceID(id) {
