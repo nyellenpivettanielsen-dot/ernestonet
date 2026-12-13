@@ -26,6 +26,7 @@
 - Pagamento pendente, não identificado, com valor divergente ou não confirmado nunca libera acesso.
 - Eventos `refunded` InfinitePay são sinalizados para revisão: o webhook não tem assinatura e o Checkout API não oferece consulta de estorno documentada que diferencie com segurança estorno de pagamento pendente. Eventos `canceled`/`payment_failed` não liberam acesso. Não há reversão automática com base somente no aviso.
 - Painel administrativo mostra nome/telefone/e-mail do cliente, gateway e estado do pagamento; sessões atuais com dispositivo, MAC, IP, tempo, conta responsável e hostname DHCP quando fornecido.
+- Painel administrativo inspirado na organização do Pikro: resumo compacto do MikroTik com identidade, versão, modelo, uptime, CPU, memória, armazenamento, interfaces, dispositivos Hotspot e sessões ativas. A leitura usa somente RouterOS REST com validação de certificado; a tela é somente leitura.
 - Nome de dispositivo é o escolhido pelo cliente ou o hostname real fornecido pelo DHCP. Se não houver, a interface informa “Não identificado pelo roteador”; não inventa fabricante ou modelo.
 - Até três MACs persistentes por conta; backend valida usuário + IP + MAC na sessão ativa RouterOS e desconecta o quarto MAC.
 - Janela de pagamento RouterOS de 10 minutos por MAC, apresentada no portal como acesso temporário para concluir pagamento.
