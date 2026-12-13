@@ -1,13 +1,13 @@
 # ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
 
-Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. Portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. O USB fica reservado exclusivamente para backup.
+Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. Portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. O armazenamento está em reavaliação: o Kingston conectado foi reconhecido como FAT32, mas ainda não foi aprovado para Container. O plano separa runtime e cópias de backup e proíbe qualquer formatação sem autorização explícita.
 
 **Estado atual: código em integração e ainda não homologado no E50UG físico. Não aceitar pagamentos reais de clientes até concluir a homologação.**
 
 ## Requisitos
 
 - Serviço local em Container ARMv5 no E50UG.
-- Root-dir, dados e certificados na NAND interna por requisito do projeto; USB somente para backup. A instalação na NAND é exceção à recomendação MikroTik e depende de margem livre segura.
+- Armazenamento do Container: em avaliação. A NAND tem apenas cerca de 104 MiB livres e não será usada para extração da imagem sem margem comprovada. O Kingston atual está em FAT32 e não está aprovado para `root-dir`/`tmpdir`; consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 - Plano inicial R$ 15,00 por 30 dias corridos, com preço editável e persistente no painel administrativo.
 - Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
 - Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
@@ -36,7 +36,7 @@ O CI valida sintaxe JavaScript, testes Go com race detector, go vet, compilaçã
 
 ## Limites físicos
 
-O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O projeto mantém runtime/dados na NAND por requisito, então é obrigatório medir pacote, extração e margem livre. Se o espaço seguro não existir, parar.
+O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O Kingston atual é USB 2.0/FAT32: a montagem funciona, mas isso não comprova compatibilidade com o filesystem Linux exigido pelo rootfs, nem atende à velocidade sequencial recomendada. Nenhuma formatação ou implantação foi autorizada.
 
 ## Estrutura
 
@@ -48,12 +48,12 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 - `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
 - `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
 - `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
-- `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
+- `docs/USB-BACKUP-RESTORE.md`: backup e restauração.\n- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do Kingston, requisitos de filesystem, separação de runtime e backup e sequência segura.
 
 ## Antes de executar
 
 1. Não resetar o MikroTik.
-2. Criar backup binário criptografado e testar cópia no USB.
+2. Preservar o conteúdo existente do Kingston e manter cópia externa verificada antes de qualquer operação destrutiva. Seguir `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 3. Executar somente `routeros/00-preflight.rsc`.
 4. Conferir portas, bridge, DHCP, rotas, DNS, disco, device-mode e arquivos existentes.
 5. Confirmar o tipo de WAN com o provedor (DHCP, PPPoE, IP estático, VLAN ou vínculo MAC).
