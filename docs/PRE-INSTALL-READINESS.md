@@ -37,14 +37,14 @@ O AP deve ter DHCP/NAT próprios desligados. Confirmar antes o método de WAN: D
 - Janela temporária de 10 minutos por MAC.
 - Painel administrativo com clientes, pagamentos, sessões, bloqueio/liberação e papéis owner/admin.
 - Admin promovido tem acesso gratuito e permissões limitadas.
-- Scripts RouterOS de preflight, Hotspot, certificados, REST, Container, backup, WireGuard e atualização. Scripts de instalação foram alinhados ao Container local ernestonet e rootfs-v2.
+- Scripts RouterOS de preflight, Hotspot, certificados, REST, Container, backup, WireGuard, encaminhamento API/webhook (25) e atualização. Scripts de instalação foram alinhados ao Container local ernestonet e rootfs-v2.
 
 ## O que falta no aparelho e nos serviços
 
 1. Verificar certificados existentes e emitir/associar certificado público IP Cloud/ACME.
 2. Criar CA REST interna, usuário REST dedicado e certificado API do serviço.
 3. Copiar o portal atual para usb1-part1/ernestonet/portal e apontar o perfil default.
-4. Configurar envlist/mounts no Container local já importado; iniciar e testar /healthz.
+4. Configurar envlist/mounts no Container local já importado; iniciar e testar /healthz. Executar template 25 para API local, walled garden e webhook sem duplicar rede.
 5. Configurar WireGuard administrativo. WAN privada exige encaminhamento no modem upstream; CGNAT exige endpoint VPN público externo.
 6. Criar Hotspot server na bridge e ativar trial 10m por MAC.
 7. Configurar Mercado Pago sandbox e, se escolhido, InfinitePay. O webhook requer TCP/8444 público; CGNAT impede inbound.
