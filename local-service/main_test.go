@@ -400,6 +400,7 @@ func TestPaymentStatusRejectsWrongAmountOrCurrency(t *testing.T) {
 
 
 
+
 func TestAdminSessionRequiresHTTPSAndRespectsRevokedRole(t *testing.T) {
  store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
  acct:=account{Phone:"55511112222",Name:"Admin",Role:"admin",PasswordCipher:"unused"};if err:=store.putAccount(acct);err!=nil{t.Fatal(err)}
@@ -414,6 +415,7 @@ func TestAdminSessionRequiresHTTPSAndRespectsRevokedRole(t *testing.T) {
  req=httptest.NewRequest(http.MethodGet,"https://admin.example/admin",nil);req.RemoteAddr="192.0.2.1:1234";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token});rec=httptest.NewRecorder();handler.ServeHTTP(rec,req)
  if rec.Code!=http.StatusUnauthorized{t.Fatalf("revoked role session returned %d",rec.Code)}
 }
+
 func TestRecoverPaymentRequiresPasswordAndReturnsOnlyPublicFields(t *testing.T) {
 	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
 	vault, err := newPasswordVault(key)
