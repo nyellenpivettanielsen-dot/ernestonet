@@ -38,7 +38,7 @@ func (a *app) customerDashboard(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error":"cadastro não encontrado"})
 		return
 	}
-	if acct.Disabled || !acct.ExpiresAt.After(time.Now().UTC()) {
+	if acct.Disabled || (!isPrivilegedAccount(acct) && !acct.ExpiresAt.After(time.Now().UTC())) {
 		_ = a.router.disconnectHotspotSession(ctx, req.Phone, ip.String())
 		writeJSON(w, http.StatusForbidden, map[string]string{"error":"acesso vencido ou bloqueado"})
 		return
@@ -51,10 +51,11 @@ func (a *app) customerDashboard(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error":"aparelho ainda não cadastrado"})
 		return
 	}
-	remaining := int64(time.Until(acct.ExpiresAt).Seconds())
+	remaining := int64(0)
+	if !isPrivilegedAccount(acct) { remaining = int64(time.Until(acct.ExpiresAt).Seconds()) }
 	writeJSON(w, http.StatusOK, map[string]any{
 		"name":acct.Name,"phone":acct.Phone,"email":acct.Email,
-		"status":"active",
+		"status":"active","role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 		"expires_at":acct.ExpiresAt,
 		"remaining_seconds":remaining,
 		"devices":acct.Devices,
@@ -78,7 +79,7 @@ func (a *app) adminOverview(w http.ResponseWriter, r *http.Request) {
 	accountRows := make([]map[string]any, 0, len(accounts))
 	for _, acct := range accounts {
 		state := "no_plan"
-		if acct.Disabled && !acct.ExpiresAt.IsZero() { state = "blocked" } else if acct.ExpiresAt.After(now) { state = "active" } else if !acct.ExpiresAt.IsZero() { state = "expired" }
+		if isPrivilegedAccount(acct) { state = "active" } else if acct.Disabled && !acct.ExpiresAt.IsZero() { state = "blocked" } else if acct.ExpiresAt.After(now) { state = "active" } else if !acct.ExpiresAt.IsZero() { state = "expired" }
 		accountRows = append(accountRows, map[string]any{
 			"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":state,"expires_at":acct.ExpiresAt,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 			"devices":acct.Devices,"device_count":len(acct.Devices),
@@ -144,8 +145,7 @@ func (a *app) adminBlockAccount(w http.ResponseWriter, r *http.Request) {
 	phone := normalizePhone(req.Phone)
 	acct, ok := a.store.getAccount(phone)
 	if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"cliente não encontrado"}); return }
-	identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
-	if identity.Role!="owner" && isPrivilegedAccount(acct) { writeJSON(w,http.StatusForbidden,map[string]string{"error":"administradores limitados não podem alterar outras contas administrativas"}); return }
+	if isPrivilegedAccount(acct) { writeJSON(w,http.StatusConflict,map[string]string{"error":"rebaixe o administrador antes de bloquear a conta"}); return }
 	ctx,cancel := context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
 	id := acct.RouterOSUserID
@@ -171,6 +171,7 @@ func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
 	phone := normalizePhone(req.Phone)
 	acct, ok := a.store.getAccount(phone)
 	if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"cliente não encontrado"}); return }
+	if isPrivilegedAccount(acct) { writeJSON(w,http.StatusConflict,map[string]string{"error":"administradores têm acesso gratuito; rebaixe a conta antes de conceder um plano"}); return }
 	now := time.Now().UTC()
 	if !acct.ExpiresAt.After(now) {
 		manualID, err := randomID()
@@ -180,8 +181,6 @@ func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	password,err := a.vault.open(acct.PasswordCipher)
 	if err != nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível recuperar a credencial do cliente"}); return }
-	identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
-	if identity.Role!="owner" && isPrivilegedAccount(acct) { writeJSON(w,http.StatusForbidden,map[string]string{"error":"administradores limitados não podem alterar outras contas administrativas"}); return }
 
 	ctx,cancel := context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
