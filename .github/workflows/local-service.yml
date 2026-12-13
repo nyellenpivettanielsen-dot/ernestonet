@@ -80,8 +80,8 @@ jobs:
             echo "Unexpected OCI metadata in Docker archive."
             exit 1
           fi
-          docker-archive-manifest="$(tar -xOf dist/hotspot-pix-armv5.tar manifest.json)"
-          echo "$docker-archive-manifest" | grep -q 'ernestonet'
+          docker_archive_manifest="$(tar -xOf dist/hotspot-pix-armv5.tar manifest.json)"
+          echo "$docker_archive_manifest" | grep -q 'ernestonet'
           du -h dist/hotspot-pix-armv5.tar
           rm -f dist/hotspot-pix-armv5.oci.tar
       - uses: actions/upload-artifact@v4
