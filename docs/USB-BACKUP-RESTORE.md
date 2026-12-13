@@ -20,7 +20,7 @@ O template `routeros/06-usb-backup-template.rsc` cria `<mount-point>/backups/<ba
 - `refresh-api-cert.rsc`, se existir;
 - `login.html` raiz, se existir.
 
-O diretório `rootfs` não é copiado. A imagem do serviço deve ser recuperada do GHCR usando a tag versionada registrada no manifesto operacional. Não dependa de uma tag mutável `stable` para restauração.
+O diretório `rootfs` não é copiado. A imagem do serviço deve ser recuperada do GHCR usando a tag versionada e o digest OCI registrados no inventário operacional. Não dependa de uma tag mutável `stable` para restauração.
 
 ## Criar backup
 
@@ -60,5 +60,5 @@ Não carregar backup binário de um E50UG em outro modelo/dispositivo sem proced
 - O backup contém dados pessoais, tokens cifrados e chave privada TLS; proteja fisicamente o dispositivo.
 - A unidade que hospeda runtime e backup é um ponto único de falha; mantenha uma segunda cópia desconectada.
 - O backup binário é específico deste roteador.
-- A imagem OCI deve ser recuperável no GHCR por tag versionada; registre a tag e o digest no inventário de backup.
+- A imagem OCI deve ser recuperável no GHCR por tag versionada; registre a tag e o digest OCI no inventário operacional mantido fora do pendrive.
 - Não desligar o roteador imediatamente após transações; aguardar persistência e gravações pendentes.
