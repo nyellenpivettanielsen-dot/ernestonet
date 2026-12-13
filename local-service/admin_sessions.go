@@ -63,7 +63,29 @@ func(a *app)adminMe(w http.ResponseWriter,r *http.Request){
  identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity);acct,_:=a.store.getAccount(identity.Phone)
  writeJSON(w,http.StatusOK,map[string]any{"phone":acct.Phone,"name":acct.Name,"role":identity.Role,"owner":identity.Role=="owner"})
 }
-func effectiveAccountRole(a account) string { if a.Role=="" { return "customer" }; return a.Role }
-func isPrivilegedAccount(a account) bool { role:=effectiveAccountRole(a); return role=="admin" || role=="owner" }
+const adminLoginHTML = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ErnestoNet • Acesso administrativo</title><style>body{font:1
+func (a *app) adminPromoteAccount(w http.ResponseWriter,r *http.Request) {
+ identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+ var req struct { Phone string `json:"phone"` }
+ dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)); dec.DisallowUnknownFields()
+ if err:=dec.Decode(&req);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return }
+ phone:=normalizePhone(req.Phone)
+ if !validPhone(phone)||phone==identity.Phone||(a.ownerPhone!=""&&phone==a.ownerPhone) { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"conta protegida ou inválida"}); return }
+ target,ok:=a.store.getAccount(phone)
+ if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"conta não encontrada"}); return }
+ if effectiveAccountRole(target)=="owner" { writeJSON(w,http.StatusForbidden,map[string]string{"error":"conta proprietária protegida"}); return }
+ if _,err:=a.store.promoteAccount(phone,identity.Phone);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"não foi possível promover a conta"}); return }
+ writeJSON(w,http.StatusOK,map[string]any{"promoted":true,"phone":phone,"role":"admin","free_access":true})
+}
 
-const adminLoginHTML = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ErnestoNet • Acesso administrativo</title><style>body{font:16px system-ui;background:#f2f5f9;display:grid;place-items:center;min-height:100vh;margin:0}.card{background:white;padding:28px;border-radius:16px;width:min(90%,380px);box-shadow:0 8px 30px #15223820}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #ccd5df;font:inherit}button{background:#173f68;color:white;border:0;font-weight:700}p{color:#58677a}</style><div class="card"><h1>ErnestoNet</h1><p>Entre com telefone e senha da conta promovida a administradora.</p><form id="f"><input name="phone" inputmode="tel" autocomplete="username" placeholder="Telefone cadastrado" required><input name="password" type="password" autocomplete="current-password" placeholder="Senha" required><button>Entrar</button></form><p id="m"></p></div><script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let f=e.target,m=document.getElementById('m');let r=await fetch('/admin/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:f.phone.value,password:f.password.value})});let v=await r.json();if(r.ok)location.href='/admin';else m.textContent=v.error||'Falha no acesso';};</script></html>`
+func (a *app) adminDemoteAccount(w http.ResponseWriter,r *http.Request) {
+ identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+ var req struct { Phone string `json:"phone"` }
+ if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)).Decode(&req);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return }
+ phone:=normalizePhone(req.Phone)
+ if !validPhone(phone)||phone==identity.Phone||(a.ownerPhone!=""&&phone==a.ownerPhone) { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"conta protegida ou inválida"}); return }
+ if _,err:=a.store.demoteAccount(phone);err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"não foi possível rebaixar a conta"}); return }
+ writeJSON(w,http.StatusOK,map[string]any{"demoted":true,"phone":phone,"role":"customer"})
+}
+
+6px system-ui;background:#f2f5f9;display:grid;place-items:center;min-height:100vh;margin:0}.card{background:white;padding:28px;border-radius:16px;width:min(90%,380px);box-shadow:0 8px 30px #15223820}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #ccd5df;font:inherit}button{background:#173f68;color:white;border:0;font-weight:700}p{color:#58677a}</style><div class="card"><h1>ErnestoNet</h1><p>Entre com telefone e senha da conta promovida a administradora.</p><form id="f"><input name="phone" inputmode="tel" autocomplete="username" placeholder="Telefone cadastrado" required><input name="password" type="password" autocomplete="current-password" placeholder="Senha" required><button>Entrar</button></form><p id="m"></p></div><script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();let f=e.target,m=document.getElementById('m');let r=await fetch('/admin/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:f.phone.value,password:f.password.value})});let v=await r.json();if(r.ok)location.href='/admin';else m.textContent=v.error||'Falha no acesso';};</script></html>`
