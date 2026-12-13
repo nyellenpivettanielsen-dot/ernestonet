@@ -89,7 +89,7 @@ func main() {
 	adminUsername := envOr("ADMIN_USERNAME", "ernestomasterbo")
 	if strings.TrimSpace(adminUsername) == "" { log.Fatal("ADMIN_USERNAME cannot be empty") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
-	if err != nil || len(adminCIDRs) == 0 { log.Fatal("ADMIN_ALLOWED_CIDRS must contain one or more trusted management CIDRs") }
+	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
 
 	initialPriceCents, err := strconv.ParseInt(envOr("PRICE_CENTS", "1500"), 10, 64)
 	if err != nil || initialPriceCents < 100 { log.Fatal("PRICE_CENTS must be an integer of at least 100") }
