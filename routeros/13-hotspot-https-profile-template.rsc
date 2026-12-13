@@ -1,5 +1,5 @@
 # Associa ao Hotspot o certificado público existente do IP Cloud.
-# Compatível com os nomes reais Lets encrypt1797172845 / Lets encrypt1797173035.
+# Compatível com RouterOS 7.20.x e os certificados IP Cloud existentes.
 # Preserva os métodos de login já configurados e acrescenta HTTPS.
 
 :local hsProfile "default"
@@ -12,7 +12,7 @@
 :local certID [:pick $certIDs ([:len $certIDs] - 1)]
 :local certName [/certificate get $certID name]
 :local pid [:pick $pids 0]
-/ip hotspot profile set $pid dns-name=$dnsName ssl-certificate=$certName https-redirect=no
+/ip hotspot profile set $pid dns-name=$dnsName ssl-certificate=$certName
 :local loginBy [/ip hotspot profile get $pid login-by]
 :if ([:find $loginBy "https"] = nil) do={
     :if ([:len $loginBy] = 0) do={
