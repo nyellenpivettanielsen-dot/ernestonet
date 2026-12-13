@@ -63,6 +63,10 @@ O inventário de branches, PRs mescladas e decisões de integração está em [d
 6. Não executar templates que criem hotspot-pix-service, usem NAND/flash ou substituam rootfs-v2.
 7. Nunca enviar tokens, senhas, CPF, dados de clientes ou export sensível para GitHub/chat.
 
+## GitHub Releases
+
+Builds aprovados na branch `fix/e50ug-local-tar-routeros-7208` publicam automaticamente uma pré-release com o TAR ARMv5, checksum SHA-256 e instruções. Pull requests e outras branches não publicam Releases. Consulte [docs/GITHUB-RELEASES.md](docs/GITHUB-RELEASES.md) e [todas as Releases](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases). Toda publicação automatizada permanece como candidata; não é versão homologada para produção.
+
 ## CI e limite de homologação
 
 O workflow valida sintaxe JavaScript, testes Go com race detector, go vet, cross-build linux/arm/v5 e criação do TAR Docker. CI verde não comprova funcionamento do RouterOS real, certificado, rede do provedor, pagamento, webhook, reboot ou restauração. O E50UG ainda precisa homologação completa antes de aceitar clientes.
