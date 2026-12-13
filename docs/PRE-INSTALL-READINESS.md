@@ -1,86 +1,71 @@
 # Preparação antes da instalação — ErnestoNet / E50UG
 
-## Objetivo
+## Estado conhecido (13/12/2026)
 
-Preparar o E50UG para receber a internet do provedor, controlar o Hotspot e distribuir a rede por um roteador Wi-Fi em modo AP/Bridge. O portal e o backend ficam no MikroTik; não há VPS nem banco de aplicação externo. Provedores de pagamento, DNS, NTP e emissão de certificado continuam sendo serviços externos.
+- E50UG / hEX Refresh, RouterOS 7.20.8 Long-term, CPU ARM, 512 MB RAM e 128 MB NAND.
+- WAN ether1: DHCP privado 192.168.1.178/24, gateway upstream 192.168.1.1. Ainda falta confirmar se o provedor usa CGNAT ou permite encaminhamento de portas.
+- LAN bridge: 192.168.88.1/24; DHCP pool 192.168.88.10–192.168.88.254.
+- USB usb1-part1: ext4, USB 2.0, aproximadamente 3,51 GiB livres. Documentos antigos que diziam FAT32 estavam errados; o filesystem observado é ext4. Ainda falta medir desempenho e estabilidade.
+- Container local ernestonet já importado do TAR hotspot-pix-armv5.tar, parado, root-dir usb1-part1/ernestonet/rootfs-v2; sem envlists e mounts.
+- br-pix, veth-pix, rede 172.31.255.0/29 e NAT de saída já existem.
+- Hotspot server ainda não existe; perfil default existe. Perfil plano-30d precisa ser criado.
+- Não há DNAT para 8443/8444. API, API-SSL e WWW-SSL estão desativados; WWW HTTP é limitado à LAN.
+- A pasta hotspot/login.html existente foi observada vazia; não a copiar por cima do portal novo.
 
-**Estado: código integrado e CI aprovado; ainda não instalado nem homologado no aparelho físico. Não aceitar pagamentos reais.**
+## Topologia pretendida
 
-## Topologia desejada
+Internet do provedor → MikroTik (WAN, LAN, DHCP/DNS, firewall, Hotspot e Container) → roteador Wi-Fi em AP/Bridge → clientes.
 
-```
-Internet do provedor
-        |
-        v
-MikroTik E50UG — WAN, LAN, DHCP/DNS, firewall, Hotspot e Container
-        |
-        v
-Roteador Wi-Fi em Access Point / Bridge
-        |
-        v
-Celulares e notebooks dos clientes
-```
+O AP deve ter DHCP/NAT próprios desligados. Confirmar antes o método de WAN: DHCP, PPPoE, IP estático, VLAN ou vínculo MAC.
 
-Não presumir WAN/LAN. Confirmar DHCP, PPPoE, IP estático, VLAN ou vínculo MAC com o provedor. O Wi-Fi deve ter DHCP/NAT próprios desligados.
+## Preservação e pré-requisitos
 
-## Diagnóstico conhecido
-
-- E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
-- 512 MB RAM; 128 MB NAND; cerca de 104,4 MB livres no preflight anterior.
-- CPU EN7562CT; imagem Container linux/arm/v5.
-- Container ainda não instalado; device-mode e NTP precisam ser configurados.
-- Kingston DataTraveler G3: USB 2.0 e FAT32; não aprovado para runtime.
-- Preservar os arquivos Hotspot e backups existentes antes de qualquer mudança.
-
-## Arquitetura de armazenamento vigente
-
-**Usar armazenamento externo ext4 com desempenho e estabilidade aprovados para root-dir, tmpdir, estado e certificados.** Não usar a NAND observada como root-dir: a margem livre de aproximadamente 104 MiB não foi considerada segura. O Kingston FAT32 não é compatível como rootfs Linux e sua interface USB 2.0 fica abaixo da recomendação sequencial do fabricante. Para produção, preferir SSD externo adequado. Não formatar o Kingston sem cópia externa verificada e autorização explícita.
-
-Manter uma segunda cópia de backup em outro dispositivo físico, desconectado após a verificação. Runtime e backup na mesma unidade não constituem redundância física.
+1. Não resetar nem formatar o roteador ou USB.
+2. Obter backup externo verificado em outro dispositivo físico.
+3. Confirmar ext4, espaço, integridade e desempenho do USB. USB 2.0 ainda não está homologado; preferir SSD externo se o teste não demonstrar estabilidade.
+4. Não usar NAND como root-dir/tmpdir.
+5. Não executar routeros/08-container-network-template.rsc: bridge/VETH/NAT já existem.
+6. Não executar templates antigos que criem hotspot-pix-service, usem flash/hotspot-pix ou criem rootfs diferente de rootfs-v2.
+7. Obter resultados dos comandos no docs/DEPLOYMENT.md: mounts, envs, certificados, arquivos, disco, IP Cloud, Hotspot e firewall.
 
 ## O que já está no GitHub
 
-- Portal de cadastro/login e painel do cliente.
-- Backend Go compilável para ARMv5.
-- Mercado Pago Pix e InfinitePay Checkout, com confirmação server-side.
-- Plano inicial R$ 15,00 por 30 dias, preço editável e persistido.
-- Até três dispositivos por conta e três sessões simultâneas.
-- Janela temporária de 10 minutos por MAC para concluir pagamento.
-- Painel administrativo com clientes, sessões, pagamentos, bloqueio/liberação e preço.
-- Owner e administradores promovidos; administradores promovidos têm permissões limitadas e acesso gratuito.
-- Scripts RouterOS de preflight, Hotspot, VETH/NAT, REST/TLS, NTP, certificados, Container externo, backup e atualização.
-- CI para JavaScript, testes Go, go vet, cross-build ARMv5 e construção da imagem.
+- Portal de cadastro/login, painel do cliente, QR Pix e checkout.
+- Backend Go ARMv5; Mercado Pago e InfinitePay com confirmação server-side.
+- Plano inicial R$ 15,00 / 30 dias, preço editável pelo owner.
+- Três MACs persistentes e três sessões simultâneas por conta.
+- Janela temporária de 10 minutos por MAC.
+- Painel administrativo com clientes, pagamentos, sessões, bloqueio/liberação e papéis owner/admin.
+- Admin promovido tem acesso gratuito e permissões limitadas.
+- Scripts RouterOS de preflight, Hotspot, certificados, REST, Container, backup, WireGuard e atualização. Scripts de instalação foram alinhados ao Container local ernestonet e rootfs-v2.
 
-## O que ainda depende do aparelho e de serviços externos
+## O que falta no aparelho e nos serviços
 
-1. Inspecionar portas, bridge, interface lists, DHCP, rotas, DNS, firewall, serviços, discos e arquivos.
-2. Confirmar WAN, IP LAN, prefixo de armazenamento persistente e topologia real do provedor.
-3. Validar armazenamento externo ext4, desempenho, integridade, backup externo e restauração.
-4. Confirmar pacote Container exato para RouterOS 7.20.8 e device-mode com confirmação física.
-5. Emitir certificado público IP Cloud/ACME e testar renovação.
-6. Configurar VETH/NAT, REST TLS, usuário REST e allowlist administrativa.
-7. Confirmar alcance público da porta TCP/8444; CGNAT impede webhook de entrada.
-8. Homologar Hotspot, MAC/IP/hostname, três aparelhos, janela de 10 minutos, pagamentos, renovação, expiração, reboot, energia e restauração.
+1. Verificar certificados existentes e emitir/associar certificado público IP Cloud/ACME.
+2. Criar CA REST interna, usuário REST dedicado e certificado API do serviço.
+3. Copiar o portal atual para usb1-part1/ernestonet/portal e apontar o perfil default.
+4. Configurar envlist/mounts no Container local já importado; iniciar e testar /healthz.
+5. Configurar WireGuard administrativo. WAN privada exige encaminhamento no modem upstream; CGNAT exige endpoint VPN público externo.
+6. Criar Hotspot server na bridge e ativar trial 10m por MAC.
+7. Configurar Mercado Pago sandbox e, se escolhido, InfinitePay. O webhook requer TCP/8444 público; CGNAT impede inbound.
+8. Homologar Android/iOS/Windows, MAC/IP/hostname, três aparelhos, pagamentos, preço, renovação, expiração, reboot, falha de energia e restauração.
 
 ## Pagamentos
 
-- Mercado Pago: configurar Access Token no painel /admin e validar primeiro com credenciais de teste.
-- InfinitePay: configurar InfiniteTag e API Key no painel /admin. Não há sandbox; teste real baixo somente após homologação e autorização.
-- O webhook InfinitePay é isolado em HTTPS TCP/8444. Sob CGNAT, depender do retorno do comprador ao portal para confirmação server-side.
-- Outros gateways exigem adaptador específico.
+- Mercado Pago: credencial de teste primeiro; backend consulta server-side.
+- InfinitePay: Checkout Integrado, InfiniteTag e API Key; não há sandbox. Teste real baixo somente com autorização após homologação.
+- Nunca liberar acesso por retorno do navegador, QR ou webhook sem confirmação server-side.
 
-## Teste por cabo antes do Wi-Fi
+## Ordem de testes
 
-1. Confirmar IP, gateway e DNS recebidos do MikroTik.
-2. Testar certificado, portal HTTPS e login CHAP.
-3. Criar servidor Hotspot somente depois de confirmar IP e DHCP na LAN.
-4. Validar a janela temporária de pagamento de 10 minutos por MAC.
-5. Testar cadastro, login, nome/MAC/IP/hostname e associação à conta.
+1. Conectar notebook por cabo e confirmar DHCP/gateway/DNS.
+2. Testar certificado e /healthz do Container.
+3. Testar login/cadastro e painel do cliente.
+4. Testar trial de 10 minutos por MAC.
+5. Testar pagamento confirmado e não confirmado; apenas o confirmado libera 30 dias.
 6. Testar três aparelhos e rejeição do quarto.
-7. Testar Mercado Pago sandbox; InfinitePay somente com compra real baixa autorizada.
-8. Confirmar que somente confirmação server-side libera 30 dias.
-9. Testar renovação, vencimento, bloqueio, reboot, falha de energia, backup e restauração.
+7. Testar preço alterado, renovação, vencimento, bloqueio e reativação.
+8. Testar backup e restauração.
+9. Conectar o AP em Bridge somente depois dos testes por cabo.
 
-O roteador Wi-Fi entra somente depois desses testes por cabo.
-
-**Não executar instalação, formatação ou alteração de firewall antes de revisar o preflight do aparelho físico. Não aceitar pagamentos reais antes da homologação completa.**
+Status: código e scripts no GitHub; Container já importado no aparelho, mas ainda parado e sem envlists/mounts. Nenhuma homologação física completa. Não aceitar pagamentos reais.
