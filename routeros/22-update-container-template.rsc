@@ -14,8 +14,11 @@
 :if ($configuredImage = "") do={
     :error "Este Container foi criado por TAR local e nao possui remote-image. E necessaria migracao controlada para GHCR antes de usar o atualizador."
 }
-:if ($configuredImage != $expectedImage) do={
-    :error ("Imagem configurada diferente da esperada: " . $configuredImage . ". Revise o script antes de atualizar.")
+:if ([:find $configuredImage "ghcr.io/"] != 0) do={
+    :error ("Container nao parece usar imagem remota GHCR: " . $configuredImage . ". Migracao inicial necessaria.")
+}
+:if ([:find $expectedImage "ghcr.io/nyellenpivettanielsen-dot/ernestonet:"] != 0) do={
+    :error "A imagem alvo deve ser a imagem oficial ErnestoNet no GHCR."
 }
 
 :local status [/container get $cid status]
@@ -29,6 +32,7 @@
 }
 
 :put ("Atualizando imagem remota: " . $expectedImage)
+/container set $cid remote-image=$expectedImage
 /container update $cid
 
 # /container update pode demorar durante download/extracao. Se ainda estiver processando,
