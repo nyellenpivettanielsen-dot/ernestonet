@@ -144,6 +144,8 @@ func (a *app) adminBlockAccount(w http.ResponseWriter, r *http.Request) {
 	phone := normalizePhone(req.Phone)
 	acct, ok := a.store.getAccount(phone)
 	if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"cliente não encontrado"}); return }
+	identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+	if identity.Role!="owner" && isPrivilegedAccount(acct) { writeJSON(w,http.StatusForbidden,map[string]string{"error":"administradores limitados não podem alterar outras contas administrativas"}); return }
 	ctx,cancel := context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
 	id := acct.RouterOSUserID
