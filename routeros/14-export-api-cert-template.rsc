@@ -65,7 +65,7 @@
 :if ([:len [/file find where name=$refreshPath]] > 0) do={
     :if ([/system device-mode get scheduler] = "yes") do={
         :if ([:len [/system scheduler find where name=$schedulerName]] = 0) do={
-            /system scheduler add name=$schedulerName start-time=00:30:00 interval=1d on-event=("/import file-name=" . $refreshPath) policy=read,write,policy,test,sensitive
+            /system scheduler add name=$schedulerName start-time=00:30:00 interval=1d on-event=("/import file-name=" . $refreshPath) policy=ftp,read,write,policy,test,sensitive
         }
         :put "Sincronização diária do certificado agendada para 00:30."
     } else={
