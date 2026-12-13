@@ -348,7 +348,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	acct, exists := a.store.getAccount(req.Phone)
-	if !exists || acct.Disabled || !acct.ExpiresAt.After(time.Now().UTC()) {
+	if !exists || acct.Disabled || (!isPrivilegedAccount(acct) && !acct.ExpiresAt.After(time.Now().UTC())) {
 		_ = a.router.disconnectHotspotSession(ctx, req.Phone, ip)
 		writeJSON(w, http.StatusForbidden, map[string]string{"error":"plano não ativo; acesso desconectado"})
 		return
@@ -765,10 +765,12 @@ func (a *app) provisionOrder(ctx context.Context, o order) error {
 		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt, DurationHours:30*24})
 	}
 	acct.ExpiresAt, acct.LastPaymentID = recomputeExpiry(acct)
-	if acct.ExpiresAt.IsZero() || !acct.ExpiresAt.After(time.Now().UTC()) {
+	privileged := isPrivilegedAccount(acct)
+	if !privileged && (acct.ExpiresAt.IsZero() || !acct.ExpiresAt.After(time.Now().UTC())) {
 		return errors.New("approved payment did not produce an active entitlement")
 	}
 	comment := "hotspot-pix expires=" + acct.ExpiresAt.Format(time.RFC3339) + " payment=" + acct.LastPaymentID
+	if privileged { comment = "ErnestoNet admin free access" }
 	userID, err := a.router.upsertUser(ctx, current.Phone, password, a.profile, comment, acct.RouterOSUserID)
 	if err != nil { return err }
 	acct.RouterOSUserID = userID
@@ -812,7 +814,14 @@ func (a *app) reverseGrant(ctx context.Context, o order) error {
 	}
 	acct.ExpiresAt, acct.LastPaymentID = recomputeExpiry(acct)
 	now := time.Now().UTC()
-	if acct.ExpiresAt.After(now) {
+	if isPrivilegedAccount(acct) {
+		password, err := a.vault.open(acct.PasswordCipher)
+		if err != nil { return err }
+		id, err := a.router.upsertUser(ctx, acct.Phone, password, a.profile, "ErnestoNet admin free access", acct.RouterOSUserID)
+		if err != nil { return err }
+		acct.RouterOSUserID = id
+		acct.Disabled = false
+	} else if acct.ExpiresAt.After(now) {
 		password, err := a.vault.open(acct.PasswordCipher)
 		if err != nil { return err }
 		comment := "hotspot-pix expires=" + acct.ExpiresAt.Format(time.RFC3339) + " payment=" + acct.LastPaymentID
@@ -872,7 +881,7 @@ func (a *app) reconcile(ctx context.Context) {
 		}
 	}
 	for _, acct := range a.store.listAccounts() {
-		if !acct.Disabled && !acct.ExpiresAt.IsZero() && !now.Before(acct.ExpiresAt) {
+		if !isPrivilegedAccount(acct) && !acct.Disabled && !acct.ExpiresAt.IsZero() && !now.Before(acct.ExpiresAt) {
 			if err := a.router.disableAndDisconnect(ctx, acct.Phone, acct.RouterOSUserID); err != nil {
 				log.Printf("expiry enforcement retry pending for account")
 				continue
