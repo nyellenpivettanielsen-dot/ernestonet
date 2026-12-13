@@ -246,30 +246,3 @@ func (c *routerOSClient) enrichActiveSessions(ctx context.Context, sessions []ho
 }
 
 // readStatus collects a small, read-only snapshot over the verified REST client.
-func (c *routerOSClient) readStatus(ctx context.Context) (routerStatusSnapshot, error) {
-	var snapshot routerStatusSnapshot
-	if err := c.request(ctx, http.MethodGet, "/system/resource", nil, &snapshot.Resource); err != nil {
-		return snapshot, err
-	}
-	var identity map[string]string
-	if err := c.request(ctx, http.MethodGet, "/system/identity", nil, &identity); err == nil {
-		snapshot.Identity = identity["name"]
-	}
-	if err := c.request(ctx, http.MethodGet, "/system/clock", nil, &snapshot.Clock); err != nil {
-		snapshot.Clock = map[string]string{}
-	}
-	if err := c.request(ctx, http.MethodGet, "/interface", nil, &snapshot.Interfaces); err != nil {
-		snapshot.Interfaces = []routerInterfaceStatus{}
-	}
-	var hosts []map[string]string
-	if err := c.request(ctx, http.MethodGet, "/ip/hotspot/host", nil, &hosts); err == nil {
-		snapshot.HotspotHosts = len(hosts)
-	}
-	var sessions []hotspotActiveSession
-	if err := c.request(ctx, http.MethodGet, "/ip/hotspot/active", nil, &sessions); err != nil {
-		return snapshot, err
-	}
-	snapshot.ActiveSessions = len(sessions)
-	if snapshot.Interfaces == nil { snapshot.Interfaces = []routerInterfaceStatus{} }
-	return snapshot, nil
-}
