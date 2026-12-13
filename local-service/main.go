@@ -86,8 +86,8 @@ func main() {
 	if err != nil { log.Fatal("could not initialize admin password protection") }
 	adminPassword = ""
 	_ = os.Unsetenv("ADMIN_PASSWORD")
-	adminUsername := envOr("ADMIN_USERNAME", "ernestomasterbo")
-	if strings.TrimSpace(adminUsername) == "" { log.Fatal("ADMIN_USERNAME cannot be empty") }
+	ownerPhone := normalizePhone(os.Getenv("ADMIN_OWNER_PHONE"))
+	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must be the phone number of the principal account (digits only, including country code)") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
 
@@ -117,7 +117,7 @@ func main() {
 		payments: payments,
 		router: router, vault: vault, store: store,
 		origin: portalOrigin, profile: envOr("HOTSPOT_PROFILE", "plano-30d"),
-		adminUsername: adminUsername, adminPasswordHash: adminPasswordHash, adminPasswordSalt: adminPasswordSalt, adminCIDRs: adminCIDRs,
+		adminCIDRs: adminCIDRs,
 		limiter: newRateLimiter(10, time.Minute),
 		pollLimiter: newRateLimiter(30, time.Minute),
 		recoverLimiter: newRateLimiter(5, time.Minute),
@@ -127,7 +127,7 @@ func main() {
 		webhookLimiter: newRateLimiter(120, time.Minute),
 		providerChecks: make(map[string]time.Time),
 		adminSessions:newAdminSessionStore(),
-		ownerPhone:normalizePhone(os.Getenv("ADMIN_OWNER_PHONE")),
+		ownerPhone:ownerPhone,
 	}
 	go a.runWorker()
 
