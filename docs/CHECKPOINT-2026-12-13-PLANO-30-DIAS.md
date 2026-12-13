@@ -37,7 +37,7 @@ As regras comerciais e o painel foram atualizados na branch `feature/ernestonet-
 
 ## Limitações e próximos passos obrigatórios
 
-- O CI do commit mais recente deve ser confirmado após a execução.
+- CI do commit de código `8964f18a89934f4ee7362afd2411b12c1f2a0f88` concluído com sucesso: sintaxe JS, testes Go com race detector, go vet, cross-build ARMv5 e build Docker ARMv5. Os commits posteriores foram apenas documentação.
 - A suíte automatizada não substitui a instalação e homologação no MikroTik E50UG físico.
 - Confirmar WAN/LAN/PPPoE/VLAN, device-mode, espaço NAND, certificados, VETH/REST, sessão MAC/IP, trial de 10 minutos, três dispositivos, Mercado Pago, InfinitePay, webhook/CGNAT, renovação, expiração, backup e restauração.
 - A InfinitePay Checkout não oferece sandbox; só realizar transação real de baixo valor depois de proteger e homologar o ambiente.
