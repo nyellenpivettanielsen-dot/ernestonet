@@ -1,48 +1,42 @@
-# ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
+# ErnestoNet — MikroTik E50UG
 
-Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. **Diretriz de arquitetura aprovada em 13/12/2026: executar todo o ErnestoNet diretamente no MikroTik, usando recursos nativos do RouterOS, sem Container, VPS, servidor de aplicação externo ou armazenamento USB para runtime.**
+Portal cativo para vender acesso à internet, com meta de executar diretamente no MikroTik E50UG / RouterOS 7.20.x.
 
-O GitHub serve apenas para versionamento, distribuição e backup do código; não é dependência de execução. Mercado Pago/InfinitePay, DNS/IP Cloud, NTP e emissão de certificados continuam sendo serviços externos de infraestrutura/integração, mas não hospedam a aplicação.
+## Requisito obrigatório
 
-**Atenção: esta é a arquitetura-alvo da migração, não uma implementação concluída.** A versão existente na branch principal ainda usa backend Go em Container e armazenamento externo ext4. Não instalar essa versão esperando operação 100% nativa. A migração deve ser desenvolvida e homologada em branch separada.
+A versão final deve funcionar no próprio roteador, sem VPS, sem Container Linux e sem unidade USB/SSD para executar a aplicação. O GitHub é apenas repositório de código e distribuição. Mercado Pago/InfinitePay continuam sendo serviços externos de pagamento; DNS, NTP e emissão de certificado são serviços auxiliares.
 
-## Requisitos funcionais a preservar
+**Não confundir a meta com o estado atual:** a implementação existente em `main` usa backend Go em Container. A branch `architecture/native-routeros-only` é uma migração em andamento. Ainda não existe uma versão nativa completa nem homologada.
 
-- Plano inicial de R$ 15,00 por 30 dias corridos; owner pode alterar o preço e pedidos já criados preservam o valor original.
-- Até três dispositivos MAC registrados por conta e até três sessões simultâneas.
-- Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
-- Cadastro com nome completo, telefone, e-mail e senha; cadastro não libera internet.
-- Janela temporária de 10 minutos por MAC exclusivamente para concluir pagamento.
-- Acesso pago somente após confirmação server-side do gateway, com validação de referência, identificador, moeda e valor.
-- Mercado Pago Pix e InfinitePay, condicionados à prova de viabilidade segura no RouterOS.
-- Painel cliente e painel administrativo.
-- Owner pode promover/rebaixar administradores; admins promovidos têm acesso gratuito e permissões limitadas.
-- Acesso remoto administrativo via WireGuard e firewall restritivo; não expor interfaces administrativas à WAN.
+## Funcionalidades que não podem ser perdidas
 
-## Arquitetura-alvo
+- Cadastro com nome, telefone, e-mail e senha.
+- Login e painel do cliente.
+- Plano inicial de R$ 15,00 por 30 dias, com preço alterável pelo owner; pedidos já criados mantêm o preço original.
+- Até três aparelhos/MACs por conta e até três sessões simultâneas.
+- Janela temporária de 10 minutos por MAC para concluir pagamento.
+- Mercado Pago Pix e InfinitePay, com confirmação feita pelo próprio roteador consultando o provedor; navegador e webhook isolado nunca aprovam pagamento.
+- Renovação, expiração, bloqueio, remoção de aparelhos e reconciliação de cobranças.
+- Painel administrativo com clientes, dispositivos, sessões, pagamentos e preço.
+- Owner pode promover/rebaixar administradores; administradores promovidos têm acesso gratuito e permissões limitadas.
+- Acesso administrativo remoto por WireGuard, com firewall restritivo.
 
-- Portal: arquivos estáticos servidos pelo Hotspot.
-- Lógica e automação: scripts e recursos nativos do RouterOS.
-- Autenticação e controle de sessões: Hotspot/RouterOS.
-- Persistência: armazenamento interno, após dimensionamento e validação de consistência, capacidade e recuperação.
-- Administração remota: WireGuard.
-- Nenhum Container, runtime Linux, backend Go ativo ou volume USB de runtime.
+## Implementação e honestidade do estado
 
-RouterOS scripting tem limitações. A viabilidade de HTTPS/TLS, JSON, criptografia, persistência atômica, concorrência e painel administrativo precisa ser demonstrada antes de prometer paridade com a versão Go. Não usar criptografia própria nem armazenar senhas em texto puro.
+HTML/CSS/JavaScript podem ser hospedados no Hotspot. RouterOS oferece Hotspot, scripts, scheduler, ferramentas HTTPS e armazenamento local, mas não é um servidor de aplicação geral. As limitações para autenticação de contas próprias, persistência transacional, criptografia de segredos, APIs web administrativas e processamento concorrente precisam ser provadas no RouterOS 7.20.x.
+
+**Não remover o backend atual nem publicar uma versão como funcional enquanto cada requisito acima não tiver substituto nativo testado.** Se uma função não puder ser implementada com segurança apenas no RouterOS, registrar o bloqueio em vez de simular a função no navegador.
 
 ## Estado
 
-- [x] Requisito de arquitetura 100% nativa aprovado.
-- [x] Branch separada de migração criada.
-- [ ] Prova de conceito RouterOS 7.20.x para HTTPS, JSON e persistência.
-- [ ] Modelo seguro de autenticação e armazenamento.
-- [ ] Integração de pagamentos com confirmação independente.
-- [ ] Painéis, papéis e administração remota.
-- [ ] Testes de carga, reboot, recuperação e homologação física.
+- [x] Requisito de execução local sem Container/USB runtime registrado.
+- [x] Implementação antiga preservada na branch principal.
+- [ ] Prova de conceito RouterOS para HTTPS, JSON, credenciais e persistência.
+- [ ] Implementação nativa de cadastro/autenticação e dados.
+- [ ] Implementação nativa de pagamentos e confirmação.
+- [ ] Painéis, papéis e gerenciamento remoto.
+- [ ] Testes de aceitação completos no E50UG físico.
 
-Consulte:
-- [docs/ARCHITECTURE-DECISION.md](docs/ARCHITECTURE-DECISION.md)
-- [docs/NATIVE-ROUTEROS-MIGRATION.md](docs/NATIVE-ROUTEROS-MIGRATION.md)
-- [docs/IMPLEMENTATION-STATUS.md](docs/IMPLEMENTATION-STATUS.md)
+Consulte [plano de migração](docs/NATIVE-ROUTEROS-MIGRATION.md), [matriz de paridade](docs/NATIVE-FEATURE-PARITY.md), [estado](docs/IMPLEMENTATION-STATUS.md) e [testes](docs/ACCEPTANCE-TESTS.md).
 
-**Não aceitar pagamentos reais nem instalar scripts de migração no roteador antes de todos os testes de aceitação.**
+**Não instalar a branch de migração nem aceitar pagamentos reais antes da homologação completa.**
