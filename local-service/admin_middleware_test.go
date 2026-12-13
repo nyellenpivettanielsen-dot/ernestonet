@@ -26,6 +26,7 @@ func TestAdminAuthenticatedRequiresSameOriginForMutations(t *testing.T) {
 				// A same-origin request passes the CSRF check and then reaches
 				// normal authentication (401 here because no session cookie is set).
 				{name: "same origin", origin: "https://portal.example", wantStatus: http.StatusUnauthorized},
+				{name: "same origin host but not configured application origin", origin: "https://other.example", wantStatus: http.StatusForbidden},
 			}
 			for _, tc := range cases {
 				t.Run(tc.name, func(t *testing.T) {
