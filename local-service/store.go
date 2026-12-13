@@ -213,6 +213,19 @@ func (s *fileStore) getAccount(phone string) (account, bool) {
 	return a, ok
 }
 
+// hasAccountEmail prevents two accounts from sharing the same login/contact
+// email. Comparison is case-insensitive and ignores surrounding whitespace.
+func (s *fileStore) hasAccountEmail(email string) bool {
+	email = strings.TrimSpace(email)
+	if email == "" { return false }
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, a := range s.data.Accounts {
+		if strings.EqualFold(strings.TrimSpace(a.Email), email) { return true }
+	}
+	return false
+}
+
 func (s *fileStore) hasPendingPhone(phone string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
