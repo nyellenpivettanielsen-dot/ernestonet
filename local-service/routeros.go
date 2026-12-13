@@ -200,6 +200,7 @@ func (c *routerOSClient) disableAndDisconnect(ctx context.Context, username, id 
 	var active []map[string]string
 	if err := c.request(ctx,http.MethodGet,"/ip/hotspot/active?user="+url.QueryEscape(username),nil,&active); err != nil { return err }
 	for _, row := range active {
+		if row["user"] != username { continue }
 		activeID := row[".id"]
 		if !routerIDPattern.MatchString(activeID) { continue }
 		if err := c.request(ctx,http.MethodDelete,"/ip/hotspot/active/"+activeID,nil,nil); err != nil { return err }
