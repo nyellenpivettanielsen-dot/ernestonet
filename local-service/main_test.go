@@ -107,7 +107,7 @@ func TestRouterOSRESTUpsertAndExpiryCalls(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		case r.Method==http.MethodGet && strings.HasPrefix(r.URL.Path,"/ip/hotspot/active"):
 			w.Header().Set("Content-Type","application/json")
-			_,_=w.Write([]byte("[{\".id\":\"*B2\"}]"))
+			_,_=w.Write([]byte("[{\".id\":\"*B2\",\"user\":\"51999998888\"}]"))
 		case r.Method==http.MethodDelete && r.URL.Path=="/ip/hotspot/active/*B2":
 			deleted=true
 			w.WriteHeader(http.StatusNoContent)
