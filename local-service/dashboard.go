@@ -79,7 +79,7 @@ func (a *app) adminOverview(w http.ResponseWriter, r *http.Request) {
 	accountRows := make([]map[string]any, 0, len(accounts))
 	for _, acct := range accounts {
 		state := "no_plan"
-		if acct.Disabled { state = "blocked" } else if isPrivilegedAccount(acct) { state = "active" } else if acct.ExpiresAt.After(now) { state = "active" } else if !acct.ExpiresAt.IsZero() { state = "expired" }
+		if acct.Disabled && (isPrivilegedAccount(acct) || !acct.ExpiresAt.IsZero()) { state = "blocked" } else if isPrivilegedAccount(acct) { state = "active" } else if acct.ExpiresAt.After(now) { state = "active" } else if !acct.ExpiresAt.IsZero() { state = "expired" }
 		accountRows = append(accountRows, map[string]any{
 			"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":state,"expires_at":acct.ExpiresAt,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 			"devices":acct.Devices,"device_count":len(acct.Devices),
