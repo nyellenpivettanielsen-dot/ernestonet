@@ -1,71 +1,57 @@
-# Preparação antes da instalação — ErnestoNet / E50UG
+# Preparação de implantação — ErnestoNet / E50UG
 
-## Estado conhecido (13/12/2026)
+## Estado real confirmado em 13/12/2026
 
-- E50UG / hEX Refresh, RouterOS 7.20.8 Long-term, CPU ARM, 512 MB RAM e 128 MB NAND.
-- WAN ether1: DHCP privado 192.168.1.178/24, gateway upstream 192.168.1.1. Ainda falta confirmar se o provedor usa CGNAT ou permite encaminhamento de portas.
-- LAN bridge: 192.168.88.1/24; DHCP pool 192.168.88.10–192.168.88.254.
-- USB usb1-part1: ext4, USB 2.0, aproximadamente 3,51 GiB livres. Documentos antigos que diziam FAT32 estavam errados; o filesystem observado é ext4. Ainda falta medir desempenho e estabilidade.
-- Container local ernestonet já importado do TAR hotspot-pix-armv5.tar, parado, root-dir usb1-part1/ernestonet/rootfs-v2; sem envlists e mounts.
+- E50UG / hEX Refresh, RouterOS 7.20.8 Long-term, ARM, 512 MB RAM.
+- WAN ether1: 192.168.1.178/24, gateway upstream 192.168.1.1. IP Cloud DDNS está atualizado, mas RouterOS informa que está atrás de NAT.
+- LAN bridge: 192.168.88.1/24; pool DHCP previamente observado 192.168.88.10–192.168.88.254.
+- USB usb1-part1: ext4, USB 2.0, aproximadamente 3,51 GiB livres; não formatar. Desempenho/estabilidade ainda não homologados.
+- Container local ernestonet importado do TAR hotspot-pix-armv5.tar, parado, root-dir usb1-part1/ernestonet/rootfs-v2.
 - br-pix, veth-pix, rede 172.31.255.0/29 e NAT de saída já existem.
-- Hotspot server ainda não existe; perfil default existe. Perfil plano-30d precisa ser criado.
-- Não há DNAT para 8443/8444. API, API-SSL e WWW-SSL estão desativados; WWW HTTP é limitado à LAN.
-- A pasta hotspot/login.html existente foi observada vazia; não a copiar por cima do portal novo.
+- /container mounts e /container envs vazios.
+- Certificados Let's Encrypt com chave privada e common-name do IP Cloud já existem: Lets encrypt1797172845 e Lets encrypt1797173035.
+- Diretório certs sem arquivos listados; portal sem arquivos listados.
+- Hotspot server ainda não existe; perfil default existe. Perfil plano-30d e usuário REST ainda não existem.
+- NAT não tem DNAT 8443/8444. API, API-SSL e WWW-SSL desativados; WWW HTTP limitado à LAN.
+- WinBox limitado à LAN. FTP/SSH/Telnet desativados.
 
-## Topologia pretendida
-
-Internet do provedor → MikroTik (WAN, LAN, DHCP/DNS, firewall, Hotspot e Container) → roteador Wi-Fi em AP/Bridge → clientes.
-
-O AP deve ter DHCP/NAT próprios desligados. Confirmar antes o método de WAN: DHCP, PPPoE, IP estático, VLAN ou vínculo MAC.
-
-## Preservação e pré-requisitos
-
-1. Não resetar nem formatar o roteador ou USB.
-2. Obter backup externo verificado em outro dispositivo físico.
-3. Confirmar ext4, espaço, integridade e desempenho do USB. USB 2.0 ainda não está homologado; preferir SSD externo se o teste não demonstrar estabilidade.
-4. Não usar NAND como root-dir/tmpdir.
-5. Não executar routeros/08-container-network-template.rsc: bridge/VETH/NAT já existem.
-6. Não executar templates antigos que criem hotspot-pix-service, usem flash/hotspot-pix ou criem rootfs diferente de rootfs-v2.
-7. Obter resultados dos comandos no docs/DEPLOYMENT.md: mounts, envs, certificados, arquivos, disco, IP Cloud, Hotspot e firewall.
-
-## O que já está no GitHub
+## O que o GitHub prepara
 
 - Portal de cadastro/login, painel do cliente, QR Pix e checkout.
 - Backend Go ARMv5; Mercado Pago e InfinitePay com confirmação server-side.
 - Plano inicial R$ 15,00 / 30 dias, preço editável pelo owner.
 - Três MACs persistentes e três sessões simultâneas por conta.
-- Janela temporária de 10 minutos por MAC.
-- Painel administrativo com clientes, pagamentos, sessões, bloqueio/liberação e papéis owner/admin.
-- Admin promovido tem acesso gratuito e permissões limitadas.
-- Scripts RouterOS de preflight, Hotspot, certificados, REST, Container, backup, WireGuard, encaminhamento API/webhook (25) e atualização. Scripts de instalação foram alinhados ao Container local ernestonet e rootfs-v2.
+- Trial de 10 minutos por MAC.
+- Painel administrativo, promoção/rebaixamento de admins e acesso gratuito de admins promovidos com permissões limitadas.
+- Script 00 baixa os scripts de instalação para o USB; script 17 baixa automaticamente páginas, CSS e JS do portal.
+- Script 18 configura o Container local existente, cria usuário REST e configura envlist/mounts sem trocar TAR/rootfs.
+- Script 25 configura DNS/DHCP, API local e regras necessárias sem recriar br-pix/veth-pix.
 
-## O que falta no aparelho e nos serviços
+## Ordem de implantação
 
-1. Verificar certificados existentes e emitir/associar certificado público IP Cloud/ACME.
-2. Criar CA REST interna, usuário REST dedicado e certificado API do serviço.
-3. Copiar o portal atual para usb1-part1/ernestonet/portal e apontar o perfil default.
-4. Configurar envlist/mounts no Container local já importado; iniciar e testar /healthz. Executar template 25 para API local, walled garden e webhook sem duplicar rede.
-5. Configurar WireGuard administrativo. WAN privada exige encaminhamento no modem upstream; CGNAT exige endpoint VPN público externo.
-6. Criar Hotspot server na bridge e ativar trial 10m por MAC.
-7. Configurar Mercado Pago sandbox e, se escolhido, InfinitePay. O webhook requer TCP/8444 público; CGNAT impede inbound.
-8. Homologar Android/iOS/Windows, MAC/IP/hostname, três aparelhos, pagamentos, preço, renovação, expiração, reboot, falha de energia e restauração.
+Seguir exclusivamente docs/DEPLOYMENT.md. Não executar template 08. Não enviar tokens, senhas, chaves privadas, CPF ou dados de clientes para GitHub/chat.
+
+## Acesso remoto
+
+A WAN do MikroTik é privada. Para WireGuard inbound direto, o modem upstream precisa encaminhar UDP 13231 para 192.168.1.178. Se houver CGNAT, usar endpoint VPN público externo. Nunca publicar TCP 8443, REST, WinBox ou SSH na WAN.
 
 ## Pagamentos
 
-- Mercado Pago: credencial de teste primeiro; backend consulta server-side.
-- InfinitePay: Checkout Integrado, InfiniteTag e API Key; não há sandbox. Teste real baixo somente com autorização após homologação.
+- Mercado Pago: começar com credenciais de teste.
+- InfinitePay: Checkout Integrado sem sandbox; teste real baixo somente após autorização e homologação.
+- Webhook TCP 8444 fica fechado por padrão; só habilitar se houver IP público e encaminhamento no modem upstream.
 - Nunca liberar acesso por retorno do navegador, QR ou webhook sem confirmação server-side.
 
-## Ordem de testes
+## Critérios de aceite
 
-1. Conectar notebook por cabo e confirmar DHCP/gateway/DNS.
-2. Testar certificado e /healthz do Container.
-3. Testar login/cadastro e painel do cliente.
-4. Testar trial de 10 minutos por MAC.
-5. Testar pagamento confirmado e não confirmado; apenas o confirmado libera 30 dias.
-6. Testar três aparelhos e rejeição do quarto.
-7. Testar preço alterado, renovação, vencimento, bloqueio e reativação.
-8. Testar backup e restauração.
-9. Conectar o AP em Bridge somente depois dos testes por cabo.
+1. /healthz e TLS válidos.
+2. DNS local, DHCP, portal e login CHAP funcionais.
+3. Trial de 10 minutos por MAC.
+4. Cadastro, login, recuperação de cobrança e confirmação server-side.
+5. Três dispositivos aceitos; quarto rejeitado.
+6. Alteração de preço, renovação, expiração, bloqueio e reativação.
+7. Administrador promovido com acesso gratuito; somente owner altera preço e gateways.
+8. WireGuard, reboot, perda de energia, backup e restauração.
+9. Testes Android, iOS e Windows; AP em Bridge somente depois do teste cabeado.
 
-Status: código e scripts no GitHub; Container já importado no aparelho, mas ainda parado e sem envlists/mounts. Nenhuma homologação física completa. Não aceitar pagamentos reais.
+CI verde valida testes e build de código; não homologa RouterOS físico, USB, NAT/CGNAT, WireGuard, webhook ou pagamentos reais. Não aceitar clientes até concluir todos os testes.
