@@ -1,14 +1,16 @@
-# Aponta o perfil Hotspot para a cópia preservada e atualizada do portal.
-# Execute depois de routeros/16-create-local-directories-template.rsc e upload dos arquivos.
-# Confirme o perfil Hotspot atual antes de executar.
+# Aponta o perfil Hotspot default para o portal externo do ErnestoNet.
+# Execute somente depois de enviar os arquivos do diretorio hotspot do repositorio.
 
 :local hsProfile "default"
-:local appRoot "hotspot-pix"
-:if ([:len [/file find where name="flash"]] > 0) do={ :set appRoot "flash/hotspot-pix" }
-:local portalDir ($appRoot . "/portal")
+:local portalDir "usb1-part1/ernestonet/portal"
 :local pids [/ip hotspot profile find where name=$hsProfile]
-:if ([:len $pids] = 0) do={ :error ("Perfil Hotspot nao encontrado: " . $hsProfile) }
-:if ([:len [/file find where name=$portalDir]] = 0) do={ :error ("Diretorio do portal nao encontrado: " . $portalDir) }
+:if ([:len $pids] = 0) do={ :error "Perfil Hotspot default nao encontrado." }
+:foreach required in={"login.html";"alogin.html";"status.html";"error.html"} do={
+    :if ([:len [/file find where name=($portalDir . "/" . $required)]] = 0) do={
+        :error ("Arquivo obrigatorio ausente: " . $portalDir . "/" . $required)
+    }
+}
 :local pid [:pick $pids 0]
 /ip hotspot profile set $pid html-directory=$portalDir
-:put ("Portal Hotspot configurado em " . $portalDir)
+:put ("Perfil default apontado para " . $portalDir)
+:put "Confirme os arquivos CSS/JS e imagens antes de criar o servidor Hotspot."
