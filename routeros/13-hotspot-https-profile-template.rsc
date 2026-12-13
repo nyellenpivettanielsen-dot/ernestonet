@@ -22,7 +22,7 @@
     }
 }
 :set loginBy [/ip hotspot profile get $pid login-by]
-if ([:find $loginBy "mac-cookie"] = nil) do={
+:if ([:find $loginBy "mac-cookie"] = nil) do={
     /ip hotspot profile set $pid login-by=($loginBy . ",mac-cookie")
 }
 :put ("Hotspot HTTPS configurado com " . $certName . " para " . $dnsName)
