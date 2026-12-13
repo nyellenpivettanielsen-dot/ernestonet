@@ -39,6 +39,7 @@ type app struct {
 	providerChecks map[string]time.Time
 	adminSessions *adminSessionStore
 	ownerPhone string
+	mpWebhookSecret string
 }
 
 func main() {
@@ -123,6 +124,7 @@ func main() {
 		providerChecks: make(map[string]time.Time),
 		adminSessions:newAdminSessionStore(),
 		ownerPhone:ownerPhone,
+		mpWebhookSecret: strings.TrimSpace(os.Getenv("MERCADOPAGO_WEBHOOK_SECRET")),
 	}
 	go a.runWorker()
 
@@ -157,6 +159,7 @@ func main() {
 	mux.HandleFunc("POST /api/v1/payments/recover", a.recoverPayment)
 	mux.HandleFunc("GET /api/v1/payments/{id}", a.getPayment)
 	mux.HandleFunc("POST /api/v1/webhooks/infinitepay", a.infinitePayWebhook)
+	mux.HandleFunc("POST /api/v1/webhooks/mercadopago", a.mercadoPagoWebhook)
 	mux.HandleFunc("POST /api/v1/payments/infinitepay/confirm", a.infinitePayReturn)
 	mux.HandleFunc("GET /admin/login", a.adminLoginPage)
 	mux.HandleFunc("POST /admin/api/login", a.adminLogin)
