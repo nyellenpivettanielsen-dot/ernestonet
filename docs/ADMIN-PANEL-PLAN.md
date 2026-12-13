@@ -7,7 +7,7 @@ Painel implementado no backend local e embutido no binário Go. Rota: `/admin`; 
 ## Proteções
 
 - HTTPS obrigatório.
-- Basic Auth; usuário configurável por `ADMIN_USERNAME` e senha `ADMIN_PASSWORD`, derivada com PBKDF2-HMAC-SHA256 e salt aleatório.
+- Login individual por telefone/senha da conta; sessão aleatória de 256 bits, cookie Secure/HttpOnly/SameSite=Strict por oito horas e hash da sessão armazenado no servidor.
 - Allowlist `ADMIN_ALLOWED_CIDRS`, limitada à rede administrativa; nunca incluir a rede de clientes.
 - Rate limit, CSP, X-Frame-Options, no-store e no-referrer.
 - POST exige Origin igual à origem HTTPS do próprio painel.
@@ -34,7 +34,7 @@ Painel implementado no backend local e embutido no binário Go. Rota: `/admin`; 
 - GET /admin — interface HTML embutida.
 - GET /admin/api/status — valida credencial Mercado Pago e retorna ID/apelido da conta.
 - GET /admin/api/payment-config — provedor ativo, estado das configurações, preço e duração do plano.
-- POST /admin/api/plan — altera e persiste o preço para novas cobranças; exige Basic Auth e validação de origem.
+- POST /admin/api/plan — altera e persiste o preço para novas cobranças; exige sessão owner e validação de origem.
 - GET /admin/api/overview — clientes, conexões ativas e pagamentos.
 - POST /admin/api/token — valida, cifra e ativa Mercado Pago.
 - POST /admin/api/infinitepay — cifra e ativa InfinitePay.
@@ -50,7 +50,8 @@ Painel implementado no backend local e embutido no binário Go. Rota: `/admin`; 
 
 ## Configuração obrigatória
 
-- ADMIN_PASSWORD: senha forte e exclusiva.
+- `ADMIN_OWNER_PHONE`: telefone normalizado da conta principal, obrigatório e cadastrado antes de conceder acesso owner.
+- `ADMIN_ALLOWED_CIDRS`: allowlist opcional; se vazia, o firewall deve restringir a porta 8443 exclusivamente à VPN/rede administrativa.
 - ADMIN_ALLOWED_CIDRS: IP /32 ou segmento de gestão dedicado.
 - DATA_ENCRYPTION_KEY: backup protegido obrigatório; sem ela, credenciais e senhas cifradas não podem ser recuperadas.
 - Certificado TLS confiável.
@@ -58,7 +59,7 @@ Painel implementado no backend local e embutido no binário Go. Rota: `/admin`; 
 
 ## Validação restante
 
-Homologar fisicamente no E50UG: IP visto pelo Container após NAT, HTTPS, Basic Auth, allowlist, leitura de sessões RouterOS, bloqueio/liberação, rotação de credenciais, Mercado Pago sandbox, InfinitePay com compra real baixa, webhook/CGNAT e restauração USB.
+Homologar fisicamente no E50UG: IP visto pelo Container após NAT, HTTPS, login por sessão, VPN/allowlist/firewall, leitura de sessões RouterOS, bloqueio/liberação, rotação de credenciais, Mercado Pago sandbox, InfinitePay com compra real baixa, webhook/CGNAT e restauração.
 
 
 ## Papéis, acesso gratuito e administração remota
