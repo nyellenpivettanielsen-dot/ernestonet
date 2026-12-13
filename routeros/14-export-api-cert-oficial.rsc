@@ -3,6 +3,7 @@
 # A chave api.key e exportada SEM senha porque o servico Go carrega PEM padrao.
 # Proteja o volume ext4 e os backups; nunca envie api.key ao GitHub/chat.
 # Execute depois de ACME status=valid e depois do template 16.
+# Destino final: usb1-part1/ernestonet/certs/api.crt e api.key (mount /certs no Container).
 
 :global lastPixFingerprint
 :local mountPoint "usb1-part1"
