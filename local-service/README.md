@@ -6,7 +6,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 
 ## Funcionalidades no código
 
-- Plano fixo configurável por `PRICE_CENTS` (padrão R$ 15,00) com 24 horas corridas após aprovação.
+- Plano fixo configurável por `PRICE_CENTS` (padrão R$ 15,00) com 30 dias corridas após aprovação.
 - Cadastro obrigatório com nome completo, telefone, e-mail e senha; cadastro não libera internet.
 - Até três MACs persistentes por conta e até três sessões simultâneas; o MAC e o IP vêm da sessão ativa observada no RouterOS.
 - Painel do cliente com validade, tempo restante e aparelhos; painel administrativo com clientes, pagamentos e sessões atuais.
@@ -15,7 +15,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 - InfinitePay Checkout Integrado: cria link de pagamento, recebe webhook em listener HTTPS isolado e confirma cada aviso no `/payment_check` da InfinitePay antes de provisionar. O retorno do checkout também pode disparar a confirmação.
 - Seleção do provedor ativo pelo painel administrativo. Credenciais ficam cifradas com AES-256-GCM no estado local e cada pedido preserva a credencial usada.
 - Provisionamento no RouterOS somente após confirmação server-side; pagamento pendente, recusado, vencido ou não confirmado não libera usuário Hotspot.
-- Ledger de créditos de 24h, renovação, expiração automática, reconciliação do Mercado Pago e tratamento de estorno conforme capacidade de cada provedor.
+- Ledger de créditos de 30 dias, renovação, expiração automática, reconciliação do Mercado Pago e tratamento de estorno conforme capacidade de cada provedor.
 - Janela de acesso temporário de 10 minutos por MAC para o cliente abrir o portal e concluir o pagamento. Não é degustação, plano gratuito nem comprovante de pagamento.
 - Painel administrativo protegido por HTTPS, Basic Auth, allowlist CIDR e rate limit.
 
@@ -39,7 +39,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `PORTAL_ORIGIN`: origem HTTPS exata do portal, sem barra final.
 - `TLS_CERT_FILE` / `TLS_KEY_FILE`: certificado e chave TLS do serviço.
 - `ROUTEROS_REST_URL`, `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`, `ROUTEROS_CA_FILE`: acesso REST HTTPS dedicado ao RouterOS.
-- `HOTSPOT_PROFILE`: perfil Hotspot existente, padrão `plano-24h`.
+- `HOTSPOT_PROFILE`: perfil Hotspot existente, padrão `plano-30 dias`.
 - `PRICE_CENTS`: padrão 1500.
 - `DATA_FILE`: padrão `/var/lib/hotspot/state.json`.
 - `LISTEN_ADDR`: API local em `:8443`.
