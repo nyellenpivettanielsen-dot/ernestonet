@@ -39,6 +39,6 @@ HTML/CSS/JavaScript podem ser hospedados no Hotspot. RouterOS oferece Hotspot, s
 - [ ] Painéis, papéis e gerenciamento remoto.
 - [ ] Testes de aceitação completos no E50UG físico.
 
-Consulte [plano de migração](docs/NATIVE-ROUTEROS-MIGRATION.md), [matriz de paridade](docs/NATIVE-FEATURE-PARITY.md), [estado](docs/IMPLEMENTATION-STATUS.md), [bloqueio de endpoints dinâmicos](docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md), [auditoria RouterOS](routeros/30-native-capability-audit.rsc) e [testes](docs/ACCEPTANCE-TESTS.md).
+Consulte [inventário do que já existe para reaproveitar](docs/REUSE-INVENTORY.md), [relatório de exposição de credenciais](docs/SECRET-EXPOSURE-REPORT.md), [plano de migração](docs/NATIVE-ROUTEROS-MIGRATION.md), [matriz de paridade](docs/NATIVE-FEATURE-PARITY.md), [estado](docs/IMPLEMENTATION-STATUS.md), [bloqueio de endpoints dinâmicos](docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md), [auditoria RouterOS](routeros/30-native-capability-audit.rsc) e [testes](docs/ACCEPTANCE-TESTS.md).
 
 **Não instalar a branch de migração nem aceitar pagamentos reais antes da homologação completa.**
