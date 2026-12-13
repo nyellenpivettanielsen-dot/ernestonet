@@ -11,6 +11,7 @@ function fmtDate(value){if(!value||value==="0001-01-01T00:00:00Z")return "Sem ve
 function timeLeft(seconds){seconds=Math.max(0,Number(seconds)||0);var days=Math.floor(seconds/86400),hours=Math.floor((seconds%86400)/3600),minutes=Math.floor((seconds%3600)/60);if(days)return days+"d "+hours+"h restantes";if(hours)return hours+"h "+minutes+"min restantes";return minutes+" min restantes";}
 function startCountdown(data){
 if(countdownTimer)window.clearInterval(countdownTimer);
+if(data.free_access){el("account-time").textContent="Acesso gratuito de administrador";return;}
 var expiry=new Date(data.expires_at||"").getTime();
 if(!isFinite(expiry)||expiry<=0)return;
 function tick(){var seconds=Math.max(0,Math.floor((expiry-Date.now())/1000));el("account-time").textContent=data.status==="active"?timeLeft(seconds):"Acesso indisponível";if(seconds===0&&data.status==="active"){data.status="expired";current.data.status="expired";el("account-status").textContent="Plano vencido — renove para voltar a navegar";el("connect-button").hidden=true;}}
@@ -20,9 +21,9 @@ function renderDashboard(data){
 current.data=data;current.name=data.name||"";el("account-dashboard").hidden=false;startCountdown(data);el("account-result").textContent="Conta carregada.";
 el("account-name").textContent=data.name||"Nome não informado";el("account-phone").textContent=data.phone;el("account-email").textContent=data.email||"Não informado";
 var labels={active:"Plano ativo — internet liberada",expired:"Plano vencido — renove para voltar a navegar",blocked:"Acesso bloqueado pelo administrador",no_plan:"Cadastro criado — ainda não há um plano pago"};
-el("account-status").textContent=labels[data.status]||data.status;
-el("account-time").textContent=data.status==="active"?timeLeft(data.remaining_seconds):data.status==="no_plan"?"Sem plano ativo":"Acesso indisponível";
-el("account-expiry").textContent=data.expires_at&&data.expires_at!=="0001-01-01T00:00:00Z"?"Vence em "+fmtDate(data.expires_at):"Compre um plano para ativar sua internet.";
+el("account-status").textContent=data.free_access?"Administrador — acesso gratuito":(labels[data.status]||data.status);
+el("account-time").textContent=data.free_access?"Acesso gratuito de administrador":data.status==="active"?timeLeft(data.remaining_seconds):data.status==="no_plan"?"Sem plano ativo":"Acesso indisponível";
+el("account-expiry").textContent=data.free_access?"Acesso sem vencimento enquanto mantiver o papel de administrador":data.expires_at&&data.expires_at!=="0001-01-01T00:00:00Z"?"Vence em "+fmtDate(data.expires_at):"Compre um plano para ativar sua internet.";
 el("connect-button").hidden=data.status!=="active";
 var list=el("account-devices");list.textContent="";
 (data.devices||[]).forEach(function(d){
