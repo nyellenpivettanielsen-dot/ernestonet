@@ -4,9 +4,9 @@
 
 As versões de produção são publicadas por tags Git anotadas no formato `vMAJOR.MINOR.PATCH`, por exemplo `v1.0.0`. O workflow `.github/workflows/release-container.yml` executa testes Go, `go vet`, cross-build ARMv5 e publica a imagem OCI versionada no GitHub Container Registry (GHCR). A tag `stable` não é atualizada automaticamente: ela só é promovida pelo workflow manual `.github/workflows/promote-stable.yml`, depois da homologação física.
 
-Imagem estável usada pelo MikroTik:
+Imagem versionada usada na instalação inicial (ajuste para a primeira Release publicada):
 
-`ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable`
+`ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0`
 
 Cada versão também recebe uma tag imutável, por exemplo:
 
@@ -18,11 +18,11 @@ O workflow gera o manifesto `ernestonet-release.json` na GitHub Release com vers
 
 Depois da primeira publicação, abra a página Packages do repositório/conta e configure o pacote `ernestonet` como **Public**. Isso permite que o RouterOS baixe a imagem sem armazenar credenciais do GitHub no roteador. Não coloque tokens de GitHub no RouterOS.
 
-A publicação versionada só ocorre quando uma tag `v*` é enviada. Commits em branches de desenvolvimento não alteram a tag `stable`. Após testar a versão no E50UG, execute manualmente a ação **promote-ernestonet-stable**, informando a versão aprovada. Isso impede que um build experimental seja promovido automaticamente.
+A publicação versionada só ocorre quando uma tag `v*` é enviada. Commits em branches de desenvolvimento não alteram a tag `stable`. Instale inicialmente usando uma tag versionada candidata. Após testar a versão no E50UG, execute manualmente a ação **promote-ernestonet-stable**, informando a versão aprovada. Isso impede que um build experimental seja promovido automaticamente.
 
 ## Instalação inicial
 
-O Container deve ser criado com `remote-image` apontando para a imagem GHCR, não com um TAR experimental. O template `routeros/18-create-local-container-template.rsc` configura o registry e cria o Container com:
+O Container deve ser criado com `remote-image` apontando para uma tag versionada já publicada, não com um TAR experimental. Antes da primeira instalação, ajuste a variável `image` no template `routeros/18-create-local-container-template.rsc` para a tag realmente publicada. Depois da homologação, promova a versão testada para `stable` pelo workflow manual. O template configura o registry e cria o Container com:
 
 - imagem remota `ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable`;
 - interface VETH e diretório root próprios;
