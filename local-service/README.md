@@ -6,7 +6,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 
 ## Funcionalidades no código
 
-- Plano fixo configurável por `PRICE_CENTS` (padrão R$ 15,00) com 30 dias corridas após aprovação.
+- Plano inicial de R$ 15,00 por 30 dias corridos; o administrador altera o preço pelo painel e o valor fica persistido no `state.json`.
 - Cadastro obrigatório com nome completo, telefone, e-mail e senha; cadastro não libera internet.
 - Até três MACs persistentes por conta e até três sessões simultâneas; o MAC e o IP vêm da sessão ativa observada no RouterOS.
 - Painel do cliente com validade, tempo restante e aparelhos; painel administrativo com clientes, pagamentos e sessões atuais.
@@ -39,8 +39,8 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `PORTAL_ORIGIN`: origem HTTPS exata do portal, sem barra final.
 - `TLS_CERT_FILE` / `TLS_KEY_FILE`: certificado e chave TLS do serviço.
 - `ROUTEROS_REST_URL`, `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`, `ROUTEROS_CA_FILE`: acesso REST HTTPS dedicado ao RouterOS.
-- `HOTSPOT_PROFILE`: perfil Hotspot existente, padrão `plano-30 dias`.
-- `PRICE_CENTS`: padrão 1500.
+- `HOTSPOT_PROFILE`: perfil Hotspot existente, padrão `plano-30d`.
+- `PRICE_CENTS`: preço inicial usado somente na primeira inicialização (padrão 1500 centavos); depois, o preço persistido no `state.json` é a fonte de verdade.
 - `DATA_FILE`: padrão `/var/lib/hotspot/state.json`.
 - `LISTEN_ADDR`: API local em `:8443`.
 - `INFINITEPAY_WEBHOOK_URL`: opcional; padrão `PORTAL_ORIGIN:8444/api/v1/webhooks/infinitepay`. Deve ser HTTPS público e encaminhado ao listener isolado.
