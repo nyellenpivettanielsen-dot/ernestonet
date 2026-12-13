@@ -64,6 +64,9 @@ jobs:
             exit 1
           fi
           grep -q 'trial-uptime=10m/3650d' ../routeros/21-trial-10min-template.rsc
+          grep -q 'add-mac-cookie=yes mac-cookie-timeout=30d' ../routeros/01-hotspot-profile.rsc
+          grep -q 'mac-cookie' ../routeros/13-hotspot-https-profile-template.rsc
+          if grep -q 'add-mac-cookie=no' ../routeros/01-hotspot-profile.rsc; then exit 1; fi
       - name: Resolve and lock Go dependencies
         run: go mod tidy
       - name: Format Go source
