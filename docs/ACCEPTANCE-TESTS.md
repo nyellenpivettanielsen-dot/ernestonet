@@ -21,7 +21,10 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar duplicidade de telefone recusada.
 - [ ] Testar login e painel com nome, plano, vencimento, tempo restante e aparelhos.
 - [ ] Confirmar que, após o primeiro login válido em aparelho de plano ativo, RouterOS cria MAC-cookie e a reconexão ao Wi-Fi autentica automaticamente sem solicitar telefone/senha.
-- [ ] Confirmar que MAC-cookie está limitado a 30 dias e é removido ao vencer/bloquear a conta.
+- [ ] Confirmar que MAC-cookie está limitado a 30 dias e é removido ao vencer/bloquear a conta, inclusive quando o aparelho estiver offline.
+- [ ] Confirmar que a renovação do plano permite novo MAC-cookie após login e não mantém cookie revogado.
+- [ ] Reiniciar o MikroTik e testar reconexão automática; documentar persistência dos MAC-cookies no RouterOS 7.20.8.
+- [ ] Confirmar que a reconexão no mesmo SSID com MAC privado estável não solicita senha; ao alterar/esquecer o MAC privado, o aparelho deve ser reconhecido como novo.
 - [ ] Remover um aparelho no painel e confirmar que o RouterOS desconecta a sessão e apaga o MAC-cookie daquele MAC, sem afetar os outros aparelhos.
 - [ ] Confirmar que o quarto aparelho não recebe MAC-cookie persistente e é desconectado após falha no registro.
 - [ ] Testar senha incorreta e rate limit.
