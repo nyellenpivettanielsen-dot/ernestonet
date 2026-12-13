@@ -39,7 +39,7 @@ func (p *paymentClient) createInfinitePay(ctx context.Context, req createPayment
 	p.mu.RLock()
 	handle, apiKey := p.infiniteHandle, p.infiniteAPIKey
 	redirectURL, webhookURL := p.infiniteRedirectURL, p.infiniteWebhookURL
-	httpClient, price := p.http, p.priceCents
+	httpClient, price := p.http, req.priceCents
 	p.mu.RUnlock()
 	if handle == "" || apiKey == "" {
 		return order{}, fmt.Errorf("InfinitePay handle and API Key are not configured")
@@ -59,7 +59,7 @@ func (p *paymentClient) createInfinitePay(ctx context.Context, req createPayment
 		Description string `json:"description"`
 		Price int64 `json:"price"`
 		Quantity int `json:"quantity"`
-	}{Description:"ErnestoNet — acesso à internet por 24 horas", Price:price, Quantity:1})
+	}{Description:"ErnestoNet — acesso à internet por 30 dias", Price:price, Quantity:1})
 	body.Customer.Name = req.Name
 	body.Customer.Email = req.Email
 	if req.Phone != "" { body.Customer.PhoneNumber = "+55" + req.Phone }
