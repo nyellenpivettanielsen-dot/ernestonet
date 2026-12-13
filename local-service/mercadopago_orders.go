@@ -238,6 +238,11 @@ func (p *paymentClient) findMPOrderByExternalReference(ctx context.Context, refe
 		return order{}, false, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		// Preserve recovery of older Payments API charges on accounts where
+		// the Orders search resource is not enabled.
+		return order{}, false, nil
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return order{}, false, fmt.Errorf("Mercado Pago Orders search returned HTTP %d", resp.StatusCode)
 	}
