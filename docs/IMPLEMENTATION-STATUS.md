@@ -1,54 +1,62 @@
 # Estado de implementação — ErnestoNet
 
-## Diretriz atual
+## Decisão atual
 
-Em 13/12/2026 foi aprovada a migração para execução integral no MikroTik E50UG usando recursos nativos do RouterOS 7.20.x. O requisito exclui Container Linux, backend Go em execução, VPS, servidor de aplicação externo e armazenamento USB para runtime.
+O requisito do usuário é manter 100% das funcionalidades e executar tudo diretamente no MikroTik E50UG / RouterOS 7.20.x, sem Container, VPS ou armazenamento USB/SSD para runtime.
 
-**A migração ainda não foi implementada.** A branch principal contém a implementação anterior com backend Go/Container e armazenamento externo ext4. Essa implementação permanece preservada como referência; não atende ao novo requisito.
+A branch `architecture/native-routeros-only` contém a documentação da migração. **Ela ainda não contém uma implementação nativa funcional.** A branch `main` preserva o sistema anterior baseado em Go/Container e armazenamento externo.
 
-## Requisitos funcionais a preservar
+## Funcionalidades obrigatórias
 
-- E50UG / RouterOS 7.20.x.
-- Portal, lógica, dados e administração executados no próprio roteador.
-- R$ 15,00 por 30 dias como preço inicial, editável pelo owner; pedidos existentes preservam o preço contratado.
-- Até três MACs registrados por conta e até três sessões simultâneas.
-- Sem limite artificial de banda ou franquia.
-- Cadastro com nome completo, telefone, e-mail e senha; cadastro não libera internet.
-- Janela temporária de 10 minutos por MAC exclusivamente para concluir pagamento.
-- Liberação somente após confirmação independente e server-side do gateway.
-- Mercado Pago Pix e InfinitePay, condicionados à viabilidade segura de HTTPS, JSON e criptografia no RouterOS.
-- Painel do cliente e administrativo.
-- Owner promove/rebaixa admins; admins promovidos têm acesso gratuito e permissões limitadas.
-- Acesso remoto por WireGuard, com firewall restritivo.
+1. Cadastro com nome completo, telefone, e-mail e senha.
+2. Login e painel do cliente.
+3. Plano de R$ 15,00 por 30 dias inicialmente; owner pode alterar o preço e pedidos existentes mantêm o valor original.
+4. Até três MACs por conta e três sessões simultâneas.
+5. Janela temporária de 10 minutos por MAC para concluir pagamento.
+6. Mercado Pago Pix e InfinitePay; aprovação somente após consulta server-side independente.
+7. Renovação, expiração, bloqueio, reconciliação e proteção contra cobrança/liberação duplicada.
+8. Painel administrativo com clientes, dispositivos, sessões, pagamentos, configuração de preço e gateway.
+9. Owner promove/rebaixa administradores; admins promovidos têm acesso gratuito e permissões limitadas.
+10. Acesso remoto administrativo por WireGuard e firewall restritivo.
 
-## Implementação anterior preservada
+## Estado por componente
 
-A branch principal contém portal, backend Go ARMv5, Container, integrações Mercado Pago/InfinitePay, ledger de 30 dias, limite de dispositivos, painéis e scripts de implantação. CI aprovado e imagem construída não equivalem a homologação física. Não instalar essa versão como se fosse a arquitetura nativa aprovada.
+- HTML/CSS/JavaScript: arquivos estáticos existentes podem ser reutilizados/adaptados para o Hotspot.
+- Hotspot, perfis, sessões, MAC e regras básicas: recursos nativos disponíveis, mas a integração completa ainda precisa ser testada.
+- Cadastro próprio e autenticação segura: não implementados nativamente.
+- Banco/estado transacional e recuperação após falha: não implementados nativamente.
+- Mercado Pago e InfinitePay sem backend Go: não implementados; HTTPS/JSON/TLS e proteção de credenciais precisam de prova de conceito.
+- Painel administrativo dinâmico e controle de papéis: não implementados nativamente.
+- WireGuard: há template existente, mas precisa de revisão para a topologia real e validação física.
+- Testes de aceitação da arquitetura nativa: pendentes.
 
-## Plano de migração nativa
+## Bloqueios técnicos obrigatórios
 
-- [x] Decisão arquitetural registrada.
-- [x] Branch isolada `architecture/native-routeros-only` criada.
-- [ ] Inventário das funções nativas disponíveis no RouterOS 7.20.x.
-- [ ] Prova de conceito HTTPS/TLS, JSON, timeouts e tratamento de erros.
-- [ ] Prova de persistência consistente, backup e recuperação após reboot.
-- [ ] Projeto de autenticação, hash de senhas e proteção de segredos.
-- [ ] Prova de integração Mercado Pago e InfinitePay com confirmação server-side.
-- [ ] Controle idempotente de pagamentos, renovações e expiração.
-- [ ] Gestão de três MACs e três sessões.
-- [ ] Janela de 10 minutos por MAC.
-- [ ] Painel cliente/admin e papéis owner/admin.
-- [ ] WireGuard, firewall e validação remota.
-- [ ] Testes de carga, consumo de RAM/NAND, falha de energia e restauração.
+RouterOS scripting não equivale a um backend web. Um HTML/JS estático não pode guardar tokens de gateway nem decidir que um pagamento foi aprovado. Não expor credenciais administrativas ou API do roteador ao navegador. Não armazenar senhas em texto puro e não inventar criptografia.
 
-## Limitações e segurança
+Antes de implementar os fluxos completos, demonstrar no RouterOS 7.20.x:
+- HTTPS com validação de certificado, timeouts e respostas grandes;
+- parsing e geração JSON seguros;
+- primitivas criptográficas adequadas para senhas e segredos;
+- gravação consistente, concorrência, idempotência e recuperação após reboot;
+- forma segura de servir operações dinâmicas ao painel sem entregar credenciais ao browser.
 
-RouterOS scripting não é equivalente a um backend Go. Não assumir que criptografia, JSON, concorrência, persistência atômica ou interface administrativa complexa estão resolvidos. Cada capacidade deve ser demonstrada no RouterOS 7.20.x. Não armazenar senhas em texto puro, não criar criptografia própria e não confiar no navegador ou em webhook sem autenticação como prova de pagamento.
+Se uma prova falhar, não marcar o requisito como concluído nem reduzir silenciosamente a funcionalidade.
 
-## Estado do equipamento
+## Plano de trabalho
 
-O espaço livre, a configuração de rede, a versão exata e a integridade do armazenamento precisam ser medidos novamente no equipamento antes de qualquer implantação. Nenhum disco deve ser formatado, nenhum arquivo removido e nenhuma configuração de rede/device-mode alterada nesta fase.
+- [x] Requisito de execução nativa registrado.
+- [x] Matriz de paridade criada.
+- [ ] Prova de conceito RouterOS 7.20.x.
+- [ ] Núcleo de contas e autenticação.
+- [ ] Ledger de 30 dias, preço e renovação.
+- [ ] Limite de dispositivos e janela temporária.
+- [ ] Mercado Pago e InfinitePay com confirmação independente.
+- [ ] Painel cliente e administrativo.
+- [ ] Papéis owner/admin e acesso gratuito administrativo.
+- [ ] WireGuard, firewall e auditoria.
+- [ ] Testes de reboot, falha de energia, backup, restauração, carga e segurança.
 
-## Critério de produção
+## Regra de liberação
 
-A migração só será considerada pronta após testes físicos no E50UG: execução integral sem Container/USB runtime, pagamentos confirmados com segurança, regras de acesso, VPN/firewall, persistência, reboot, falha de energia, backup e restauração. Não aceitar pagamentos reais antes da homologação completa.
+A versão só será declarada funcional quando todos os requisitos passarem nos testes no E50UG físico. Até lá, não instalar a migração em produção nem aceitar pagamentos reais.
