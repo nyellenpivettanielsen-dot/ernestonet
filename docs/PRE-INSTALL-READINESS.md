@@ -2,13 +2,13 @@
 
 ## Objetivo
 
-Preparar o E50UG para receber a internet do provedor, controlar o Hotspot, executar o serviço local e distribuir a rede por um roteador Wi-Fi em modo AP/Bridge. Portal, backend e dados ficam no MikroTik; USB é somente backup. Mercado Pago e InfinitePay são provedores financeiros externos acessados por HTTPS.
+Preparar o E50UG para receber a internet do provedor, controlar o Hotspot e distribuir a rede por um roteador Wi-Fi em modo AP/Bridge. O portal e o backend ficam no MikroTik; não há VPS nem banco de aplicação externo. Provedores de pagamento, DNS, NTP e emissão de certificado continuam sendo serviços externos.
 
-**Estado: código em integração; não instalado nem homologado no aparelho físico. Não aceitar pagamentos reais de clientes.**
+**Estado: código integrado e CI aprovado; ainda não instalado nem homologado no aparelho físico. Não aceitar pagamentos reais.**
 
 ## Topologia desejada
 
-```text
+```
 Internet do provedor
         |
         v
@@ -25,61 +25,62 @@ Não presumir WAN/LAN. Confirmar DHCP, PPPoE, IP estático, VLAN ou vínculo MAC
 
 ## Diagnóstico conhecido
 
-- E50UG / hEX Refresh, RouterOS 7.20.8 Long-term conforme diagnóstico anterior.
+- E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
 - 512 MB RAM; 128 MB NAND; cerca de 104,4 MB livres no preflight anterior.
 - CPU EN7562CT; imagem Container linux/arm/v5.
 - Container ainda não instalado; device-mode e NTP precisam ser configurados.
-- Arquivos Hotspot preexistentes devem ser preservados antes de substituição.
-- Serviços RouterOS habilitados devem ser revisados sem perder acesso WinBox administrativo.
+- Kingston DataTraveler G3: USB 2.0 e FAT32; não aprovado para runtime.
+- Preservar os arquivos Hotspot e backups existentes antes de qualquer mudança.
 
-## O que já foi desenvolvido no GitHub
+## Arquitetura de armazenamento vigente
 
-- Portal com cadastro por nome completo, telefone, e-mail e senha; painel do cliente com plano, validade e aparelhos.
-- Backend Go ARMv5, pagamentos Mercado Pago Pix e InfinitePay Checkout, painel administrativo e provisionamento RouterOS REST.
-- Confirmação server-side: Mercado Pago é consultado pela API; InfinitePay usa retorno/webhook e confirmação no `payment_check`. O browser não declara pagamento aprovado.
-- Painel administrativo lista clientes reais e sessões ativas com nome, telefone, e-mail, MAC, IP, hostname DHCP e tempo conectado. Se o roteador não fornece nome do aparelho, mostra “Não identificado pelo roteador”.
-- Até três MACs persistentes por conta e três sessões simultâneas.
-- Janela de acesso temporário de 10 minutos por MAC para acessar o portal e concluir pagamento. Não é degustação nem plano gratuito.
-- Templates RouterOS para perfil pago, janela de pagamento, device-mode, VETH/NAT, REST, NTP, IP Cloud ACME, HTTPS, webhook isolado e backup USB.
+**Usar armazenamento externo ext4 com desempenho e estabilidade aprovados para root-dir, tmpdir, estado e certificados.** Não usar a NAND observada como root-dir: a margem livre de aproximadamente 104 MiB não foi considerada segura. O Kingston FAT32 não é compatível como rootfs Linux e sua interface USB 2.0 fica abaixo da recomendação sequencial do fabricante. Para produção, preferir SSD externo adequado. Não formatar o Kingston sem cópia externa verificada e autorização explícita.
 
-## O que ainda depende do aparelho
+Manter uma segunda cópia de backup em outro dispositivo físico, desconectado após a verificação. Runtime e backup na mesma unidade não constituem redundância física.
 
-1. Inspecionar portas, bridge, interface lists, DHCP client/server, rotas, DNS, firewall, serviços, discos e arquivos.
-2. Confirmar nome e membros da lista WAN, IP LAN e prefixo NAND persistente.
-3. Confirmar pacote Container exato para RouterOS 7.20.8 e medir espaço após extração.
-4. Instalar pacote container compatível; habilitar hotspot=yes, container=yes e scheduler=yes em device-mode com confirmação física.
-5. Emitir certificado público IP Cloud/ACME e testar exportação para o Container.
+## O que já está no GitHub
+
+- Portal de cadastro/login e painel do cliente.
+- Backend Go compilável para ARMv5.
+- Mercado Pago Pix e InfinitePay Checkout, com confirmação server-side.
+- Plano inicial R$ 15,00 por 30 dias, preço editável e persistido.
+- Até três dispositivos por conta e três sessões simultâneas.
+- Janela temporária de 10 minutos por MAC para concluir pagamento.
+- Painel administrativo com clientes, sessões, pagamentos, bloqueio/liberação e preço.
+- Owner e administradores promovidos; administradores promovidos têm permissões limitadas e acesso gratuito.
+- Scripts RouterOS de preflight, Hotspot, VETH/NAT, REST/TLS, NTP, certificados, Container externo, backup e atualização.
+- CI para JavaScript, testes Go, go vet, cross-build ARMv5 e construção da imagem.
+
+## O que ainda depende do aparelho e de serviços externos
+
+1. Inspecionar portas, bridge, interface lists, DHCP, rotas, DNS, firewall, serviços, discos e arquivos.
+2. Confirmar WAN, IP LAN, prefixo de armazenamento persistente e topologia real do provedor.
+3. Validar armazenamento externo ext4, desempenho, integridade, backup externo e restauração.
+4. Confirmar pacote Container exato para RouterOS 7.20.8 e device-mode com confirmação física.
+5. Emitir certificado público IP Cloud/ACME e testar renovação.
 6. Configurar VETH/NAT, REST TLS, usuário REST e allowlist administrativa.
-7. Confirmar encaminhamento WAN TCP/8444 para webhook InfinitePay; CGNAT impede webhook de entrada.
-8. Testar backup e restauração no USB real.
-
-## Limite de armazenamento
-
-A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O requisito deste projeto é manter runtime e dados na NAND e USB somente para backup; isso é uma exceção e traz risco de desgaste. O preflight anterior encontrou cerca de 104,4 MB livres, mas a instalação só pode avançar após medir pacote, extração e margem para atualizações. Se não houver espaço seguro, parar.
+7. Confirmar alcance público da porta TCP/8444; CGNAT impede webhook de entrada.
+8. Homologar Hotspot, MAC/IP/hostname, três aparelhos, janela de 10 minutos, pagamentos, renovação, expiração, reboot, energia e restauração.
 
 ## Pagamentos
 
-- Mercado Pago: inserir Access Token no painel /admin e validar com credenciais de teste.
-- InfinitePay: inserir InfiniteTag e API Key `inchk_` no painel /admin. O Checkout não oferece sandbox; a primeira validação exige compra real de baixo valor. O cartão permanece disponível mesmo quando o Pix é habilitado.
-- O webhook InfinitePay usa listener isolado HTTPS na porta 8444; o template 08 faz o encaminhamento WAN. Se a operadora usar CGNAT, o comprador precisa retornar ao portal para confirmar.
-- Outros gateways exigem adaptador específico; não existe chave universal que funcione em qualquer instituição.
+- Mercado Pago: configurar Access Token no painel /admin e validar primeiro com credenciais de teste.
+- InfinitePay: configurar InfiniteTag e API Key no painel /admin. Não há sandbox; teste real baixo somente após homologação e autorização.
+- O webhook InfinitePay é isolado em HTTPS TCP/8444. Sob CGNAT, depender do retorno do comprador ao portal para confirmação server-side.
+- Outros gateways exigem adaptador específico.
 
 ## Teste por cabo antes do Wi-Fi
 
-1. Notebook recebe IP/gateway/DNS do MikroTik.
-2. Portal abre por HTTPS e login CHAP funciona.
-3. Criar servidor Hotspot com routeros/20 depois de confirmar IP e DHCP ativos na LAN.
-4. Executar routeros/21 e confirmar a janela de pagamento de 10 minutos por MAC.
-5. Confirmar cadastro real, login, nome/MAC/IP/hostname e associação à conta.
+1. Confirmar IP, gateway e DNS recebidos do MikroTik.
+2. Testar certificado, portal HTTPS e login CHAP.
+3. Criar servidor Hotspot somente depois de confirmar IP e DHCP na LAN.
+4. Validar a janela temporária de pagamento de 10 minutos por MAC.
+5. Testar cadastro, login, nome/MAC/IP/hostname e associação à conta.
 6. Testar três aparelhos e rejeição do quarto.
-7. Testar Mercado Pago sandbox; testar InfinitePay somente após autorizar uma compra real baixa.
-8. Confirmar que só a validação server-side libera 30 dias.
-9. Testar renovação, vencimento, bloqueio, restauração, reboot e perda de energia.
+7. Testar Mercado Pago sandbox; InfinitePay somente com compra real baixa autorizada.
+8. Confirmar que somente confirmação server-side libera 30 dias.
+9. Testar renovação, vencimento, bloqueio, reboot, falha de energia, backup e restauração.
 
 O roteador Wi-Fi entra somente depois desses testes por cabo.
 
-## Limite entre código e instalação
-
-O GitHub pode testar código e imagem, mas não confirma espaço físico da NAND, WAN real, device-mode, certificado emitido, IP visto pelo Container, alcance público do webhook ou gravação/restauração USB. Esses itens precisam de teste no equipamento.
-
-**Não instalar em produção nem aceitar pagamentos reais antes de todos os testes físicos e de aceitação.**
+**Não executar instalação, formatação ou alteração de firewall antes de revisar o preflight do aparelho físico. Não aceitar pagamentos reais antes da homologação completa.**
