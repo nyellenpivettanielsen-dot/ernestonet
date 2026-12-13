@@ -70,7 +70,7 @@ docker buildx build --platform linux/arm/v5 -t ernestonet:dev --load .
 A imagem é `scratch`, binário estático e CA bundle; sem shell ou gerenciador de pacotes. O CI verifica sintaxe JS, testes Go, race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
 
 - E50UG/EN7562CT aceita imagens arm32v5.
-- A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston FAT32/USB 2.0 atual não está aprovado.
+- A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston ext4/USB 2.0 atual ainda precisa de testes de desempenho e estabilidade.
 - O serviço Container usa REST com permissões amplas de escrita; restringir por IP, firewall e certificado.
 - `ADMIN_OWNER_PHONE` deve estar configurado e corresponder à conta principal cadastrada. Sem essa variável o serviço encerra na inicialização.
 - O JSON local usa gravação atômica, mas não é banco transacional multi-arquivo.
