@@ -37,8 +37,8 @@
     :delay 2s
     :local chainFile [/file find where name=($certDir . "/api-chain.crt")]
     :if ([:len $chainFile] = 0) do={ :error "Falha ao exportar o intermediário YR1; certificados anteriores preservados." }
-    :local leafPEM [/file get $newCert contents]
-    :local intermediatePEM [/file get $chainFile contents]
+    :local leafPEM [/file get $newCert contents as-string]
+    :local intermediatePEM [/file get $chainFile contents as-string]
     /file set $newCert contents=($leafPEM . "\r\n" . $intermediatePEM)
     /file remove $chainFile
     :foreach f in=[/file find where name=($certDir . "/api.crt")] do={ /file remove $f }
