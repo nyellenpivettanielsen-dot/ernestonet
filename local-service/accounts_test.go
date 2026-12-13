@@ -42,6 +42,13 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	if rec.Code!=http.StatusCreated{t.Fatalf("register status=%d body=%s",rec.Code,rec.Body.String())}
 	acct,ok:=store.getAccount("51999998888")
 	if !ok||acct.Name!="Cliente de Teste"||!acct.Disabled||!acct.ExpiresAt.IsZero(){t.Fatalf("new account must not receive internet entitlement: %+v",acct)}
+	duplicateEmail,_:=json.Marshal(registerAccountRequest{Name:"Outra Pessoa",Phone:"51999997777",Email:"CLIENTE@example.com",Password:"password-456"})
+	duplicateReq:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/register",bytes.NewReader(duplicateEmail))
+	duplicateReq.RemoteAddr="192.0.2.11:12345"
+	duplicateRec:=httptest.NewRecorder()
+	a.registerAccount(duplicateRec,duplicateReq)
+	if duplicateRec.Code!=http.StatusConflict { t.Fatalf("duplicate email status=%d body=%s",duplicateRec.Code,duplicateRec.Body.String()) }
+
 	loginBody,_:=json.Marshal(map[string]string{"phone":"51999998888","password":"password-123"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
