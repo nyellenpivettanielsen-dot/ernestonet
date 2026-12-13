@@ -89,7 +89,7 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	now:=time.Now().UTC()
 	status:="no_plan"
-	if acct.Disabled { status="blocked" } else if isPrivilegedAccount(acct) { status="active" } else if acct.ExpiresAt.After(now) { status="active" } else if !acct.ExpiresAt.IsZero() { status="expired" }
+	if acct.Disabled && (isPrivilegedAccount(acct) || !acct.ExpiresAt.IsZero()) { status="blocked" } else if isPrivilegedAccount(acct) { status="active" } else if acct.ExpiresAt.After(now) { status="active" } else if !acct.ExpiresAt.IsZero() { status="expired" }
 	remaining:=int64(0)
 	if acct.ExpiresAt.After(now) { remaining=int64(acct.ExpiresAt.Sub(now).Seconds()) }
 	ctx,cancel:=context.WithTimeout(r.Context(),8*time.Second)
