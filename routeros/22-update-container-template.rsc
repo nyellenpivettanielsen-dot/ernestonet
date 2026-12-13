@@ -31,23 +31,17 @@
 :put ("Atualizando imagem remota: " . $expectedImage)
 /container update $cid
 
-:local completed false
-:for i from=1 to=90 do={
-    :delay 2s
-    :set status [/container get $cid status]
-    :if ($status = "stopped") do={
-        :set completed true
-        :break
-    }
-    :if ($status = "failed") do={
-        :error "Falha ao baixar/extrair a imagem. Consulte /log/print e /container/print detail."
+# /container update pode demorar durante download/extracao. Se ainda estiver processando,
+# aguarde ate status=stopped e execute routeros/19-start-local-container-template.rsc.
+:delay 5s
+:set status [/container get $cid status]
+:if ($status = "stopped") do={
+    /container start $cid
+} else={
+    :if ($status != "running") do={
+        :error ("Imagem ainda nao esta pronta. Status: " . $status . ". Aguarde e confira /container print detail antes de iniciar.")
     }
 }
-:if (!$completed) do={
-    :error ("Tempo limite aguardando importacao. Status: " . $status . ". Nao remova dados nem mounts.")
-}
-
-/container start $cid
 :delay 5s
 /container print detail where name=$containerName
-:put "Atualizacao solicitada. Confirme status=running e teste /healthz e o painel antes de aceitar novos pagamentos."
+:put "Confirme status=running e teste /healthz e o painel antes de aceitar novos pagamentos."
