@@ -7,7 +7,7 @@
 - Plano inicial R$ 15,00 por 30 dias corridos, preço persistente e editável pelo owner.
 - Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
 - Sem limite artificial de banda ou franquia de dados.
-- Cadastro com nome completo, telefone, e-mail e senha.
+- Cadastro com nome completo, telefone, e-mail e senha; telefone e e-mail duplicados são recusados, com comparação de e-mail sem diferenciar maiúsculas/minúsculas.
 - Janela temporária de 10 minutos por MAC para concluir pagamento; não é plano gratuito.
 - Acesso pago somente após confirmação server-side do gateway.
 - Mercado Pago e InfinitePay implementados como provedores distintos.
@@ -26,6 +26,8 @@
 - Painel administrativo com clientes, pagamentos, sessões, hostname DHCP quando disponível, bloqueio/liberação, alteração de preço e gestão de papéis.
 - Conta owner identificada por ADMIN_OWNER_PHONE; admin promovido tem acesso gratuito, mas não altera preço nem credenciais.
 - CI automatiza sintaxe JS, testes Go com race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
+- Hardening HTTP: limites explícitos de 16 KiB para headers nos listeners HTTPS 8443 e 8444.
+- Cadastro: unicidade de e-mail implementada no armazenamento local, com teste automatizado de duplicidade case-insensitive.
 
 ## Estado real do E50UG conhecido em 13/12/2026
 
