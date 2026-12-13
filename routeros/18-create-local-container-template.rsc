@@ -27,6 +27,7 @@
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
+:local mpWebhookSecret "SEGREDO_WEBHOOK_MERCADOPAGO"
 
 :if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
 :local diskIds [/disk find where mount-point=$mountPoint]
@@ -41,6 +42,7 @@
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
 :if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
+:if ($mpWebhookSecret = "SEGREDO_WEBHOOK_MERCADOPAGO") do={ :error "Defina localmente o segredo HMAC do webhook Mercado Pago; nao o commite." }
 
 :foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={
     :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretorio ausente: " . $path . ". Execute script 16 depois da validacao.") }
@@ -72,6 +74,7 @@
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
 /container envs add list=$envList key=PRICE_CENTS value="1500"
+/container envs add list=$envList key=MERCADOPAGO_WEBHOOK_SECRET value=$mpWebhookSecret
 
 # RouterOS 7.20.8: validar sintaxe mounts= na homologacao desta versao.
 # tmpdir e root-dir ficam no mesmo volume ext4 externo.
