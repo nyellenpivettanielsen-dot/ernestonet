@@ -25,11 +25,11 @@ Fontes oficiais:
 - https://manual.mikrotik.com/docs/hardware/disks/
 - https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh
 
-**Conclusão:** não configurar ainda o Kingston atual como `root-dir`, `tmpdir` ou volume persistente. Não tentar contornar o FAT32 com criação de diretórios ou testes de escrita.
+**Conclusão:** o Kingston atual não pode ser usado como `root-dir`, `tmpdir` ou volume persistente enquanto estiver em FAT32. Além disso, seu barramento USB 2.0 não alcança a recomendação sequencial oficial de 100 MB/s. Mesmo após conversão para ext4, ele só deve ser considerado para homologação experimental, não para produção, salvo medição real que demonstre desempenho e estabilidade adequados.
 
-## Layout pretendido, somente se um meio adequado for aprovado
+## Layout pretendido no volume externo ext4 aprovado
 
-Em um volume ext4 compatível e com desempenho suficiente, a estrutura proposta é:
+Os templates RouterOS adaptados usam `usb1-part1/ernestonet` como raiz configurável. O valor `usb1-part1` deve corresponder exatamente ao `mount-point` mostrado por `/disk print detail`. A estrutura só pode ser criada depois de o preflight confirmar ext4 e espaço. O Kingston atual continua FAT32 e, portanto, bloqueado.\n\nEm um volume ext4 compatível e com desempenho suficiente, a estrutura proposta é:
 
 ```text
 <mount-point>/
@@ -66,13 +66,13 @@ Portanto:
 
 O backup binário RouterOS é específico do equipamento. Para migração a outro roteador, restaurar apenas os arquivos de aplicação após reconfigurar e validar a topologia; não carregar cegamente o backup binário de outro aparelho.
 
-## Sequência segura para o Kingston atual
+## Templates adicionados ao repositório\n\n- `routeros/23-usb-storage-preflight.rsc`: somente leitura; verifica mount-point, filesystem e espaço livre. Não mede desempenho.\n- `routeros/16-create-local-directories-template.rsc`: cria `ernestonet/rootfs`, `tmp`, `data`, `certs` e `portal` no volume ext4 e copia o Hotspot original sem modificar a origem.\n- `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExperimentalKingston=NO`; também exige ext4 e pelo menos 1 GiB livre.\n- `routeros/06-usb-backup-template.rsc`: grava backup binário protegido e cópias recursivas de `data`, `certs`, `portal` e Hotspot original em `backups/`. Não copia `rootfs`, pois a imagem deve ser recuperada do GHCR por tag versionada. Exige ext4 e nomes exclusivos.\n\nOs templates são código versionado, não comandos já homologados. Devem ser revisados/importados em laboratório RouterOS 7.20.8 antes de uso. O script de backup requer política `sensitive` e permissões de arquivos adequadas.\n\n## Sequência segura para o Kingston atual
 
 1. Concluir inventário somente leitura do disco e do conteúdo existente.
 2. Copiar os arquivos existentes do Kingston para um computador e verificar a cópia por tamanho/hash.
 3. Confirmar que a cópia externa inclui os arquivos de backup preexistentes.
 4. Avaliar a condição física e o desempenho do pendrive. Os testes que escrevem dados ficam proibidos até haver cópia externa verificada e autorização específica.
-5. Avaliar se é possível obter filesystem Linux adequado. A conversão de FAT32 para ext4 é destrutiva para os dados existentes; não há conversão in-place presumida.
+5. Avaliar se é possível obter filesystem Linux adequado. A conversão de FAT32 para ext4 é destrutiva para os dados existentes; não há conversão in-place presumida. Os templates não formatam automaticamente o disco.
 6. Só após autorização explícita para uma operação destrutiva, considerar formatar/recriar o volume em ext4 e restaurar os arquivos necessários.
 7. Antes de usar em produção, medir desempenho com método que não coloque em risco a única cópia dos dados e confirmar estabilidade após reboot.
 8. Se o Kingston não cumprir os requisitos, mantê-lo como mídia de backup e usar SSD/armazenamento externo adequado para runtime.
@@ -87,4 +87,4 @@ O backup binário RouterOS é específico do equipamento. Para migração a outr
 
 ## Status
 
-**Planejamento no GitHub apenas.** O Kingston segue intacto, FAT32, montado em `usb1-part1`. Nenhuma mudança foi aplicada ao MikroTik.
+**Planejamento e templates no GitHub apenas.** O Kingston segue intacto, FAT32, montado em `usb1-part1`. O preflight vai bloquear o uso como runtime. Nenhuma mudança foi aplicada ao MikroTik.
