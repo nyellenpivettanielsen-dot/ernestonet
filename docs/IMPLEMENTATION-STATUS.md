@@ -36,7 +36,7 @@
 - Container local ernestonet importado do TAR hotspot-pix-armv5.tar, parado, root-dir existente rootfs-v2; sem envlists/mounts configurados.
 - br-pix, veth-pix, endereçamento 172.31.255.0/29 e NAT de saída já existem. Não executar template 08, pois duplicaria a rede.
 - Não há servidor Hotspot ativo. O perfil default existe; perfil de usuário plano-30d deve ser criado.
-- Não há DNAT de 8443/8444. WWW HTTP está limitado à LAN; WWW-SSL, API e API-SSL estão desativados.
+- Não há DNAT de 8443/8444. O novo template 25 adiciona essas regras de forma separada, sem recriar a rede. WWW HTTP está limitado à LAN; WWW-SSL, API e API-SSL estão desativados.
 - O arquivo hotspot/login.html no armazenamento local foi observado vazio; o portal do projeto precisa ser copiado para usb1-part1/ernestonet/portal.
 
 ## Ainda não homologado — bloqueios físicos e externos
