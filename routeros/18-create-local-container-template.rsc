@@ -25,7 +25,7 @@
 :local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
-:local adminCIDRs "IP_ADMINISTRATIVO/32"
+:local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
 
 :if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
