@@ -14,20 +14,20 @@
 :if ($freeBytes < 1073741824) do={ :error "Menos de 1 GiB livre. Preserve margem; nenhuma alteracao feita." }
 
 :local appRoot ($mountPoint . "/ernestonet")
-:local dirs {"rootfs";"tmp";"data";"certs";"portal"}
+:local dirs {"rootfs";"tmp";"data";"certs"}
 :if ([:len [/file find where name=$appRoot]] = 0) do={ /file add name=$appRoot type=directory }
 :foreach sub in=$dirs do={
     :local path ($appRoot . "/" . $sub)
     :if ([:len [/file find where name=$path]] = 0) do={ /file add name=$path type=directory }
 }
 
-# Copia a pasta Hotspot existente somente se portal ainda estiver vazio.
-# /file copy copia diretorios recursivamente no RouterOS; nunca substitui a origem.
-:if ([:len [/file find where name="hotspot"]] > 0) do={
-    :local portalEntries [/file find where name~("^" . $appRoot . "/portal/")]
-    :if ([:len $portalEntries] = 0) do={
-        /file remove [find where name=($appRoot . "/portal")]
+# Copia a pasta Hotspot existente somente se portal ainda nao existir.
+# /file copy copia diretorios recursivamente; nunca altera a origem.
+:if ([:len [/file find where name=($appRoot . "/portal")]] = 0) do={
+    :if ([:len [/file find where name="hotspot"]] > 0) do={
         /file copy "hotspot" name=($appRoot . "/portal")
+    } else={
+        /file add name=($appRoot . "/portal") type=directory
     }
 }
 
