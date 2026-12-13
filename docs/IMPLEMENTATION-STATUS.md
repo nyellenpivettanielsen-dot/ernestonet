@@ -5,7 +5,7 @@
 - MikroTik E50UG / RouterOS 7.20.8 Long-term conforme diagnóstico anterior.
 - Portal, backend, cadastro, estado e certificados no próprio MikroTik; sem VPS ou banco de aplicação externo.
 - NAND interna para Container/root-dir e mounts; USB exclusivamente para backup.
-- R$ 15,00 por 24 horas corridas, configurável por `PRICE_CENTS`.
+- R$ 15,00 por 30 dias corridas, configurável por `PRICE_CENTS`.
 - Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
 - Sem limite artificial de banda ou franquia de dados imposto pelo projeto.
 - Cadastro com nome completo, telefone, e-mail e senha.
@@ -28,7 +28,7 @@
 - Nome de dispositivo é o escolhido pelo cliente ou o hostname real fornecido pelo DHCP. Se não houver, a interface informa “Não identificado pelo roteador”; não inventa fabricante ou modelo.
 - Até três MACs persistentes por conta; backend valida usuário + IP + MAC na sessão ativa RouterOS e desconecta o quarto MAC.
 - Janela de pagamento RouterOS de 10 minutos por MAC, apresentada no portal como acesso temporário para concluir pagamento.
-- Ledger de créditos de 24h, renovação, expiração automática, bloqueio/liberação administrativa e reconciliação do Mercado Pago.
+- Ledger de créditos de 30 dias, renovação, expiração automática, bloqueio/liberação administrativa e reconciliação do Mercado Pago.
 - Backup binário criptografado e cópia de rootfs/data/certs/portal para USB; procedimento de restauração documentado.
 - CI valida JavaScript, gofmt, testes Go com race detector, go vet, cross-build ARMv5 e construção de TAR Docker.
 
