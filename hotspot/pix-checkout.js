@@ -6,6 +6,8 @@
   while (apiBase.endsWith("/")) apiBase = apiBase.slice(0, -1);
   if (apiBase && apiBase.indexOf("https://") !== 0) apiBase = "";
   var submit = document.getElementById("pix-submit");
+  var planPriceLabel = document.getElementById("plan-price-label");
+  function formatMoney(cents) { return "R$ " + (Number(cents || 0) / 100).toFixed(2).replace(".", ","); }
   var recoverForm = document.getElementById("pix-recover-form");
   var recoverSubmit = document.getElementById("pix-recover-submit");
   var activePhone = "";
@@ -45,7 +47,8 @@
         return;
       }
       submit.disabled = false;
-      submit.textContent = config.payment_provider === "infinitepay" ? "Gerar link de pagamento" : "Gerar Pix de R$ 15,00";
+      if (planPriceLabel) planPriceLabel.textContent = formatMoney(config.price_cents);
+      submit.textContent = config.payment_provider === "infinitepay" ? "Gerar link de pagamento" : "Gerar Pix de " + formatMoney(config.price_cents);
       var cpfField = document.getElementById("pix-cpf");
       var cpfLabel = document.getElementById("pix-cpf-label");
       if (cpfField) { cpfField.required = config.payment_provider !== "infinitepay"; cpfField.hidden = config.payment_provider === "infinitepay"; }
