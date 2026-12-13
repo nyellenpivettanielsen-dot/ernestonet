@@ -173,7 +173,7 @@ func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
 	if !acct.ExpiresAt.After(now) {
 		manualID, err := randomID()
 		if err != nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível criar a liberação administrativa"}); return }
-		acct.Grants = append(acct.Grants,paymentGrant{PaymentID:"admin-"+manualID,ApprovedAt:now,Manual:true})
+		acct.Grants = append(acct.Grants,paymentGrant{PaymentID:"admin-"+manualID,ApprovedAt:now,Manual:true,DurationHours:30*24})
 		acct.ExpiresAt,acct.LastPaymentID=recomputeExpiry(acct)
 	}
 	password,err := a.vault.open(acct.PasswordCipher)
