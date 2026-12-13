@@ -1,5 +1,12 @@
 # GitHub Releases — ErnestoNet ARMv5
 
+## Última pré-release publicada
+
+- Release: [ErnestoNet Candidate 993](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/tag/candidate-993-6bc5b0d).
+- Commit de origem: `6bc5b0d08a356263d6e890d5e1b5684e49d9f5a7`.
+- Execução CI: [#993 — concluída com sucesso](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49174158788).
+- TAR: 6.794.240 bytes; SHA-256: `d1715fcb994c81e8d942ca3c92aa250c3f6cc0a5e247b677e8a32cbeb964769c`.
+
 ## Publicação automática de candidatos
 
 Cada push que conclui com sucesso o workflow `local-service-ci` na branch
