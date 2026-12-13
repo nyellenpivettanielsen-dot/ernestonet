@@ -18,6 +18,7 @@ type paymentGrant struct {
 	ApprovedAt time.Time `json:"approved_at"`
 	Reversed bool `json:"reversed,omitempty"`
 	Manual bool `json:"manual,omitempty"`
+	DurationHours int `json:"duration_hours,omitempty"`
 }
 
 type registeredDevice struct {
