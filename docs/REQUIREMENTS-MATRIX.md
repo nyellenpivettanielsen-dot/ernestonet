@@ -20,7 +20,7 @@
 | Reembolso | Não manter acesso indevido | Mercado Pago reconcilia; InfinitePay pode exigir revisão | Testar estorno em cada gateway |
 | Painel cliente | Conta, validade, dispositivos | Implementado | Testar Android/iOS/Windows |
 | Painel administrativo | Clientes, sessões, pagamentos, bloqueio/liberação e preço | Proteção por autenticação, allowlist e rate limit | Validar ações reais no roteador |
-| Papéis | Owner e admins limitados | Promoção/rebaixamento pelo owner; admin promovido gratuito | Testar permissões e isolamento |
+| Papéis | Owner e admins limitados | Promoção provisiona Hotspot gratuito no RouterOS; rebaixamento revoga/desconecta ou restaura plano pago preservado | Testar permissões, acesso gratuito, revogação e preservação de créditos |
 | Acesso remoto | Administração segura | HTTPS e documentação VPN/allowlist | Configurar VPN, firewall e certificado |
 | Produção | Seguro e repetível | Ainda não homologado | Homologação física completa |
 
@@ -48,6 +48,7 @@
 - routeros/21-trial-10min-template.rsc
 - routeros/22-update-container-template.rsc
 - routeros/23-usb-storage-preflight.rsc
+- routeros/24-wireguard-admin-template.rsc
 
 ## Critério de liberação
 
