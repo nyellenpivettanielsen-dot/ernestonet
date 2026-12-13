@@ -1,52 +1,63 @@
 # CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.20.8.
-# IMPORTANTE: 7.20 usa mounts= e /container/mounts add name=...; nao use mountlists= (7.21+). GHCR precisa estar publico.
-# Dados/certificados/root-dir ficam na NAND; USB e apenas backup. Verifique espaco antes do pull.
-# Nao incluir MP_ACCESS_TOKEN: configure a conta pelo painel HTTPS /admin depois de iniciar.
-# Preencha todos os placeholders localmente. ROUTEROS_PASSWORD deve ser idêntica a restPassword no template 10. Apague a copia editada deste script apos executar. Nunca commitar valores reais.
+# Destino externo: usb1-part1/ernestonet (ext4). Nao usa NAND para rootfs/tmpdir/dados.
+# O Kingston observado e USB 2.0 e esta FAT32; NAO esta aprovado para producao.
+# Este template permanece bloqueado por padrao. So habilite o opt-in local apos:
+# (1) backup externo verificado; (2) volume ext4; (3) teste de leitura/escrita/desempenho;
+# (4) aceitacao explicita do risco de desempenho USB 2.0 para homologacao NAO produtiva.
+# Nao formata nem apaga arquivos. Nao incluir MP_ACCESS_TOKEN no envlist.
 
-:local appRoot "hotspot-pix"
-:if ([:len [/file find where name="flash"]] > 0) do={ :set appRoot "flash/hotspot-pix" }
+:local mountPoint "usb1-part1"
+:local appRoot ($mountPoint . "/ernestonet")
 :local rootDir ($appRoot . "/rootfs")
 :local dataDir ($appRoot . "/data")
 :local certDir ($appRoot . "/certs")
 :local tmpDir ($appRoot . "/tmp")
-:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0"
+:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA"
 :local envList "HOTSPOT_PIX_ENV"
 :local dataMount "HOTSPOT_PIX_DATA"
 :local certMount "HOTSPOT_PIX_CERTS"
 :local containerName "hotspot-pix-service"
 
-# Substitua estes valores localmente antes de executar.
+# Mude para YES somente para homologacao experimental apos todos os pre-requisitos.
+:local enableExperimentalKingston "NO"
+
+# Segredos preenchidos localmente; nunca commitar ou enviar ao chat.
 :local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local adminPassword "SUBSTITUA_POR_SENHA_ADMIN_FORTE"
 :local adminCIDRs "IP_ADMINISTRATIVO/32"
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
 
-:if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN com o dns-name real do IP Cloud." }
-:if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY com 32 bytes aleatorios em Base64." }
+:if ($enableExperimentalKingston != "YES") do={ :error "Bloqueado: Kingston USB 2.0 ainda nao aprovado para runtime. Homologue filesystem/desempenho e autorize explicitamente." }
+:local diskIds [/disk find where mount-point=$mountPoint]
+:if ([:len $diskIds] = 0) do={ :error ("Armazenamento nao montado: " . $mountPoint) }
+:local diskId [:pick $diskIds 0]
+:if ([/disk get $diskId fs] != "ext4") do={ :error "Filesystem deve ser ext4. FAT32/exFAT nao aprovados para rootfs Linux." }
+:if ([/disk get $diskId free] < 1073741824) do={ :error "Menos de 1 GiB livre; pull bloqueado para preservar margem." }
+
+:if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina uma tag versionada ja publicada no GHCR; nao use stable." }
+:if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
+:if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
 :if ($adminPassword = "SUBSTITUA_POR_SENHA_ADMIN_FORTE") do={ :error "Defina ADMIN_PASSWORD localmente." }
-:if ($adminCIDRs = "IP_ADMINISTRATIVO/32") do={ :error "Defina ADMIN_ALLOWED_CIDRS com o IP real de gestao." }
-:if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha do usuario REST." }
+:if ($adminCIDRs = "IP_ADMINISTRATIVO/32") do={ :error "Defina ADMIN_ALLOWED_CIDRS localmente." }
+:if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
 
-:if ([:len [/file find where name=$rootDir]] = 0) do={ :error ("root-dir nao encontrado: " . $rootDir . "; execute script 16.") }
-:if ([:len [/file find where name=$dataDir]] = 0) do={ :error ("Diretorio data nao encontrado: " . $dataDir) }
-:if ([:len [/file find where name=$certDir]] = 0) do={ :error ("Diretorio certs nao encontrado: " . $certDir) }
-:if ([:len [/file find where name=$tmpDir]] = 0) do={ /file add name=$tmpDir type=directory }
-:if ([:len [/file find where name=($certDir . "/api.crt")]] = 0) do={ :error "Certificado publico api.crt nao encontrado; execute script 14." }
-:if ([:len [/file find where name=($certDir . "/api.key")]] = 0) do={ :error "Chave TLS api.key nao encontrada; execute script 14." }
-:if ([:len [/file find where name=($certDir . "/router-ca.crt")]] = 0) do={ :error "CA REST router-ca.crt nao encontrada; execute script 09." }
-:if ([:len [/interface veth find where name="veth-pix"]] = 0) do={ :error "VETH veth-pix nao encontrada; execute template 08." }
-:if ([:len [/user find where name="hotspot-pix-service"]] = 0) do={ :error "Usuario REST hotspot-pix-service nao encontrado; execute template 10." }
-:if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={ :error "Perfil plano-30d nao encontrado; execute template 01." }
+:foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={
+    :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretorio ausente: " . $path . ". Execute script 16 depois da validacao.") }
+}
+:if ([:len [/file find where name=($certDir . "/api.crt")]] = 0) do={ :error "api.crt ausente; execute script 14." }
+:if ([:len [/file find where name=($certDir . "/api.key")]] = 0) do={ :error "api.key ausente; execute script 14." }
+:if ([:len [/file find where name=($certDir . "/router-ca.crt")]] = 0) do={ :error "router-ca.crt ausente; execute script 09." }
+:if ([:len [/interface veth find where name="veth-pix"]] = 0) do={ :error "VETH veth-pix ausente; execute template 08." }
+:if ([:len [/user find where name="hotspot-pix-service"]] = 0) do={ :error "Usuario REST hotspot-pix-service ausente; execute template 10." }
+:if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={ :error "Perfil plano-30d ausente; execute template 01." }
 :if ([:len [/container find where name=$containerName]] > 0) do={ :error "Container ja existe; nao execute novamente." }
-:if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Env list ja existe; revise antes de executar." }
+:if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Envlist ja existe; revise manualmente." }
 
-# Persistencia: diretórios NAND do RouterOS montados dentro do Container.
+# Bind mounts persistentes no volume externo ext4.
 /container mounts add name=$dataMount src=$dataDir dst=/var/lib/hotspot
 /container mounts add name=$certMount src=$certDir dst=/certs
 
-# Segredos e configuração. MP_ACCESS_TOKEN é inserido depois no painel /admin.
 /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_PASSWORD value=$adminPassword
@@ -62,11 +73,11 @@
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
 /container envs add list=$envList key=PRICE_CENTS value="1500"
 
-# Ajuste a tag versionada para a Release que ja foi publicada. O pacote GHCR deve estar PUBLICO. O tmpdir fica na NAND, sujeito a verificacao de espaco.
-# RouterOS 7.20.8 usa mounts= e envlists=.
+# RouterOS 7.20.8: validar sintaxe mounts= na homologacao desta versao.
+# tmpdir e root-dir ficam no mesmo volume ext4 externo.
 /container/config set registry-url=https://ghcr.io tmpdir=$tmpDir
 /container add remote-image=$image interface=veth-pix root-dir=$rootDir mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes auto-restart-interval=10s
 
-:put "Pull GHCR iniciado. Aguarde status=stopped e depois execute routeros/19-start-local-container-template.rsc."
-:put "Depois confira /container print detail e acesse https://<dns-name-ip-cloud>:8443/admin a partir do IP administrativo."
-:put "Configure o Access Token Mercado Pago no painel /admin; ele sera cifrado no state.json."
+:put "Pull iniciado. Aguarde status=stopped; execute script 19 para iniciar."
+:put "A imagem precisa existir no GHCR e ser publica. Use tag versionada validada."
+:put "Configure o provedor no painel /admin; nunca coloque tokens no envlist."

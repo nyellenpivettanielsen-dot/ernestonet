@@ -1,29 +1,40 @@
-# Cria estrutura persistente na NAND e copia os arquivos Hotspot originais.
-# Se existir diretório flash/, tudo fica dentro dele para sobreviver a reboot.
-# Não apaga nem sobrescreve a pasta hotspot original.
-# Execute depois do backup e confira /file print detail.
+# PREPARA a estrutura do ErnestoNet no armazenamento externo aprovado.
+# RouterOS 7.20.8 / hEX Refresh. Nao formata, apaga ou sobrescreve arquivos.
+# O volume precisa estar montado em usb1-part1 e formatado em ext4.
+# O Kingston atualmente observado esta em FAT32: este script DEVE PARAR nele.
+# Antes de executar: backup externo verificado e autorizacao para criar diretorios no volume.
 
-:local appRoot "hotspot-pix"
-:if ([:len [/file find where name="flash"]] > 0) do={ :set appRoot "flash/hotspot-pix" }
+:local mountPoint "usb1-part1"
+:local diskIds [/disk find where mount-point=$mountPoint]
+:if ([:len $diskIds] = 0) do={ :error ("Disco nao montado em " . $mountPoint) }
+:local diskId [:pick $diskIds 0]
+:local fs [/disk get $diskId fs]
+:if ($fs != "ext4") do={ :error ("Filesystem incompatível para rootfs de Container: " . $fs . ". Necessario ext4; nenhuma alteracao feita.") }
+:local freeBytes [/disk get $diskId free]
+:if ($freeBytes < 1073741824) do={ :error "Menos de 1 GiB livre. Preserve margem; nenhuma alteracao feita." }
 
-:if ([:len [/file find where name=$appRoot]] = 0) do={
-    /file add name=$appRoot type=directory
-}
-:foreach sub in={"rootfs";"data";"certs"} do={
+:local appRoot ($mountPoint . "/ernestonet")
+:local dirs {"rootfs";"tmp";"data";"certs"}
+:if ([:len [/file find where name=$appRoot]] = 0) do={ /file add name=$appRoot type=directory }
+:foreach sub in=$dirs do={
     :local path ($appRoot . "/" . $sub)
-    :if ([:len [/file find where name=$path]] = 0) do={
-        /file add name=$path type=directory
-    }
+    :if ([:len [/file find where name=$path]] = 0) do={ /file add name=$path type=directory }
 }
-:local portalDir ($appRoot . "/portal")
-:if ([:len [/file find where name=$portalDir]] = 0) do={
+
+# Copia a pasta Hotspot existente somente se portal ainda nao existir.
+# /file copy copia diretorios recursivamente; nunca altera a origem.
+:if ([:len [/file find where name=($appRoot . "/portal")]] = 0) do={
     :if ([:len [/file find where name="hotspot"]] > 0) do={
-        /file copy "hotspot" name=$portalDir
+        /file copy "hotspot" name=($appRoot . "/portal")
     } else={
-        /file add name=$portalDir type=directory
+        /file add name=($appRoot . "/portal") type=directory
     }
 }
-:put ("Diretorios persistentes preparados em " . $appRoot)
-:put ("Portal original copiado para " . $portalDir . "; envie os arquivos do projeto por WinBox sem apagar as demais paginas.")
-:put ("Root-dir do Container: " . $appRoot . "/rootfs")
-:put ("Mounts: " . $appRoot . "/data e " . $appRoot . "/certs")
+
+:put ("Estrutura criada/verificada em " . $appRoot)
+:put ("root-dir: " . $appRoot . "/rootfs")
+:put ("tmpdir: " . $appRoot . "/tmp")
+:put ("dados: " . $appRoot . "/data")
+:put ("certificados: " . $appRoot . "/certs")
+:put ("portal: " . $appRoot . "/portal")
+:put "Nenhum arquivo de origem foi apagado. Confira /file print detail antes de prosseguir."
