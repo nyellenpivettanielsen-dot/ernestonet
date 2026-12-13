@@ -55,6 +55,8 @@ func main() {
 	certFile := strings.TrimSpace(os.Getenv("TLS_CERT_FILE"))
 	keyFile := strings.TrimSpace(os.Getenv("TLS_KEY_FILE"))
 	if certFile == "" || keyFile == "" { log.Fatal("TLS_CERT_FILE and TLS_KEY_FILE are required") }
+	tlsCertificate, err := loadTLSCertificate(certFile, keyFile, os.Getenv("TLS_KEY_PASSPHRASE"))
+	if err != nil { log.Fatalf("load HTTPS certificate: %v", err) }
 
 	vault, err := newPasswordVault(strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY")))
 	if err != nil { log.Fatal(err) }
@@ -135,10 +137,10 @@ func main() {
 		}),
 		ReadHeaderTimeout:5*time.Second, ReadTimeout:10*time.Second,
 		WriteTimeout:15*time.Second, IdleTimeout:30*time.Second,
-		TLSConfig:&tls.Config{MinVersion:tls.VersionTLS12},
+		TLSConfig:&tls.Config{MinVersion:tls.VersionTLS12, Certificates:[]tls.Certificate{tlsCertificate}},
 	}
 	go func() {
-		if err := webhookServer.ListenAndServeTLS(certFile, keyFile); err != nil && err != http.ErrServerClosed {
+		if err := webhookServer.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
 			log.Printf("InfinitePay webhook listener unavailable: %v", err)
 		}
 	}()
@@ -181,10 +183,10 @@ func main() {
 		ReadTimeout: 10*time.Second,
 		WriteTimeout: 30*time.Second,
 		IdleTimeout: 60*time.Second,
-		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{tlsCertificate}},
 	}
 	log.Printf("local payment and admin API listening with HTTPS")
-	log.Fatal(server.ListenAndServeTLS(certFile, keyFile))
+	log.Fatal(server.ListenAndServeTLS("", ""))
 }
 
 func envOr(key, fallback string) string {
