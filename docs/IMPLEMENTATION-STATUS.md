@@ -23,7 +23,7 @@
 - Pagamento pendente, não identificado, com valor divergente ou não confirmado nunca libera acesso.
 - Ledger de créditos de 30 dias, renovação, expiração automática, bloqueio/liberação e reconciliação do Mercado Pago.
 - Até três MACs persistentes por conta; backend valida usuário, IP e MAC contra sessão ativa RouterOS e desconecta o quarto dispositivo.
-- Login persistente: MAC-cookie do RouterOS após o primeiro login válido; reconexões ao mesmo Wi-Fi autenticam sem redigitar telefone/senha. Cookie limitado a 30 dias e revogado ao vencer/bloquear a conta ou remover o aparelho.
+- Login persistente: MAC-cookie do RouterOS após o primeiro login válido; reconexões ao mesmo Wi-Fi autenticam sem redigitar telefone/senha. Cookie limitado a 30 dias e revogado ao vencer/bloquear a conta ou remover o aparelho. Aparelhos que já estavam conectados precisam de um login normal único após ativar o recurso.
 - Painel administrativo com clientes, pagamentos, sessões, hostname DHCP quando disponível, bloqueio/liberação, alteração de preço e gestão de papéis.
 - Conta owner identificada por ADMIN_OWNER_PHONE; admin promovido tem acesso gratuito, mas não altera preço nem credenciais.
 - CI automatiza sintaxe JS, testes Go com race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
