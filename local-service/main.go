@@ -386,8 +386,18 @@ func (a *app) renameDevice(w http.ResponseWriter, r *http.Request) {
 func (a *app) deleteDevice(w http.ResponseWriter, r *http.Request) {
 	acct, req, ok := a.authenticatedDeviceAccount(w, r)
 	if !ok { return }
-	updated, err := a.store.deleteDevice(acct.Phone, req.MAC)
-	if err != nil { writeJSON(w, http.StatusNotFound, map[string]string{"error":"dispositivo não encontrado"}); return }
+	mac := normalizeMAC(req.MAC)
+	registered := false
+	for _, device := range acct.Devices { if device.MAC == mac { registered = true; break } }
+	if !registered { writeJSON(w, http.StatusNotFound, map[string]string{"error":"dispositivo não encontrado"}); return }
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	if err := a.router.removeDeviceAccess(ctx, acct.Phone, mac); err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error":"não foi possível revogar a sessão automática deste aparelho no MikroTik"})
+		return
+	}
+	updated, err := a.store.deleteDevice(acct.Phone, mac)
+	if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"acesso automático revogado, mas não foi possível atualizar a lista de aparelhos"}); return }
 	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":3})
 }
 
