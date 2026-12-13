@@ -227,7 +227,7 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 		if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
 		c,err:=r.Cookie("ernestonet_admin"); if err!=nil { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		phone,role,ok:=a.adminSessions.lookup(c.Value); if !ok { http.Error(w,"authentication required",http.StatusUnauthorized); return }
-		acct,exists:=a.store.getAccount(phone); if !exists || effectiveAccountRole(acct)!=role { a.adminSessions.revoke(c.Value); http.Error(w,"authentication required",http.StatusUnauthorized); return }
+		acct,exists:=a.store.getAccount(phone); if !exists || acct.Disabled || effectiveAccountRole(acct)!=role { a.adminSessions.revoke(c.Value); http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		r=r.WithContext(context.WithValue(r.Context(),adminIdentityKey{},adminIdentity{Phone:phone,Role:role}))
 		next.ServeHTTP(w,r)
 	})
@@ -445,6 +445,10 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	account, exists := a.store.getAccount(req.Phone)
 	if !exists {
 		writeJSON(w, http.StatusConflict, map[string]string{"error":"crie seu cadastro com nome, telefone, e-mail e senha antes de comprar um plano"})
+		return
+	}
+	if isPrivilegedAccount(account) {
+		writeJSON(w, http.StatusConflict, map[string]string{"error":"administradores têm acesso gratuito e não precisam comprar um plano"})
 		return
 	}
 	oldPassword, err := a.vault.open(account.PasswordCipher)
