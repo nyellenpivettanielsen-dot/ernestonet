@@ -110,7 +110,7 @@ func TestConfiguredDeviceLimit(t *testing.T) {
  a:=account{Phone:"51999990000"}; if err:=s.putAccount(a); err!=nil { t.Fatal(err) }
  now:=time.Now()
  for i,mac:=range []string{"AA:BB:CC:00:00:01","AA:BB:CC:00:00:02"} {
-  if _,err:=s.upsertDeviceWithLimit(a.Phone,mac,"device",now,4); err!=nil { t.Fatalf("device %d rejected: %v",i+1,err) }
+  if _,err:=s.upsertDeviceWithLimit(a.Phone,mac,"device",now,2); err!=nil { t.Fatalf("device %d rejected: %v",i+1,err) }
  }
  if _,err:=s.upsertDeviceWithLimit(a.Phone,"AA:BB:CC:00:00:03","third",now,2); err==nil { t.Fatal("third device must be rejected at configured limit two") }
 }
