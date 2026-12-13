@@ -76,20 +76,7 @@ jobs:
           docker buildx build --platform linux/arm/v5 --output type=oci,dest=dist/hotspot-pix-armv5.oci.tar .
           skopeo copy oci-archive:dist/hotspot-pix-armv5.oci.tar docker-archive:dist/hotspot-pix-armv5.tar:ernestonet:armv5
           tar -tf dist/hotspot-pix-armv5.tar | grep -qx 'manifest.json'
-          if tar -tf dist/hotspot-pix-armv5.tar | grep -qE '^(oci-layout|index.json)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hotspot-pix-armv5-docker-archive
-          path: |
-            local-service/dist/payment-service
-            local-service/dist/hotspot-pix-armv5.tar
-          retention-days: 30
-      - name: Update ErnestoNetARMv5 release asset
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release upload ErnestoNetARMv5 dist/hotspot-pix-armv5.tar --clobber
-; then
+          if tar -tf dist/hotspot-pix-armv5.tar | grep -qE '^(oci-layout|index.json)$'; then
             echo "Unexpected OCI metadata in Docker archive."
             exit 1
           fi
