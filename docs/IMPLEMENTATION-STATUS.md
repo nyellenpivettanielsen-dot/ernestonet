@@ -29,6 +29,10 @@ A branch `architecture/native-routeros-only` contém a documentação da migraç
 - Painel administrativo dinâmico e controle de papéis: não implementados nativamente.
 - WireGuard: template revisado para administração do próprio roteador via VPN; requer chave pública real, conferência do firewall e validação física.
 - Auditoria RouterOS: script somente leitura adicionado para coletar versão, recursos, serviços, Hotspot, VPN e certificados.
+- Prova JSON/HTTPS outbound: script não destrutivo criado; ainda não executado no E50UG.
+- Trial de 10 minutos: template corrigido para os nomes documentados `trial-uptime-limit` e `trial-uptime-reset`; cria/valida apenas o User Profile e não altera `login-by` nem o Server Profile. A ativação do trial no Server Profile é manual e pendente.
+- CI nativo: workflow separado valida invariantes estáticas dos scripts; não é parser RouterOS nem homologação.
+- CI legado: build de Container e atualização da release foram restringidos a push em `main`; pull requests não devem publicar artefatos Container.
 - Endpoints HTTP dinâmicos: bloqueio técnico identificado; REST RouterOS não permite criar rotas customizadas e não fornece CORS para o portal.
 - Testes de aceitação da arquitetura nativa: pendentes.
 
@@ -52,7 +56,8 @@ Se uma prova falhar, não marcar o requisito como concluído nem reduzir silenci
 - [x] Requisito de execução nativa registrado.
 - [x] Matriz de paridade criada.
 - [x] Auditoria inicial somente leitura e análise do modelo REST.
-- [ ] Prova de conceito RouterOS 7.20.x para HTTPS/JSON/crypto/persistência.
+- [x] Criar prova de conceito RouterOS 7.20.x para HTTPS/JSON (execução no E50UG pendente).
+- [ ] Prova de criptografia de senha/segredos e persistência transacional.
 - [ ] Núcleo de contas e autenticação.
 - [ ] Ledger de 30 dias, preço e renovação.
 - [ ] Limite de dispositivos e janela temporária.
