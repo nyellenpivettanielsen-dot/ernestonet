@@ -18,7 +18,7 @@ Portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7.20.8. Portal,
 ## Requisitos e funcionalidades
 
 - Plano inicial R$ 15,00 por 30 dias corridos; owner pode alterar o preço no painel. Novas cobranças usam o valor atualizado; pedidos existentes preservam o valor contratado.
-- Cadastro com nome completo, telefone, e-mail e senha.
+- Cadastro com nome completo, telefone, e-mail e senha; telefone e e-mail únicos (comparação de e-mail sem diferenciar maiúsculas/minúsculas).
 - Até três dispositivos persistentes por conta e três sessões simultâneas; o MAC/IP são validados contra a sessão ativa RouterOS.
 - Janela temporária de 10 minutos por MAC para abrir o portal e concluir pagamento. Não é plano gratuito.
 - Sem limite artificial de velocidade/franquia imposto pelo projeto.
