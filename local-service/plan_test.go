@@ -61,23 +61,37 @@ func TestAdminPlanPriceRequiresOwnerSessionAndPersists(t *testing.T) {
 }
  
 func TestMercadoPagoUsesOrderPriceSnapshot(t *testing.T) {
-	var received createPaymentBody
+	var received map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/v1/payments" { t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path) }
-		if err := json.NewDecoder(r.Body).Decode(&received); err != nil { t.Fatal(err) }
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/orders" {
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+			t.Fatal(err)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":123,"status":"pending","external_reference":"order-1","transaction_amount":27.5,"currency_id":"BRL","point_of_interaction":{"transaction_data":{"qr_code":"pix-copy-paste"}}}`))
+		_, _ = w.Write([]byte(`{"id":"ORD01PRICE","status":"action_required","external_reference":"order-1","total_amount":"27.50","country_code":"BRA","description":"Acesso ErnestoNet — 30 dias","transactions":{"payments":[{"status":"action_required","payment_method":{"id":"pix","type":"bank_transfer","qr_code":"pix-copy-paste"}}]}}`))
 	}))
 	defer server.Close()
-	client := &paymentClient{token:"test-token",baseURL:server.URL,http:server.Client(),priceCents:1500}
-	req := createPaymentRequest{Email:"cliente@example.com",CPF:"52998224725",priceCents:2750}
+	client := &paymentClient{token: "test-token", baseURL: server.URL, http: server.Client(), priceCents: 1500}
+	req := createPaymentRequest{Email: "cliente@example.com", CPF: "52998224725", priceCents: 2750}
 	created, err := client.create(context.Background(), req, "order-1", "test-token")
-	if err != nil { t.Fatal(err) }
-	if received.TransactionAmount != 27.5 { t.Fatalf("provider amount = %v; want 27.5", received.TransactionAmount) }
-	if created.AmountCents != 2750 { t.Fatalf("order amount = %d; want 2750", created.AmountCents) }
-	if received.Description != "Acesso ErnestoNet — 30 dias" { t.Fatalf("unexpected description: %q", received.Description) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if received["total_amount"] != "27.50" {
+		t.Fatalf("provider amount = %v; want 27.50", received["total_amount"])
+	}
+	if received["external_reference"] != "order-1" {
+		t.Fatalf("external reference = %v; want order-1", received["external_reference"])
+	}
+	if received["description"] != "Acesso ErnestoNet — 30 dias" {
+		t.Fatalf("unexpected description: %q", received["description"])
+	}
+	if created.ProviderID != "ORD01PRICE" || created.AmountCents != 2750 {
+		t.Fatalf("unexpected created order: %+v", created)
+	}
 }
-
 
 func TestFindByExternalReferenceUsesReservedOrderAmount(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
