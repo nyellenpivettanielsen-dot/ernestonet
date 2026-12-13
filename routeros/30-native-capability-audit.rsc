@@ -16,28 +16,32 @@
 :put ("RAM livre: " . [/system resource get free-memory])
 :put ("Armazenamento livre: " . [/system resource get free-hdd-space])
 :put ""
-:put "2) SERVICOS WEB E API REST (somente leitura)"
+:put "2) PACOTES INSTALADOS E LICENCA (somente leitura)"
+/system package print detail
+/system license print detail
+:put ""
+:put "3) SERVICOS WEB E API REST (somente leitura)"
 /ip service print detail where name="www"
 /ip service print detail where name="www-ssl"
 /ip service webserver print detail
 :put ""
-:put "3) VPN E INTERFACES"
+:put "4) VPN E INTERFACES"
 /interface wireguard print detail
 /interface wireguard peers print detail
 /interface list print detail
 :put ""
-:put "4) HOTSPOT E PERFIS"
+:put "5) HOTSPOT E PERFIS"
 /ip hotspot print detail
 /ip hotspot profile print detail
 /ip hotspot user profile print detail
 :put ""
-:put "5) SERVICOS ADMINISTRATIVOS EXPOSTOS"
+:put "6) SERVICOS ADMINISTRATIVOS EXPOSTOS"
 /ip service print detail where disabled=no
 :put ""
-:put "6) CERTIFICADOS (nao exporta chaves privadas)"
+:put "7) CERTIFICADOS (nao exporta chaves privadas)"
 /certificate print detail
 :put ""
-:put "7) SCRIPTS E AGENDADORES ERNESTONET"
+:put "8) SCRIPTS E AGENDADORES ERNESTONET"
 /system script print detail where name~"ernesto"
 /system scheduler print detail where name~"ernesto"
 :put ""
