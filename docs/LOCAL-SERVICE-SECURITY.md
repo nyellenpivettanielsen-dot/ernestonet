@@ -61,7 +61,7 @@ O JSON é gravado em arquivo temporário, sincronizado e renomeado atomicamente.
 - cópia segura de `DATA_ENCRYPTION_KEY`;
 - credenciais de recuperação.
 
-O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado ao mount-point do volume externo aprovado. Faça também cópia física independente.
+Os scripts `routeros/09-rest-certificate-template.rsc` e `routeros/14-export-api-cert-oficial.rsc` armazenam certificados em `usb1-part1/ernestonet/certs`, nunca na NAND. A chave TLS `api.key` é exportada sem senha porque o serviço Go espera PEM padrão; proteja fisicamente o volume e as cópias. O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado ao mount-point do volume externo aprovado. Faça também cópia física independente.
 
 ## Riscos e validações restantes
 
