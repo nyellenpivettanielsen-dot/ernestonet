@@ -13,6 +13,9 @@ on:
       - "hotspot/trial.html"
       - "routeros/21-trial-10min-template.rsc"
       - "alogin.html"
+      - "routeros/**"
+      - "docs/UPDATES.md"
+      - ".github/workflows/release-container.yml"
       - ".github/workflows/local-service.yml"
   pull_request:
     paths:
