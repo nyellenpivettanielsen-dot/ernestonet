@@ -120,4 +120,4 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 
 O Kingston FAT32/USB 2.0 atual não está aprovado para runtime. Use volume externo ext4 adequado e mantenha backup independente. Alimentação estável/UPS é recomendada.
 
-**O PR continua draft. Não mesclar como produção nem aceitar pagamentos reais antes de homologar no aparelho físico.**
+**A PR #2 foi integrada à branch `main`. Isso consolida o código, não declara produção: não aceitar pagamentos reais antes de homologar o E50UG físico e concluir todos os testes de aceitação.**
