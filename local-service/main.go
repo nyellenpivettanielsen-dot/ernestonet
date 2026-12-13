@@ -228,6 +228,12 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.TLS==nil { http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired); return }
 		if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
+		// Centralized CSRF protection for every authenticated administrative
+		// mutation. Individual handlers may keep their own checks as defense
+		// in depth, but a new POST/PATCH/DELETE route cannot omit this guard.
+		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+			if !adminSameOrigin(r) { http.Error(w,"origin not allowed",http.StatusForbidden); return }
+		}
 		c,err:=r.Cookie("ernestonet_admin"); if err!=nil { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		phone,role,ok:=a.adminSessions.lookup(c.Value); if !ok { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		acct,exists:=a.store.getAccount(phone); if !exists || acct.Disabled || effectiveAccountRole(acct)!=role { a.adminSessions.revoke(c.Value); http.Error(w,"authentication required",http.StatusUnauthorized); return }
