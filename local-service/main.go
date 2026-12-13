@@ -296,9 +296,7 @@ type deviceCredentialsRequest struct {
 
 func decodeDeviceCredentials(w http.ResponseWriter, r *http.Request) (deviceCredentialsRequest, bool) {
 	var req deviceCredentialsRequest
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8*1024))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return req, false
 	}
@@ -338,7 +336,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req deviceSessionRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 2048, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
@@ -437,11 +435,8 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error":"rate limit exceeded"})
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	var req createPaymentRequest
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid request"})
 		return
 	}
@@ -627,7 +622,7 @@ func (a *app) recoverPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req recoverPaymentRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8*1024)).Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
