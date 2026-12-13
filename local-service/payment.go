@@ -259,7 +259,7 @@ func (p *paymentClient) status(ctx context.Context, providerID, token, expectedR
 }
 
 
-func (p *paymentClient) findByExternalReference(ctx context.Context, reference, token string) (order, bool, error) {
+func (p *paymentClient) findByExternalReference(ctx context.Context, reference, token string, expectedAmount int64) (order, bool, error) {
 	if token == "" { return order{}, false, fmt.Errorf("payment credential unavailable") }
 	endpoint := p.baseURLValue() + "/v1/payments/search?external_reference=" + url.QueryEscape(reference)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
@@ -275,10 +275,11 @@ func (p *paymentClient) findByExternalReference(ctx context.Context, reference, 
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1024*1024)).Decode(&result); err != nil { return order{}, false, err }
 	for _, item := range result.Results {
 		if item.ID == 0 || item.ExternalReference != reference || item.CurrencyID != "BRL" ||
-			int64(item.TransactionAmount*100+0.5) != o.AmountCents { continue }
+			int64(item.TransactionAmount*100+0.5) != expectedAmount { continue }
 		now := time.Now().UTC()
 		o := order{
 			PublicID: reference,
+			AmountCents: expectedAmount,
 			ProviderID: strconv.FormatInt(item.ID, 10),
 			Status: normalizeStatus(item.Status),
 			QRCode: item.PointOfInteraction.TransactionData.QRCode,
