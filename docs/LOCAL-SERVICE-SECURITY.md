@@ -77,7 +77,7 @@ O proprietário é configurado por `ADMIN_OWNER_PHONE`, com o telefone da conta 
 
 Após login por telefone/senha, o serviço cria um token aleatório de 256 bits, guarda apenas o hash do token e envia cookie "Secure", "HttpOnly", "SameSite=Strict", "Path=/admin", com validade de 8 horas. Cada requisição confere novamente o papel atual no armazenamento; promoção/rebaixamento invalida a sessão anterior no acesso seguinte.
 
-Acesso remoto pelo celular deve atravessar VPN privada WireGuard até a rede administrativa e usar o hostname/certificado HTTPS do serviço. Se "ADMIN_ALLOWED_CIDRS" ficar vazio para tolerar IP móvel variável, o firewall da rede deve restringir o listener 8443 à interface/rede VPN. Não publicar REST, Winbox, SSH, API RouterOS ou painel sem VPN. Administradores limitados não podem operar os endpoints de configuração de pagamento, preço ou gestão de papéis.
+Acesso remoto pelo celular deve atravessar VPN privada WireGuard até a rede administrativa e usar o hostname/certificado HTTPS do serviço. O template `routeros/24-wireguard-admin-template.rsc` cria a interface/peer e permite somente o tráfego VPN até a API local TCP/8443; o peer público do celular deve ser inserido localmente e a chave privada permanece no celular. Configure `ADMIN_ALLOWED_CIDRS` com a sub-rede VPN correspondente (padrão do template: `10.77.77.0/24`). Se "ADMIN_ALLOWED_CIDRS" ficar vazio para tolerar IP móvel variável, o firewall da rede deve restringir o listener 8443 à interface/rede VPN. Não publicar REST, Winbox, SSH, API RouterOS ou painel sem VPN. Administradores limitados não podem operar os endpoints de configuração de pagamento, preço ou gestão de papéis.
 
 
 ## Acesso administrativo remoto
