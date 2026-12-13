@@ -11,7 +11,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 - Até três MACs persistentes por conta e até três sessões simultâneas; o MAC e o IP vêm da sessão ativa observada no RouterOS.
 - Painel do cliente com validade, tempo restante e aparelhos; painel administrativo com clientes, pagamentos e sessões atuais.
 - Identificação do dispositivo por nome escolhido pelo cliente ou hostname DHCP real. Se o RouterOS não fornecer nome, o painel informa que não foi identificado; nunca inventa fabricante/modelo.
-- Mercado Pago: cria cobrança Pix, apresenta QR/copia e cola e consulta o pagamento pela API server-side, conferindo referência, valor e moeda.
+- Mercado Pago: criação Pix pela Checkout API Orders (`POST /v1/orders`), com chave de idempotência, QR/copia e cola, consulta server-side da order (`GET /v1/orders/{id}`), conferência da referência, valor total e valor efetivamente pago; novas cobranças usam IDs `ORD...`. Cobranças antigas com IDs numéricos continuam com consulta legada.
 - InfinitePay Checkout Integrado: cria link de pagamento, recebe webhook em listener HTTPS isolado e confirma cada aviso no `/payment_check` da InfinitePay antes de provisionar. O retorno do checkout também pode disparar a confirmação.
 - Seleção do provedor ativo pelo painel administrativo. Credenciais ficam cifradas com AES-256-GCM no estado local e cada pedido preserva a credencial usada.
 - Provisionamento no RouterOS somente após confirmação server-side; pagamento pendente, recusado, vencido ou não confirmado não libera usuário Hotspot.
@@ -22,7 +22,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 ## Provedores e limites de confirmação
 
 ### Mercado Pago
-A configuração é validada no painel por `/users/me`. O backend consulta o pagamento no servidor e confere ID, referência externa, BRL e valor original. O browser nunca define o status.
+A configuração é validada no painel por `/users/me`. Novas cobranças usam a Checkout API Orders (`POST /v1/orders`) porque o projeto de referência usa uma aplicação marcada para Orders API; a rota legada `/v1/payments` pode responder 401 com credenciais vinculadas a essa solução. O backend consulta a order no servidor (`GET /v1/orders/{id}`), confere ID, referência externa, país e valor total, e só aprova quando a order está `processed` e `total_paid_amount` cobre integralmente o preço contratado. O webhook aceita IDs `ORD...` e confirma novamente na API antes de provisionar. O browser nunca define o status. A busca por referência também recupera orders cuja resposta de criação tenha sido perdida; a consulta legada permanece para pedidos antigos numéricos.
 
 ### InfinitePay
 Na conta InfinitePay, ative “Habilitar checkout integrado” em Configurações do Checkout. Depois configure a InfiniteTag/handle e a API Key `inchk_...` no painel. O link usa pedido único e validade de 35 minutos. O webhook não possui assinatura; por isso, o backend não confia no JSON recebido e exige confirmação no endpoint oficial `/payment_check`, conferindo `success`, `paid` e `amount` com o pedido local. `paid_amount` pode ser maior por taxas e não substitui a conferência de `amount`.
