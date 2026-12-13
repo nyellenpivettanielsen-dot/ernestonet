@@ -141,6 +141,7 @@ func TestPromotedAdminGetsRouterOSHotspotUserAndRetainsPaidTime(t *testing.T) {
  a := &app{router:router, vault:vault, store:store, profile:"plano-30d", ownerPhone:"55599990000"}
  body := bytes.NewBufferString(`{"phone":"55511112222"}`)
  req := httptest.NewRequest(http.MethodPost, "https://portal.example/admin/api/accounts/promote", body)
+ req.Header.Set("Origin", "https://portal.example")
  req = req.WithContext(context.WithValue(req.Context(), adminIdentityKey{}, adminIdentity{Phone:"55599990000", Role:"owner"}))
  rec := httptest.NewRecorder()
  a.adminPromoteAccount(rec, req)
@@ -179,6 +180,7 @@ func TestDemotingAdminDisablesAndDisconnectsRouterOSUserWithoutPaidPlan(t *testi
  a := &app{router:router, store:store, ownerPhone:"55599990000"}
  body := bytes.NewBufferString(`{"phone":"55511112222"}`)
  req := httptest.NewRequest(http.MethodPost, "https://portal.example/admin/api/accounts/demote", body)
+ req.Header.Set("Origin", "https://portal.example")
  req = req.WithContext(context.WithValue(req.Context(), adminIdentityKey{}, adminIdentity{Phone:"55599990000", Role:"owner"}))
  rec := httptest.NewRecorder()
  a.adminDemoteAccount(rec, req)
