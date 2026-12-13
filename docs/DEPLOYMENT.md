@@ -62,15 +62,19 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para appRoot/certs e reinicia Container somente quando fingerprint mudar.
 5. Salvar esse script no RouterOS como appRoot/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
 
-## Etapa 5 — Container local
+## Etapa 5 — Container remoto GHCR
 
-1. Baixar o artefato `hotspot-pix-armv5-experimental` no [GitHub Actions run #48978477250](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/48978477250), extrair `hotspot-pix-armv5.tar` e enviá-lo para appRoot/hotspot-pix-armv5.tar. O artefato deste build expira em 11/01/2027; pode ser reconstruído pelo CI a partir da branch feature/ernestonet-device-registry.
-2. Executar routeros/18-create-local-container-template.rsc depois de preencher localmente os placeholders.
-3. O template usa sintaxe RouterOS 7.20.8: /container/mounts add name=..., propriedade mounts= e envlists=. Não usar mountlists= de versões posteriores.
-4. O serviço usa mounts NAND appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
-5. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_PASSWORD e ADMIN_ALLOWED_CIDRS são segredos locais; nunca enviar ao GitHub ou chat.
-6. Aguardar importação terminar com status=stopped e executar routeros/19-start-local-container-template.rsc.
-7. Confirmar status=running e https://<dns-name-ip-cloud>:8443/healthz.
+1. Publique uma versão validada criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
+2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
+3. Confirme margem de NAND suficiente para pull e extração. O valor anteriormente medido (104,4 MB livres) não comprova que a imagem caberá; pare se não houver margem segura. O fabricante recomenda disco externo para Containers.
+4. Execute `routeros/18-create-local-container-template.rsc` depois de preencher localmente os placeholders. Ele configura `registry-url=https://ghcr.io`, um diretório temporário na NAND e cria o Container com `remote-image=ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable`.
+5. O template usa sintaxe RouterOS 7.20.8: `/container/mounts add name=...`, propriedade `mounts=` e `envlists=`. Não usar `mountlists=` de versões posteriores.
+6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
+7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_PASSWORD e ADMIN_ALLOWED_CIDRS são segredos locais; nunca enviar ao GitHub ou chat.
+8. Aguardar o pull/extract terminar com status=stopped e executar `routeros/19-start-local-container-template.rsc`.
+9. Confirmar status=running e https://<dns-name-ip-cloud>:8443/healthz.
+
+Atualizações posteriores da imagem: seguir `docs/UPDATES.md` e executar `routeros/22-update-container-template.rsc`. Esse mecanismo atualiza apenas a aplicação; RouterOS, pacote Container e configuração do Hotspot permanecem separados.
 
 ## Etapa 6 — configuração e teste
 
