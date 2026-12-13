@@ -39,6 +39,12 @@ Se a verificação TLS falhar, não desabilite a validação. Importe os arquivo
 
 Esses bloqueios evitam derrubar a administração do roteador ou destruir dados do cliente.
 
+## Assistente local de segredos
+
+No Windows, execute tools/Prepare-ErnestoNet-Setup.bat (ou o .ps1 no PowerShell). O assistente solicita telefone owner, tag GHCR e CIDR WireGuard; gera DATA_ENCRYPTION_KEY e senha REST com gerador criptográfico; e cria 10-rest-user.local.rsc e 18-create-local-container.local.rsc em installer-output/. O padrão mantém enableExternalRuntime=NO. Só muda para YES se o operador confirmar explicitamente que filesystem ext4, espaço, backup independente, desempenho e restauração já foram homologados. Os arquivos contêm segredos e são ignorados pelo Git; não os envie ao GitHub/chat e apague-os com segurança depois de importar.
+
+O assistente não configura WAN, não ativa device-mode, não cria chaves WireGuard, não publica imagem GHCR e não substitui homologação física. A tag informada precisa existir no GHCR e ser pública.
+
 ## Etapas restantes para instalação completa
 
 WAN/LAN, volume ext4, telefone owner, senha REST, chave de cifragem, peer público WireGuard e credenciais dos provedores precisam ser informados pelo proprietário. O Container também exige imagem GHCR linux/arm/v5 publicada, HTTPS válido, certificados, rede privada, mounts persistentes e backup independente.
