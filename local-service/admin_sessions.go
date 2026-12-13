@@ -47,8 +47,7 @@ func(a *app)adminLogin(w http.ResponseWriter,r *http.Request){
  if r.TLS==nil && r.Header.Get("X-Forwarded-Proto")!="https"{http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return}
  if !a.adminLimiter.allow(clientIP(r)){writeJSON(w,http.StatusTooManyRequests,map[string]string{"error":"muitas tentativas; aguarde"});return}
  var req struct{Phone string `json:"phone"`;Password string `json:"password"`}
- dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096));dec.DisallowUnknownFields()
- if err:=dec.Decode(&req);err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"});return}
+ if err:=decodeJSONBody(w,r,4096,&req);err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"});return}
  req.Phone=normalizePhone(req.Phone);if !validPhone(req.Phone)||len(req.Password)<8||len(req.Password)>72{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"credenciais inválidas"});return}
  acct,ok:=a.store.getAccount(req.Phone);if !ok{writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"});return}
  pass,err:=a.vault.open(acct.PasswordCipher);if err!=nil||subtle.ConstantTimeCompare([]byte(pass),[]byte(req.Password))!=1{writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"});return}
