@@ -143,6 +143,18 @@ func (p *paymentClient) setToken(token string) {
 	p.mu.Unlock()
 }
 
+func (p *paymentClient) currentPrice() int64 {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.priceCents
+}
+
+func (p *paymentClient) setPrice(price int64) {
+	p.mu.Lock()
+	p.priceCents = price
+	p.mu.Unlock()
+}
+
 func (p *paymentClient) currentToken() string {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
@@ -178,10 +190,11 @@ func (p *paymentClient) infinitePayConfig() (string, string) {
 func (p *paymentClient) create(ctx context.Context, req createPaymentRequest, publicID, token string) (order, error) {
 	if p.currentProvider() == "infinitepay" { return p.createInfinitePay(ctx, req, publicID) }
 	if token == "" { return order{}, fmt.Errorf("Mercado Pago token is not configured") }
-	if p.priceCents < 100 { return order{}, fmt.Errorf("invalid PRICE_CENTS") }
+	price := req.priceCents
+	if price < 100 { return order{}, fmt.Errorf("invalid plan price") }
 	body := createPaymentBody{
-		TransactionAmount: float64(p.priceCents)/100,
-		Description: "Acesso Hotspot — 24 horas",
+		TransactionAmount: float64(price)/100,
+		Description: "Acesso ErnestoNet — 30 dias",
 		PaymentMethodID: "pix",
 		ExternalReference: publicID,
 		DateOfExpiration: time.Now().UTC().Add(30*time.Minute).Format(time.RFC3339),
@@ -205,7 +218,7 @@ func (p *paymentClient) create(ctx context.Context, req createPaymentRequest, pu
 	var result mpCreateResponse
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1024*1024)).Decode(&result); err != nil { return order{}, err }
 	if result.ID == 0 || result.ExternalReference != publicID || result.CurrencyID != "BRL" ||
-		int64(result.TransactionAmount*100+0.5) != p.priceCents ||
+		int64(result.TransactionAmount*100+0.5) != price ||
 		result.PointOfInteraction.TransactionData.QRCode == "" {
 		return order{}, fmt.Errorf("provider response missing Pix data")
 	}
@@ -214,7 +227,7 @@ func (p *paymentClient) create(ctx context.Context, req createPaymentRequest, pu
 	o := order{
 		PublicID: publicID, ProviderID: strconv.FormatInt(result.ID, 10), Provider:"mercadopago",
 		Name:req.Name, Email: req.Email, Phone: req.Phone, Status: status,
-		AmountCents: p.priceCents,
+		AmountCents: price,
 		QRCode: result.PointOfInteraction.TransactionData.QRCode,
 		QRCodeBase64: result.PointOfInteraction.TransactionData.QRCodeBase64,
 		TicketURL: result.PointOfInteraction.TransactionData.TicketURL,
@@ -262,7 +275,7 @@ func (p *paymentClient) findByExternalReference(ctx context.Context, reference, 
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1024*1024)).Decode(&result); err != nil { return order{}, false, err }
 	for _, item := range result.Results {
 		if item.ID == 0 || item.ExternalReference != reference || item.CurrencyID != "BRL" ||
-			int64(item.TransactionAmount*100+0.5) != p.priceCents { continue }
+			int64(item.TransactionAmount*100+0.5) != o.AmountCents { continue }
 		now := time.Now().UTC()
 		o := order{
 			PublicID: reference,
