@@ -39,6 +39,7 @@ type app struct {
 	providerChecks map[string]time.Time
 	adminSessions *adminSessionStore
 	ownerPhone string
+	audit *auditLogger
 }
 
 func main() {
@@ -69,6 +70,8 @@ func main() {
 	if err != nil { log.Fatal(err) }
 	store, err := newFileStore(envOr("DATA_FILE", "/var/lib/hotspot/state.json"))
 	if err != nil { log.Fatalf("open payment store: %v", err) }
+	audit, err := newAuditLogger(envOr("AUDIT_FILE", store.path+".audit.jsonl"))
+	if err != nil { log.Fatalf("open administrative audit log: %v", err) }
 
 	token := ""
 	if encrypted := store.getMPTokenCipher(); encrypted != "" {
@@ -125,6 +128,7 @@ func main() {
 		providerChecks: make(map[string]time.Time),
 		adminSessions:newAdminSessionStore(),
 		ownerPhone:ownerPhone,
+		audit:audit,
 	}
 	go a.runWorker()
 
@@ -166,6 +170,7 @@ func main() {
 	mux.Handle("GET /admin", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminPage))))
 	mux.Handle("GET /admin/api/me", a.adminAuthenticated(http.HandlerFunc(a.adminMe)))
 	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
+	mux.Handle("GET /admin/api/audit", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminAudit))))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
 	mux.Handle("POST /admin/api/accounts/promote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPromoteAccount))))
@@ -244,8 +249,16 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 		c,err:=r.Cookie("ernestonet_admin"); if err!=nil { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		phone,role,ok:=a.adminSessions.lookup(c.Value); if !ok { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		acct,exists:=a.store.getAccount(phone); if !exists || acct.Disabled || effectiveAccountRole(acct)!=role { a.adminSessions.revoke(c.Value); http.Error(w,"authentication required",http.StatusUnauthorized); return }
-		r=r.WithContext(context.WithValue(r.Context(),adminIdentityKey{},adminIdentity{Phone:phone,Role:role}))
-		next.ServeHTTP(w,r)
+		identity := adminIdentity{Phone:phone,Role:role}
+		r=r.WithContext(context.WithValue(r.Context(),adminIdentityKey{},identity))
+		recorder := &auditResponseWriter{ResponseWriter:w}
+		next.ServeHTTP(recorder,r)
+		if recorder.status == 0 { recorder.status = http.StatusOK }
+		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete) {
+			if err := a.audit.Record(auditEvent{At:time.Now().UTC(), Actor:identity.Phone, Role:identity.Role, Method:r.Method, Action:r.URL.Path, Status:recorder.status, RemoteIP:clientIP(r)}); err != nil {
+				log.Printf("administrative audit write failed: %v", err)
+			}
+		}
 	})
 }
 func (a *app) adminAccess(next http.Handler) http.Handler {
