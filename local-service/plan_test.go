@@ -108,3 +108,20 @@ func TestMercadoPagoUsesOrderPriceSnapshot(t *testing.T) {
 	if created.AmountCents != 2750 { t.Fatalf("order amount = %d; want 2750", created.AmountCents) }
 	if received.Description != "Acesso ErnestoNet — 30 dias" { t.Fatalf("unexpected description: %q", received.Description) }
 }
+
+
+func TestFindByExternalReferenceUsesReservedOrderAmount(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("external_reference") != "order-1" { t.Fatalf("unexpected search query: %s", r.URL.RawQuery) }
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"results":[{"id":123,"status":"pending","external_reference":"order-1","transaction_amount":27.5,"currency_id":"BRL"}]}`))
+	}))
+	defer server.Close()
+	client := &paymentClient{baseURL:server.URL,http:server.Client()}
+	found, ok, err := client.findByExternalReference(context.Background(), "order-1", "test-token", 2750)
+	if err != nil { t.Fatal(err) }
+	if !ok || found.AmountCents != 2750 { t.Fatalf("recovered order=%+v found=%v", found, ok) }
+	_, ok, err = client.findByExternalReference(context.Background(), "order-1", "test-token", 3000)
+	if err != nil { t.Fatal(err) }
+	if ok { t.Fatal("recovery must reject provider amount that differs from reserved order amount") }
+}
