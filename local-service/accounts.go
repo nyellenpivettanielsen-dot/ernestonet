@@ -25,9 +25,7 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req registerAccountRequest
-	dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096))
-	dec.DisallowUnknownFields()
-	if err:=dec.Decode(&req); err!=nil {
+	if err:=decodeJSONBody(w,r,4096,&req); err!=nil {
 		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
 	}
 	req.Name=strings.TrimSpace(req.Name)
@@ -75,9 +73,7 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 		Phone string `json:"phone"`
 		Password string `json:"password"`
 	}
-	dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096))
-	dec.DisallowUnknownFields()
-	if err:=dec.Decode(&req); err!=nil {
+	if err:=decodeJSONBody(w,r,4096,&req); err!=nil {
 		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
 	}
 	req.Phone=normalizePhone(req.Phone)
