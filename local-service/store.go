@@ -30,6 +30,7 @@ type registeredDevice struct {
 
 type account struct {
 	Role string `json:"role,omitempty"`
+	PromotedPreviousDisabled bool `json:"promoted_previous_disabled,omitempty"`
 	PromotedAt time.Time `json:"promoted_at,omitempty"`
 	PromotedBy string `json:"promoted_by,omitempty"`
 	Name string `json:"name,omitempty"`
@@ -166,20 +167,20 @@ func (s *fileStore) putAccountWithPaymentExpiry(a account) error {
 	return nil
 }
 
-func (s *fileStore) promoteAccount(phone, actor string) (account, error) {
+func (s *fileStore) promoteAccount(phone, actor, routerOSUserID string) (account, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	old, ok := s.data.Accounts[phone]
 	if !ok { return account{}, errNotFound }
 	if old.Role == "owner" { return account{}, errors.New("conta proprietária protegida") }
+	if old.Role == "admin" { return account{}, errors.New("conta já é administradora") }
 	updated := old
 	updated.Role = "admin"
+	updated.PromotedPreviousDisabled = old.Disabled
 	updated.PromotedAt = time.Now().UTC()
 	updated.PromotedBy = actor
 	updated.Disabled = false
-	updated.ExpiresAt = time.Time{}
-	updated.Grants = nil
-	updated.LastPaymentID = "admin-free"
+	updated.RouterOSUserID = routerOSUserID
 	updated.UpdatedAt = time.Now().UTC()
 	s.data.Accounts[phone] = updated
 	if err := s.flushLocked(); err != nil { s.data.Accounts[phone] = old; return account{}, err }
@@ -192,14 +193,13 @@ func (s *fileStore) demoteAccount(phone string) (account, error) {
 	old, ok := s.data.Accounts[phone]
 	if !ok { return account{}, errNotFound }
 	if old.Role == "owner" { return account{}, errors.New("conta proprietária protegida") }
+	if old.Role != "admin" { return account{}, errors.New("conta não é administradora") }
 	updated := old
 	updated.Role = "customer"
 	updated.PromotedAt = time.Time{}
 	updated.PromotedBy = ""
-	updated.Disabled = true
-	updated.ExpiresAt = time.Time{}
-	updated.Grants = nil
-	updated.LastPaymentID = ""
+	updated.Disabled = old.PromotedPreviousDisabled || !old.ExpiresAt.After(time.Now().UTC())
+	updated.PromotedPreviousDisabled = false
 	updated.UpdatedAt = time.Now().UTC()
 	s.data.Accounts[phone] = updated
 	if err := s.flushLocked(); err != nil { s.data.Accounts[phone] = old; return account{}, err }
