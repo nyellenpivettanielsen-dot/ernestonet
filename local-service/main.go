@@ -25,9 +25,6 @@ type app struct {
 	store *fileStore
 	origin string
 	profile string
-	adminUsername string
-	adminPasswordHash []byte
-	adminPasswordSalt []byte
 	adminCIDRs []*net.IPNet
 	limiter *rateLimiter
 	pollLimiter *rateLimiter
@@ -40,6 +37,8 @@ type app struct {
 	billingMu sync.Mutex
 	lastPrune time.Time
 	providerChecks map[string]time.Time
+	adminSessions *adminSessionStore
+	ownerPhone string
 }
 
 func main() {
@@ -78,16 +77,14 @@ func main() {
 		// must be entered through the protected HTTPS /admin panel.
 	}
 
-	adminPassword := os.Getenv("ADMIN_PASSWORD")
-	if len(adminPassword) < 11 { log.Fatal("ADMIN_PASSWORD must contain at least 11 characters") }
-	adminPasswordSalt, adminPasswordHash, err := newAdminPasswordHash(adminPassword)
-	if err != nil { log.Fatal("could not initialize admin password protection") }
-	adminPassword = ""
-	_ = os.Unsetenv("ADMIN_PASSWORD")
-	adminUsername := envOr("ADMIN_USERNAME", "ernestomasterbo")
-	if strings.TrimSpace(adminUsername) == "" { log.Fatal("ADMIN_USERNAME cannot be empty") }
+	ownerPhone := normalizePhone(os.Getenv("ADMIN_OWNER_PHONE"))
+	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must contain the principal account phone, including country code") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
-	if err != nil || len(adminCIDRs) == 0 { log.Fatal("ADMIN_ALLOWED_CIDRS must contain one or more trusted management CIDRs") }
+	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
+
+	if ownerAcct, ok := store.getAccount(ownerPhone); ok && ownerAcct.Role != "owner" {
+		log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment")
+	}
 
 	initialPriceCents, err := strconv.ParseInt(envOr("PRICE_CENTS", "1500"), 10, 64)
 	if err != nil || initialPriceCents < 100 { log.Fatal("PRICE_CENTS must be an integer of at least 100") }
@@ -115,7 +112,7 @@ func main() {
 		payments: payments,
 		router: router, vault: vault, store: store,
 		origin: portalOrigin, profile: envOr("HOTSPOT_PROFILE", "plano-30d"),
-		adminUsername: adminUsername, adminPasswordHash: adminPasswordHash, adminPasswordSalt: adminPasswordSalt, adminCIDRs: adminCIDRs,
+		adminCIDRs: adminCIDRs,
 		limiter: newRateLimiter(10, time.Minute),
 		pollLimiter: newRateLimiter(30, time.Minute),
 		recoverLimiter: newRateLimiter(5, time.Minute),
@@ -124,6 +121,8 @@ func main() {
 		deviceLimiter: newRateLimiter(20, time.Minute),
 		webhookLimiter: newRateLimiter(120, time.Minute),
 		providerChecks: make(map[string]time.Time),
+		adminSessions:newAdminSessionStore(),
+		ownerPhone:ownerPhone,
 	}
 	go a.runWorker()
 
@@ -159,15 +158,21 @@ func main() {
 	mux.HandleFunc("GET /api/v1/payments/{id}", a.getPayment)
 	mux.HandleFunc("POST /api/v1/webhooks/infinitepay", a.infinitePayWebhook)
 	mux.HandleFunc("POST /api/v1/payments/infinitepay/confirm", a.infinitePayReturn)
-	mux.Handle("GET /admin", a.adminOnly(http.HandlerFunc(a.adminPage)))
-	mux.Handle("GET /admin/api/status", a.adminOnly(http.HandlerFunc(a.adminStatus)))
-	mux.Handle("GET /admin/api/overview", a.adminOnly(http.HandlerFunc(a.adminOverview)))
-	mux.Handle("POST /admin/api/accounts/block", a.adminOnly(http.HandlerFunc(a.adminBlockAccount)))
-	mux.Handle("POST /admin/api/accounts/release", a.adminOnly(http.HandlerFunc(a.adminReleaseAccount)))
-	mux.Handle("POST /admin/api/token", a.adminOnly(http.HandlerFunc(a.adminSetToken)))
-	mux.Handle("POST /admin/api/infinitepay", a.adminOnly(http.HandlerFunc(a.adminSetInfinitePay)))
-	mux.Handle("GET /admin/api/payment-config", a.adminOnly(http.HandlerFunc(a.adminPaymentConfig)))
-	mux.Handle("POST /admin/api/plan", a.adminOnly(http.HandlerFunc(a.adminSetPlan)))
+	mux.HandleFunc("GET /admin/login", a.adminLoginPage)
+	mux.HandleFunc("POST /admin/api/login", a.adminLogin)
+	mux.HandleFunc("POST /admin/api/logout", a.adminLogout)
+	mux.Handle("GET /admin", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminPage))))
+	mux.Handle("GET /admin/api/me", a.adminAuthenticated(http.HandlerFunc(a.adminMe)))
+	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
+	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
+	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
+	mux.Handle("POST /admin/api/accounts/promote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPromoteAccount))))
+	mux.Handle("POST /admin/api/accounts/demote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminDemoteAccount))))
+	mux.Handle("GET /admin/api/status", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminStatus))))
+	mux.Handle("POST /admin/api/token", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminSetToken))))
+	mux.Handle("POST /admin/api/infinitepay", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminSetInfinitePay))))
+	mux.Handle("GET /admin/api/payment-config", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPaymentConfig))))
+	mux.Handle("POST /admin/api/plan", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminSetPlan))))
 
 	server := &http.Server{
 		Addr: envOr("LISTEN_ADDR", ":8443"),
@@ -209,33 +214,34 @@ func parseAdminCIDRs(raw string) ([]*net.IPNet, error) {
 }
 
 func (a *app) adminIPAllowed(remote string) bool {
-	host, _, err := net.SplitHostPort(remote)
-	if err != nil { host = remote }
-	ip := net.ParseIP(host)
-	if ip == nil { return false }
-	for _, network := range a.adminCIDRs { if network.Contains(ip) { return true } }
+	if len(a.adminCIDRs)==0 { return true }
+	host,_,err:=net.SplitHostPort(remote); if err!=nil { host=remote }
+	ip:=net.ParseIP(host); if ip==nil { return false }
+	for _,network:=range a.adminCIDRs { if network.Contains(ip) { return true } }
 	return false
 }
 
-func (a *app) adminOnly(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !a.adminIPAllowed(r.RemoteAddr) {
-			http.Error(w, "not found", http.StatusNotFound)
-			return
-		}
-		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-		if ip == "" { ip = r.RemoteAddr }
-		if !a.adminLimiter.allow(ip) {
-			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error":"too many attempts"})
-			return
-		}
-		user, password, ok := r.BasicAuth()
-		if !ok || user != a.adminUsername || !verifyAdminPassword(password, a.adminPasswordSalt, a.adminPasswordHash) {
-			w.Header().Set("WWW-Authenticate", `Basic realm="Hotspot Pix Admin", charset="UTF-8"`)
-			http.Error(w, "authentication required", http.StatusUnauthorized)
-			return
-		}
-		next.ServeHTTP(w, r)
+func (a *app) adminAuthenticated(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.TLS==nil { http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired); return }
+		if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
+		c,err:=r.Cookie("ernestonet_admin"); if err!=nil { http.Error(w,"authentication required",http.StatusUnauthorized); return }
+		phone,role,ok:=a.adminSessions.lookup(c.Value); if !ok { http.Error(w,"authentication required",http.StatusUnauthorized); return }
+		acct,exists:=a.store.getAccount(phone); if !exists || effectiveAccountRole(acct)!=role { a.adminSessions.revoke(c.Value); http.Error(w,"authentication required",http.StatusUnauthorized); return }
+		r=r.WithContext(context.WithValue(r.Context(),adminIdentityKey{},adminIdentity{Phone:phone,Role:role}))
+		next.ServeHTTP(w,r)
+	})
+}
+func (a *app) adminAccess(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+		if identity.Role!="owner" && identity.Role!="admin" { http.Error(w,"forbidden",http.StatusForbidden); return }; next.ServeHTTP(w,r)
+	})
+}
+func (a *app) ownerOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+		if identity.Role!="owner" { http.Error(w,"forbidden",http.StatusForbidden); return }; next.ServeHTTP(w,r)
 	})
 }
 

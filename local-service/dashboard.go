@@ -80,7 +80,7 @@ func (a *app) adminOverview(w http.ResponseWriter, r *http.Request) {
 		state := "no_plan"
 		if acct.Disabled && !acct.ExpiresAt.IsZero() { state = "blocked" } else if acct.ExpiresAt.After(now) { state = "active" } else if !acct.ExpiresAt.IsZero() { state = "expired" }
 		accountRows = append(accountRows, map[string]any{
-			"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":state,"expires_at":acct.ExpiresAt,
+			"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":state,"expires_at":acct.ExpiresAt,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 			"devices":acct.Devices,"device_count":len(acct.Devices),
 			"created_at":acct.CreatedAt,"updated_at":acct.UpdatedAt,
 		})
@@ -144,6 +144,8 @@ func (a *app) adminBlockAccount(w http.ResponseWriter, r *http.Request) {
 	phone := normalizePhone(req.Phone)
 	acct, ok := a.store.getAccount(phone)
 	if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"cliente não encontrado"}); return }
+	identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+	if identity.Role!="owner" && isPrivilegedAccount(acct) { writeJSON(w,http.StatusForbidden,map[string]string{"error":"administradores limitados não podem alterar outras contas administrativas"}); return }
 	ctx,cancel := context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
 	id := acct.RouterOSUserID
@@ -178,6 +180,9 @@ func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	password,err := a.vault.open(acct.PasswordCipher)
 	if err != nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível recuperar a credencial do cliente"}); return }
+	identity,_:=r.Context().Value(adminIdentityKey{}).(adminIdentity)
+	if identity.Role!="owner" && isPrivilegedAccount(acct) { writeJSON(w,http.StatusForbidden,map[string]string{"error":"administradores limitados não podem alterar outras contas administrativas"}); return }
+
 	ctx,cancel := context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
 	comment := "ernestonet admin-release expires="+acct.ExpiresAt.Format(time.RFC3339)

@@ -68,3 +68,16 @@ O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado 
 - Compatibilidade do pacote, espaço após extração e desgaste precisam ser medidos.
 - Domínio/certificados, VETH, firewall, webhook público, allowlist e backup/restore precisam de homologação no E50UG físico.
 - Testar Mercado Pago sandbox e InfinitePay com transação real de baixo valor antes de produção.
+
+
+## Login individual do painel e acesso remoto
+
+O proprietário é configurado por "ADMIN_OWNER_PHONE", com o telefone da conta cadastrada no portal. O servidor concede o papel "owner" somente para essa identidade configurada. Não há endpoint de autoelevação. Contas comuns só recebem "admin" por ação autenticada do proprietário.
+
+Após login por telefone/senha, o serviço cria um token aleatório de 256 bits, guarda apenas o hash do token e envia cookie "Secure", "HttpOnly", "SameSite=Strict", "Path=/admin", com validade de 8 horas. Cada requisição confere novamente o papel atual no armazenamento; promoção/rebaixamento invalida a sessão anterior no acesso seguinte.
+
+Acesso remoto pelo celular deve atravessar VPN privada WireGuard até a rede administrativa e usar o hostname/certificado HTTPS do serviço. Se "ADMIN_ALLOWED_CIDRS" ficar vazio para tolerar IP móvel variável, o firewall da rede deve restringir o listener 8443 à interface/rede VPN. Não publicar REST, Winbox, SSH, API RouterOS ou painel sem VPN. Administradores limitados não podem operar os endpoints de configuração de pagamento, preço ou gestão de papéis.
+
+
+## Acesso administrativo remoto
+A conta owner é definida por ADMIN_OWNER_PHONE. O painel usa login individual e token aleatório de sessão com cookie Secure, HttpOnly e SameSite Strict, armazenando no servidor somente o hash do token. As sessões duram oito horas e cada chamada revalida o papel no banco local. Acesso por celular deve usar VPN WireGuard e HTTPS; o firewall precisa limitar a porta do painel à VPN. Nunca exponha REST, Winbox, SSH ou API RouterOS à WAN. Administradores limitados não acessam configuração de pagamentos/preço nem administração de papéis.

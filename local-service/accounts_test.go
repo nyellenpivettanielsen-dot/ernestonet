@@ -81,3 +81,17 @@ func TestAdminCanStoreAndSelectInfinitePayWithoutExposingKey(t *testing.T) {
 	if err != nil || key != "inchk_secret_test_key" { t.Fatal("stored InfinitePay key could not be decrypted") }
 	if contains(rec.Body.String(), "inchk_secret_test_key") { t.Fatal("API key leaked in admin response") }
 }
+
+func TestAdminPromotionMakesAccountFreeAndCannotPromoteOwner(t *testing.T) {
+ store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
+ a:=account{Phone:"55511112222",PasswordCipher:"cipher",Disabled:true}
+ if err:=store.putAccount(a);err!=nil{t.Fatal(err)}
+ promoted,err:=store.promoteAccount(a.Phone,"55599990000");if err!=nil{t.Fatal(err)}
+ if promoted.Role!="admin"||promoted.Disabled||!promoted.ExpiresAt.IsZero()||promoted.LastPaymentID!="admin-free"{t.Fatalf("unexpected promoted account: %+v",promoted)}
+ persisted,ok:=store.getAccount(a.Phone);if !ok||persisted.Role!="admin"{t.Fatal("promotion was not persisted")}
+ owner:=account{Phone:"55500000000",Role:"owner",PasswordCipher:"cipher"}
+ if err:=store.putAccount(owner);err!=nil{t.Fatal(err)}
+ if _,err:=store.demoteAccount(owner.Phone);err==nil{t.Fatal("owner demotion must be rejected")}
+ demoted,err:=store.demoteAccount(a.Phone);if err!=nil{t.Fatal(err)}
+ if demoted.Role!="customer"||!demoted.Disabled||!demoted.ExpiresAt.IsZero(){t.Fatalf("unexpected demotion: %+v",demoted)}
+}

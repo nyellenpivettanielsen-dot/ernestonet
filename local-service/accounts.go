@@ -9,6 +9,9 @@ import (
 	"time"
 )
 
+func effectiveAccountRole(a account) string { if a.Role=="" { return "customer" }; return a.Role }
+func isPrivilegedAccount(a account) bool { role:=effectiveAccountRole(a); return role=="admin" || role=="owner" }
+
 type registerAccountRequest struct {
 	Name string `json:"name"`
 	Phone string `json:"phone"`
@@ -45,7 +48,8 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 	if id!="" { writeJSON(w,http.StatusConflict,map[string]string{"error":"telefone já cadastrado no MikroTik; solicite migração ao administrador"}); return }
 	cipher,err:=a.vault.seal(req.Password)
 	if err!=nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível proteger a senha"}); return }
-	acct:=account{Name:req.Name,Phone:req.Phone,Email:req.Email,PasswordCipher:cipher,Disabled:true}
+	acct:=account{Name:req.Name,Phone:req.Phone,Email:req.Email,PasswordCipher:cipher,Disabled:true,Role:"customer"}
+	if a.ownerPhone!="" && req.Phone==a.ownerPhone { acct.Role="owner"; acct.Disabled=false }
 	if err:=a.store.putAccount(acct); err!=nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível salvar o cadastro"}); return }
 	writeJSON(w,http.StatusCreated,map[string]any{"registered":true,"name":acct.Name,"phone":acct.Phone,"status":"no_plan"})
 }
