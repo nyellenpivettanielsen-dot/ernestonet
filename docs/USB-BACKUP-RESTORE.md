@@ -19,9 +19,9 @@ O USB contém arquivos sensíveis. Guarde-o fisicamente protegido. O backup bin�
 
 **Backup inicial antes da instalação:** faça backup binário criptografado e copie-o para um computador/outro dispositivo, confirmando tamanho e hash. Não dependa do mesmo pendrive para a única cópia. O template 06 só pode ser executado em volume ext4 aprovado e depois que `data`, `certs` e `portal` existirem.
 
-1. Confirmar o nome real do disco em /disk print e /file print.
-2. Confirmar o prefixo persistente (flash/ ou raiz).
-3. Editar no template o nome do USB, o rótulo e uma senha forte de backup.
+1. Executar `routeros/23-usb-storage-preflight.rsc` e confirmar `filesystem=ext4`, pelo menos 1 GiB livre e mount-point correto.
+2. Confirmar que `usb1-part1/ernestonet/data`, `certs` e `portal` existem.
+3. Editar localmente `mountPoint`, `backupLabel` exclusivo e senha forte do template 06.
 4. Executar manualmente e conferir se `router-config.backup`, `data/`, `certs/`, `portal/` e `hotspot-original/` foram copiados.\n5. Copiar a pasta completa para outra mídia/computador e validar hashes fora do roteador.
 6. Apagar do RouterOS as cópias editadas dos templates 06, 10 e 18 após execução, pois podem conter senhas. Guardar a DATA_ENCRYPTION_KEY e senhas de recuperação em local seguro separado. O backup binário contém envlists criptografados pelo backup; sem a senha de backup não restaura.
 
