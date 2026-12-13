@@ -41,6 +41,9 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 	if _,exists:=a.store.getAccount(req.Phone); exists {
 		writeJSON(w,http.StatusConflict,map[string]string{"error":"este telefone já possui cadastro; entre na sua conta"}); return
 	}
+	if a.store.hasAccountEmail(req.Email) {
+		writeJSON(w,http.StatusConflict,map[string]string{"error":"este e-mail já está vinculado a outra conta"}); return
+	}
 	ctx,cancel:=context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
 	id,err:=a.router.findUser(ctx,req.Phone)
