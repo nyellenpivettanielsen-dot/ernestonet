@@ -92,9 +92,7 @@ func (a *app) adminPromoteAccount(w http.ResponseWriter, r *http.Request) {
 	if !adminSameOrigin(r) { http.Error(w, "origin not allowed", http.StatusForbidden); return }
 	identity, _ := r.Context().Value(adminIdentityKey{}).(adminIdentity)
 	var req struct { Phone string `json:"phone"` }
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"}); return }
+	if err := decodeJSONBody(w, r, 2048, &req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"}); return }
 	phone := normalizePhone(req.Phone)
 	if !validPhone(phone) || phone == identity.Phone || (a.ownerPhone != "" && phone == a.ownerPhone) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"conta protegida ou inválida"}); return
@@ -124,9 +122,7 @@ func (a *app) adminDemoteAccount(w http.ResponseWriter, r *http.Request) {
 	if !adminSameOrigin(r) { http.Error(w, "origin not allowed", http.StatusForbidden); return }
 	identity, _ := r.Context().Value(adminIdentityKey{}).(adminIdentity)
 	var req struct { Phone string `json:"phone"` }
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"}); return }
+	if err := decodeJSONBody(w, r, 2048, &req); err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"}); return }
 	phone := normalizePhone(req.Phone)
 	if !validPhone(phone) || phone == identity.Phone || (a.ownerPhone != "" && phone == a.ownerPhone) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"conta protegida ou inválida"}); return
