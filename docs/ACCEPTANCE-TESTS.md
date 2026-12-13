@@ -59,7 +59,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Configurar InfiniteTag e API Key `inchk_` pelo painel; confirmar cifragem no state.json e ausência da chave no browser/logs.
 - [ ] Confirmar geração do link de checkout com order_nsu local, valor fixado no backend, pagamento único e validade.
 - [ ] Confirmar que a URL de webhook usa HTTPS e porta 8444; o listener expõe somente a rota de webhook.
-- [ ] Confirmar encaminhamento WAN TCP/8444 e que o painel/admin não fica exposto nessa porta.
+- [ ] Se enableInfinitePayWebhook=true, confirmar encaminhamento WAN TCP/8444 e que o painel/admin não fica exposto nessa porta; se false, confirmar que não existe DNAT 8444.
 - [ ] Confirmar que webhook unsigned nunca libera por si só: cada notificação deve ser confirmada por `payment_check`.
 - [ ] Confirmar order_nsu, transaction_nsu, slug, success, paid e amount original.
 - [ ] Confirmar que paid_amount maior por taxas não é confundido com valor original.
@@ -103,7 +103,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que `/admin` e todas as rotas `/admin/api/*`, inclusive alteração de preço, exigem usuário e senha administrativa válidos.
 - [ ] Confirmar que credenciais de cliente não autenticam no painel administrativo.
 - [ ] Confirmar que IP fora da allowlist não consegue acessar a tela nem as APIs administrativas.
-- [ ] Confirmar HTTPS confiável em 443, 8443 e 8444.
+- [ ] Confirmar HTTPS confiável em 443 e 8443; validar 8444 quando o webhook público estiver habilitado.
 - [ ] Confirmar CORS restrito à origem do portal.
 - [ ] Confirmar login individual por telefone/senha, cookie Secure/HttpOnly/SameSite=Strict, expiração/logout, rate limit, papel owner/admin e firewall/VPN; testar 401 sem sessão e 404 fora da allowlist quando configurada.
 - [ ] Testar WireGuard no celular em rede externa: handshake, DNS do hostname IP Cloud para o IP LAN, acesso HTTPS ao painel pela VPN e bloqueio de TCP/8443 direto pela WAN.
