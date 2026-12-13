@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -101,7 +102,7 @@ func TestMercadoPagoUsesOrderPriceSnapshot(t *testing.T) {
 	defer server.Close()
 	client := &paymentClient{token:"test-token",baseURL:server.URL,http:server.Client(),priceCents:1500}
 	req := createPaymentRequest{Email:"cliente@example.com",CPF:"52998224725",priceCents:2750}
-	created, err := client.create(t.Context(), req, "order-1", "test-token")
+	created, err := client.create(context.Background(), req, "order-1", "test-token")
 	if err != nil { t.Fatal(err) }
 	if received.TransactionAmount != 27.5 { t.Fatalf("provider amount = %v; want 27.5", received.TransactionAmount) }
 	if created.AmountCents != 2750 { t.Fatalf("order amount = %d; want 2750", created.AmountCents) }
