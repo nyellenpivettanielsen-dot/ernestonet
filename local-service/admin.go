@@ -175,7 +175,7 @@ func (a *app) adminPaymentConfig(w http.ResponseWriter, r *http.Request) {
 		"infinitepay_configured":handle != "" && cipher != "",
 		"infinitepay_handle":handle,
 		"infinitepay_webhook_url":a.payments.infiniteWebhookURL,
-		"price_cents":a.payments.priceCents,
+		"price_cents":a.payments.currentPrice(),
 		"plan_duration_days":30,
 	})
 }
