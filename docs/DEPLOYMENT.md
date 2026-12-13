@@ -1,112 +1,98 @@
-# Implantação controlada — ErnestoNet / E50UG / RouterOS 7.20.8
+# ErnestoNet — instalação E50UG / RouterOS 7.20.8
+Atualizado para o estado real do aparelho informado em 13/12/2026. Este guia substitui instruções antigas.
 
-## Estado real conhecido em 13/12/2026
+## Estado confirmado
 
-Este guia substitui instruções antigas que presumiam FAT32, NAND, Container remoto GHCR ou uma rede ainda não criada. Leia docs/E50UG-CURRENT-STATE.md antes de executar qualquer script.
+- E50UG / hEX Refresh, RouterOS 7.20.8 Long-term, ARM, 512 MB RAM.
+- WAN ether1: 192.168.1.178/24, gateway upstream 192.168.1.1. O roteador está atrás de NAT.
+- LAN bridge: 192.168.88.1/24.
+- USB usb1-part1: ext4, USB 2.0, cerca de 3,5 GiB livres. Não formatar. O desempenho ainda não foi homologado.
+- br-pix, veth-pix (172.31.255.2/29), gateway 172.31.255.1/29 e NAT de saída já existem.
+- Container ernestonet já importado do TAR local, parado, root-dir usb1-part1/ernestonet/rootfs-v2.
+- Certificados Let's Encrypt com o DNS IP Cloud já existem no roteador (incluindo Lets encrypt1797173035).
+- Diretórios certs, portal, rootfs-v2, tmp e data existem; certs e portal ainda precisam receber os arquivos.
+- Container ainda não tem envlist nem mounts. Não há Hotspot server ativo. Perfil default existe; plano-30d ainda precisa ser criado.
+- WWW HTTP está limitado à LAN; WWW-SSL, API e API-SSL estão desativados.
+- Não executar routeros/08-container-network-template.rsc: recriaria rede existente.
 
-- Router: MikroTik E50UG / hEX Refresh, RouterOS 7.20.8 Long-term, CPU ARM, 512 MB RAM e 128 MB NAND.
-- WAN: ether1, IP privado DHCP 192.168.1.178/24, gateway 192.168.1.1; há NAT a montante. IP público/CGNAT ainda precisa ser confirmado.
-- LAN: bridge, 192.168.88.1/24, DHCP .10–.254.
-- USB: usb1-part1, ext4, USB 2.0, aproximadamente 3,51 GiB livres no último diagnóstico. O filesystem é ext4 — referências antigas a FAT32 estão incorretas. O desempenho/estabilidade do USB 2.0 ainda não foi homologado.
-- Já existem br-pix, veth-pix, rede 172.31.255.0/29, gateway 172.31.255.1 e NAT de saída.
-- Container local ernestonet, imagem ARMv5 importada do TAR usb1-part1/ernestonet/hotspot-pix-armv5.tar, parado, root-dir usb1-part1/ernestonet/rootfs-v2. Ainda sem envlists e mounts.
-- Diretórios existentes: certs, portal, rootfs-v2, tmp, data.
-- Ainda não há servidor Hotspot criado. Perfil de servidor default existe; perfil de usuário plano-30d deve ser criado pelo script 01.
-- Não há DNAT de 8443/8444. Não há certificado REST/API confirmado; API e API-SSL do RouterOS estão desativadas. O WWW HTTP existente está limitado à LAN.
-- Não executar script 08: ele recriaria bridge/VETH/NAT que já existem.
+## Preparação única
 
-## Regras de segurança
+1. Faça backup exportado e binário e guarde outra cópia em computador/disco separado. Não use o próprio USB como única cópia.
+2. Confirme ext4, espaço livre e integridade do USB. Se o dispositivo apresentar erros ou lentidão, substitua por SSD USB confiável antes de produção.
+3. No WinBox, envie apenas o arquivo routeros/00-download-e50ug-scripts.rsc para usb1-part1/ernestonet/.
+4. Execute no Terminal:
 
-1. Não resetar, formatar, particionar ou apagar arquivos do roteador/USB.
-2. Não executar scripts antigos que presumam hotspot-pix-service, flash/hotspot-pix, rootfs ou pull GHCR no E50UG atual.
-3. Não executar script 08 (rede já existe).
-4. Não expor WinBox, SSH, RouterOS REST, API ou TCP/8443 à WAN.
-5. Segredos são preenchidos localmente no RouterOS; nunca enviar para chat ou GitHub.
-6. Não aceitar pagamentos reais antes dos testes completos. InfinitePay não possui sandbox; primeiro teste real só após autorização e homologação.
-7. USB 2.0 ext4 está reconhecido, mas precisa teste de desempenho, integridade, reboot e recuperação. Manter backup independente em outro dispositivo.
+```routeros
+/import file-name=usb1-part1/ernestonet/00-download-e50ug-scripts.rsc
+```
 
-## Etapa 0 — backup e diagnóstico somente leitura
+Isso baixa os scripts de instalação para usb1-part1/ernestonet/scripts/. Não inicia o Container nem altera a rede.
 
-Antes de mudar qualquer configuração, confirmar backup externo verificado. Os comandos abaixo são somente leitura:
+## Sequência de instalação
 
-~~~routeros
-/container print detail
-/container mounts print detail
-/container envs print detail
-/certificate print
-/file print detail where name~"usb1-part1/ernestonet"
-/disk print detail
-/ip cloud print
-/ip hotspot print detail
-/ip hotspot profile print detail
-/ip firewall nat print detail
-/ip firewall filter print detail
-~~~
+Execute os scripts abaixo, nesta ordem, a partir de usb1-part1/ernestonet/scripts/. Antes de importar, edite localmente os campos marcados como placeholders nos scripts 18 e 24. Não compartilhe as senhas, chave privada WireGuard ou DATA_ENCRYPTION_KEY.
 
-Antes de compartilhar resultados, ocultar MACs, números de série, certificados, chaves, IP público e quaisquer credenciais. Ainda precisamos dos resultados de container mounts, certificate, file-list e IP Cloud para fechar a sequência com os certificados e caminhos reais.
+1. `16-create-local-directories-template.rsc` — confirma ext4/TAR/rootfs e cria somente diretórios ausentes.
+2. `09-rest-certificate-template.rsc` — cria CA interna e certificado HTTPS do REST RouterOS; exporta somente router-ca.crt.
+3. `12-public-acme-certificate-template.rsc` — reutiliza o certificado IP Cloud existente; só solicita novo ACME se não houver um para o DNS.
+4. `13-hotspot-https-profile-template.rsc` — associa o certificado IP Cloud ao perfil Hotspot.
+5. `14-export-api-cert-template.rsc` — exporta api.crt/api.key para o Container e agenda renovação diária se o device-mode permitir scheduler.
+6. `17-hotspot-html-directory-template.rsc` — baixa automaticamente todas as páginas, CSS e JavaScript do portal para usb1-part1/ernestonet/portal.
+7. `01-hotspot-profile.rsc` — cria o perfil de usuário plano-30d, com até três sessões e sem rate-limit.
+8. Edite `18-create-local-container-template.rsc`:
+   - portalOrigin: https:// seguido exatamente do dns-name em /ip cloud.
+   - encryptionKey: Base64 de 32 bytes aleatórios.
+   - ownerPhone: telefone da conta owner com DDI, somente números.
+   - routerPassword: senha aleatória forte, com pelo menos 24 caracteres alfanuméricos.
+   - adminCIDRs: manter 10.77.77.0/24 para a VPN WireGuard.
+9. Importe `18-create-local-container-template.rsc`. Ele cria o usuário REST dedicado, restringe www-ssl ao IP 172.31.255.2/32, desativa serviços HTTP/API desnecessários, cria envlist/mounts e configura o Container existente. O usuário REST precisa de write por limitação de permissões do RouterOS; o risco é reduzido pelo /32, HTTPS e firewall.
+10. Importe `19-start-local-container-template.rsc`. Confirme status running e teste /healthz antes de ativar Hotspot.
+11. Edite `24-wireguard-admin-template.rsc` com a chave pública do celular e importe. A chave privada fica somente no celular.
+12. Importe `25-existing-network-api-forwarding.rsc`. Ele configura DNS local/DHCP, NAT LAN/VPN para a API local 8443, REST interno e Walled Garden sem recriar a rede.
+13. Importe `03-walled-garden-mercadopago.rsc` para liberar somente domínios de checkout Mercado Pago/InfinitePay.
+14. Confirme que bridge tem DHCP ativo e importe `20-hotspot-server-template.rsc`.
+15. Importe `21-trial-10min-template.rsc` para habilitar a janela de pagamento de 10 minutos por MAC.
 
-## Etapa 1 — armazenamento e diretórios
+Comandos de importação, um por vez:
 
-O USB já está em ext4 e montado como usb1-part1; não formatar. A unidade é USB 2.0, portanto não está homologada para produção até medir desempenho e estabilidade. A NAND tem pouca margem livre e não deve receber root-dir/tmpdir.
+```routeros
+/import file-name=usb1-part1/ernestonet/scripts/16-create-local-directories-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/09-rest-certificate-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/12-public-acme-certificate-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/13-hotspot-https-profile-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/14-export-api-cert-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/17-hotspot-html-directory-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/01-hotspot-profile.rsc
+/import file-name=usb1-part1/ernestonet/scripts/18-create-local-container-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/19-start-local-container-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/24-wireguard-admin-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/25-existing-network-api-forwarding.rsc
+/import file-name=usb1-part1/ernestonet/scripts/03-walled-garden-mercadopago.rsc
+/import file-name=usb1-part1/ernestonet/scripts/20-hotspot-server-template.rsc
+/import file-name=usb1-part1/ernestonet/scripts/21-trial-10min-template.rsc
+```
 
-1. Confirmar que há backup externo, independente e verificável.
-2. Executar routeros/23-usb-storage-preflight.rsc (somente leitura).
-3. Executar routeros/16-create-local-directories-template.rsc. O script preserva rootfs-v2 e o TAR local; apenas verifica/cria tmp, data, certs e portal.
-4. Enviar os arquivos do diretório hotspot/ do repositório para usb1-part1/ernestonet/portal/, incluindo CSS/JS/imagens. Copiar também o alogin.html da raiz do repositório para usb1-part1/ernestonet/portal/alogin.html. Não copiar a antiga pasta Hotspot do roteador sobre esses arquivos: o login.html antigo foi observado vazio.
-5. Executar routeros/17-hotspot-html-directory-template.rsc; ele só aponta o perfil default depois de confirmar login.html, alogin.html, status.html e error.html.
+Não cole o bloco inteiro de uma vez: pare se algum script apresentar erro. A ordem importa porque os scripts posteriores dependem dos recursos criados anteriormente.
 
-## Etapa 2 — certificados e acesso REST interno
+## Acesso remoto
 
-1. Confirmar NTP sincronizado; executar routeros/11-time-sync-template.rsc somente se necessário.
-2. Configurar IP Cloud/ACME e emitir certificado público com routeros/12-public-acme-certificate-template.rsc. O DNS/IP Cloud e a emissão precisam ser confirmados no aparelho.
-3. Executar routeros/09-rest-certificate-template.rsc. Ele cria a CA interna e exporta somente router-ca.crt para usb1-part1/ernestonet/certs.
-4. Revisar routeros/10-rest-user-template.rsc e executar com senha REST aleatória forte. A política write do RouterOS é ampla; a proteção depende de IP /32, firewall e HTTPS. Não é privilégio granular.
-5. Executar routeros/13-hotspot-https-profile-template.rsc para associar o certificado público ao perfil Hotspot default.
-6. Executar routeros/14-export-api-cert-template.rsc para exportar api.crt e api.key para o volume externo. Salvar uma cópia do script no roteador como usb1-part1/ernestonet/refresh-api-cert.rsc; executar routeros/15-schedule-cert-refresh-template.rsc somente depois de confirmar o caminho e o device-mode scheduler.
+A WAN do MikroTik é privada (192.168.1.178). Para WireGuard funcionar diretamente, o modem/roteador upstream precisa encaminhar UDP 13231 para 192.168.1.178. Se o upstream também estiver atrás de CGNAT, será necessário um endpoint VPN público externo. Não exponha TCP 8443, REST, WinBox ou SSH na WAN.
 
-## Etapa 3 — VPN administrativa
+Acesso ao painel: https://<dns-name-do-IP-Cloud>:8443/admin/login, somente pela VPN 10.77.77.0/24. O portal de clientes usa HTTPS no hostname IP Cloud e API local :8443.
 
-O IP WAN observado é privado (192.168.1.178) atrás de outro roteador/NAT. Para WireGuard de entrada, configurar encaminhamento UDP/13231 no equipamento upstream se ele tiver IP público. Se a operadora usar CGNAT, conexão inbound direta não funciona e será necessário um endpoint VPN público externo.
+O webhook InfinitePay TCP/8444 fica fechado por padrão. Só habilite o bloco opcional do template 25 depois de confirmar IP público e encaminhamento TCP 8444 no modem upstream. Sob CGNAT, mantenha fechado; o retorno do comprador ainda pode disparar confirmação server-side.
 
-1. Confirmar WAN e ausência de conflito com 10.77.77.0/24.
-2. Gerar as chaves no app WireGuard do celular; colar somente a chave pública do celular no peerPublicKey de routeros/24-wireguard-admin-template.rsc.
-3. Executar o template 24 somente depois de revisar firewall, WAN, DNS e certificado.
-4. Confirmar handshake e acesso a https://<dns-ip-cloud>:8443/admin/login pela VPN. Verificar externamente que 8443 e serviços administrativos não estão expostos na WAN.
+## Pagamentos e regras comerciais
 
-## Etapa 4 — configurar o Container local existente
+- Preço inicial R$ 15,00 / 30 dias. Owner pode alterar o preço pelo painel; cobranças existentes mantêm o valor contratado.
+- Três MACs persistentes por conta e três sessões simultâneas.
+- Trial 10 minutos por MAC apenas para abrir portal e concluir pagamento.
+- Só a confirmação server-side do provedor libera acesso.
+- Mercado Pago: validar primeiro com credenciais de teste.
+- InfinitePay: não há sandbox no Checkout Integrado; só testar transação real de baixo valor com autorização após homologação.
 
-A imagem já foi importada do TAR e o Container ernestonet já existe com root-dir rootfs-v2. O template 18 foi adaptado para RouterOS 7.20.8 e para esse Container: configura envlist e mounts persistentes sem recriar ou substituir o root-dir/TAR. RouterOS 7.20 usa mounts=; não copiar sintaxe mountlists= de versões 7.21+.
+## Verificação e limites
 
-1. Criar perfil de usuário com routeros/01-hotspot-profile.rsc.
-2. Confirmar que existem api.crt, api.key e router-ca.crt em usb1-part1/ernestonet/certs.
-3. Confirmar que usuário REST hotspot-pix-service existe e que firewall limita o acesso a partir de 172.31.255.2.
-4. Abrir routeros/18-create-local-container-template.rsc e preencher localmente: portalOrigin (origem HTTPS do DNS, sem porta/caminho), encryptionKey (Base64 de 32 bytes), ownerPhone, adminCIDRs (VPN) e routerPassword (a mesma senha criada no template 10; 32+ caracteres alfanuméricos).
-5. Executar o script 18 apenas com Container parado. Ele valida ext4, rootfs-v2, TAR local, certificados, perfil e VETH; cria mounts data e certs, envlist e associa ao Container existente.
-6. Revisar /container print detail, /container envs print detail e /container mounts print detail; não compartilhar valores secretos.
-7. Executar routeros/19-start-local-container-template.rsc. Confirmar status=running, https://<dns-ip-cloud>:8443/healthz e acesso administrativo somente pela VPN.\n8. Executar routeros/25-existing-network-api-forwarding.rsc. Esse script acrescenta somente o encaminhamento local 8443, a regra REST interna e o Walled Garden; não recria bridge/VETH/NAT de saída. O webhook 8444 fica fechado por padrão.\n9. Revisar NAT/firewall e confirmar que TCP/8443 não está publicado na WAN. Se InfinitePay estiver ativa e houver IP público/port-forward upstream, habilite enableInfinitePayWebhook=true no template 25 e execute-o novamente. Sob CGNAT, mantenha false; o retorno do comprador ainda permite confirmação server-side.
-8. Não executar routeros/22-update-container-template.rsc: esse atualizador é exclusivamente para futura migração a uma imagem GHCR e bloqueia Containers criados por TAR local.
+Após instalação, validar /healthz, HTTPS, DNS local, DHCP, Hotspot, cadastro, login CHAP, trial, três aparelhos, pagamento confirmado/não confirmado, preço, renovação, expiração, bloqueio, reboot, backup e restauração. Testar Android, iOS e Windows. Conectar o AP em Bridge somente depois de testar por cabo.
 
-## Etapa 5 — Hotspot e janela temporária
-
-1. Confirmar LAN bridge, IP 192.168.88.1/24, DHCP ativo e AP ainda desconectado. O template 25 já deve ter liberado a API local no Walled Garden.
-2. Executar routeros/20-hotspot-server-template.rsc somente depois de revisar a configuração da LAN. Ele cria o Hotspot na bridge.
-3. Executar routeros/21-trial-10min-template.rsc. A janela temporária é de 10 minutos por MAC (trial-uptime 10m/3650d); não é plano gratuito.
-4. Confirmar que o portal está no perfil default, HTTPS válido e o login CHAP funciona.
-5. O plano pago é R$ 15,00 por 30 dias inicialmente. O owner pode alterar o preço no painel; novas cobranças usam o valor atualizado e pedidos existentes preservam o preço contratado. Três MACs persistentes e três sessões simultâneas por conta; sem limite artificial de banda.
-
-## Etapa 6 — pagamentos e homologação
-
-1. Cadastrar a conta principal com o telefone configurado em ADMIN_OWNER_PHONE; esse telefone define o owner na primeira inicialização.
-2. Acessar /admin/login pela VPN. Configurar Mercado Pago com credenciais de teste e confirmar Pix via consulta server-side.
-3. Administradores promovidos pelo owner têm acesso gratuito e permissões limitadas; apenas owner altera preço e credenciais de gateway.
-4. InfinitePay exige Checkout Integrado ativado, InfiniteTag e API Key no painel. Não há sandbox; não realizar teste real sem autorização. Webhook exige TCP/8444 público e encaminhamento no upstream; CGNAT impede webhook inbound, mas o retorno do comprador pode disparar consulta server-side.
-5. Testar cadastro, login, três dispositivos, rejeição do quarto, remoção de dispositivo, pagamento pendente, confirmação, renovação, preço alterado, expiração, bloqueio, reativação, reboot, perda de energia, backup e restauração.
-6. Testar Android, iOS e Windows; MAC privado/aleatório, hostname DHCP, captive portal, certificado e retorno do checkout.
-7. Conectar o AP em modo Bridge somente depois dos testes por cabo.
-
-## Backup e atualização
-
-- Backup manual: routeros/06-usb-backup-template.rsc; inclui estado, certificados, portal e TAR local. Copiar também para outro dispositivo físico.
-- Não apagar rootfs-v2 nem TAR local.
-- O atualizador 22 é somente para futura migração GHCR. A troca da imagem deve ter procedimento separado, backup verificado e plano de rollback.
-- CI verde não prova que o E50UG físico, certificados, operadora, webhook ou pagamentos estão homologados.
+CI verde valida testes e build de código, não homologa RouterOS físico, estabilidade do USB, CGNAT, WireGuard, webhook ou pagamentos reais. Não aceitar pagamentos reais até concluir os testes de aceitação.
