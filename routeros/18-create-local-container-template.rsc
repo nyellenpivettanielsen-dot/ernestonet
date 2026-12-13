@@ -1,6 +1,7 @@
 # Configura o Container LOCAL já importado no E50UG / RouterOS 7.20.8.
 # Preserva TAR, root-dir=rootfs-v2, br-pix e veth-pix existentes.
-# Neste RouterOS (7.20.x), mounts usam name= e o Container usa mounts=.
+# RouterOS 7.20.8: /ip service ainda usa address= (available-from= e posterior).
+# Neste RouterOS, mounts usam name= e o Container usa mounts=.
 # Preencha somente os 4 valores locais abaixo. Nunca commite segredos.
 
 :local mountPoint "usb1-part1"
@@ -71,7 +72,7 @@
     /user set [/user find where name=$restUser] group=$restGroup address=172.31.255.2/32 password=$routerPassword comment="ErnestoNet local REST service" disabled=no
 }
 # REST somente por HTTPS e somente do Container.
- /ip service set www-ssl certificate=hotspot-pix-rest-tls available-from=172.31.255.2/32 tls-version=only-1.2 disabled=no
+ /ip service set www-ssl certificate=hotspot-pix-rest-tls address=172.31.255.2/32 tls-version=only-1.2 disabled=no
 /ip service set www disabled=yes
 /ip service set api disabled=yes
 /ip service set api-ssl disabled=yes
