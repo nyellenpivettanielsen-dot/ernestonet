@@ -80,7 +80,7 @@ func (a *app) adminOverview(w http.ResponseWriter, r *http.Request) {
 		state := "no_plan"
 		if acct.Disabled && !acct.ExpiresAt.IsZero() { state = "blocked" } else if acct.ExpiresAt.After(now) { state = "active" } else if !acct.ExpiresAt.IsZero() { state = "expired" }
 		accountRows = append(accountRows, map[string]any{
-			"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":state,"expires_at":acct.ExpiresAt,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
+			"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":state,"expires_at":acct.ExpiresAt,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 			"devices":acct.Devices,"device_count":len(acct.Devices),
 			"created_at":acct.CreatedAt,"updated_at":acct.UpdatedAt,
 		})
