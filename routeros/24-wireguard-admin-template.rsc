@@ -23,7 +23,6 @@
 :if ([:len $dnsName] = 0) do={ :error "IP Cloud dns-name vazio; configure IP Cloud antes." }
 :if ([:len [/interface wireguard find where name=$wgName]] > 0) do={ :error "wg-admin ja existe; revise manualmente antes de repetir." }
 :if ([:len [/ip address find where address~"10.77.77."]] > 0) do={ :error "Sub-rede VPN 10.77.77.0/24 ja esta em uso; escolha outra." }
-:if ([:len [/ip firewall nat find where comment="ErnestoNet: local admin API"]] > 0) do={ :error "Regra de API administrativa ja existe; revise antes de repetir." }
 
 # Interface e peer. RouterOS gera a chave privada/publica do servidor.
 /interface wireguard add name=$wgName listen-port=$listenPort mtu=1420 comment="ErnestoNet admin VPN"
