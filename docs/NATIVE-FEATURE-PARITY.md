@@ -14,7 +14,7 @@ Esta matriz é o checklist obrigatório para substituir o backend Go/Container. 
 | F08 | Dispositivos | Até 3 MACs persistentes por conta | Pendente |
 | F09 | Sessões | Até 3 sessões simultâneas; quarto aparelho negado/desconectado | Pendente |
 | F10 | Gestão de aparelhos | Nome, listar e remover dispositivo | Pendente |
-| F11 | Acesso temporário | 10 minutos por MAC apenas para concluir pagamento | Parcial — existe template Hotspot, ainda não integrado ao fluxo nativo |
+| F11 | Acesso temporário | 10 minutos por MAC apenas para concluir pagamento | Parcial — perfil de trial corrigido; ativação do Server Profile ainda manual, não integrada à cobrança e não homologada |
 | F12 | Mercado Pago | Criar Pix, mostrar QR/copia e cola, recuperar cobrança | Bloqueado — depende de endpoint seguro para o portal |
 | F13 | Confirmação Mercado Pago | Consultar diretamente o provedor e validar ID, referência, BRL e valor | Não implementado — exige prova de HTTPS/JSON/segredos/persistência |
 | F14 | InfinitePay | Criar checkout e reconciliar pagamento | Bloqueado — depende de endpoint seguro para o portal |
