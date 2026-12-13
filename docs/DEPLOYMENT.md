@@ -41,8 +41,7 @@ Execute os scripts abaixo, nesta ordem, a partir de usb1-part1/ernestonet/script
 7. `01-hotspot-profile.rsc` — cria o perfil de usuário plano-30d, com até três sessões e sem rate-limit.
 8. Edite `18-create-local-container-template.rsc`:
    - portalOrigin: https:// seguido exatamente do dns-name em /ip cloud.
-   - encryptionKey: Base64 de 32 bytes aleatórios.
-   - ownerPhone: telefone da conta owner com DDI, somente números.
+   - encryptionKey: Base64 de 32 bytes aleatórios. Gere no Windows PowerShell com:\n\n     ```powershell\n     $b = New-Object byte[] 32\n     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)\n     [Convert]::ToBase64String($b)\n     ```\n   - ownerPhone: telefone da conta owner com DDI, somente números.
    - routerPassword: senha aleatória forte, com pelo menos 24 caracteres alfanuméricos.
    - adminCIDRs: manter 10.77.77.0/24 para a VPN WireGuard.
 9. Importe `18-create-local-container-template.rsc`. Ele cria o usuário REST dedicado, restringe www-ssl ao IP 172.31.255.2/32, desativa serviços HTTP/API desnecessários, cria envlist/mounts e configura o Container existente. O usuário REST precisa de write por limitação de permissões do RouterOS; o risco é reduzido pelo /32, HTTPS e firewall.
