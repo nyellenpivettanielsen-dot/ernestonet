@@ -1,80 +1,66 @@
 # ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
 
-Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. O portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. Runtime, root-dir, tmpdir e dados exigem volume externo ext4 aprovado. O Kingston atualmente conectado é FAT32/USB 2.0 e está bloqueado para runtime. Consulte `docs/ARCHITECTURE-DECISION.md` e `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
+Portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7.20.8. Portal, backend, cadastro e estado ficam no próprio roteador; não há VPS nem banco de aplicação externo. Provedores de pagamento, DNS/IP Cloud, certificados públicos e NTP continuam sendo serviços externos necessários.
 
-**Estado atual: código em integração e ainda não homologado no E50UG físico. Não aceitar pagamentos reais de clientes até concluir a homologação.**
+**Estado: software implementado e CI automatizado aprovado; Container ARMv5 já importado no E50UG, mas está parado e ainda não foi configurado/homologado. Não aceitar pagamentos reais.**
 
-## Requisitos
+## Configuração real conhecida do aparelho
 
-- Serviço local em Container ARMv5 no E50UG.
-- Armazenamento do Container: volume externo ext4 aprovado. A NAND tem apenas cerca de 104 MiB livres. O Kingston atual é FAT32/USB 2.0 e não está aprovado para produção; consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
-- Plano inicial R$ 15,00 por 30 dias corridos, com preço editável e persistente no painel administrativo.
-- Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
-- Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
-- Cadastro obrigatório com nome completo, telefone, e-mail e senha.
-- Janela temporária de 10 minutos por MAC para abrir o portal e concluir pagamento. Não é degustação, plano gratuito nem acesso pago.
-- Acesso normal liberado somente após confirmação server-side do provedor de pagamento.
-- Mercado Pago Pix e InfinitePay Checkout Integrado implementados como provedores selecionáveis no painel. Outros gateways precisam de adaptador próprio.
+- RouterOS 7.20.8 Long-term; CPU ARM; 512 MB RAM; 128 MB NAND.
+- WAN ether1 privada 192.168.1.178/24 atrás de gateway 192.168.1.1; confirmar CGNAT/port-forward.
+- LAN bridge 192.168.88.1/24; DHCP 192.168.88.10–192.168.88.254.
+- USB usb1-part1 em ext4, USB 2.0, cerca de 3,51 GiB livres. Documentos antigos que diziam FAT32 foram corrigidos. Ainda precisa teste de desempenho/estabilidade.
+- Container local ernestonet importado de usb1-part1/ernestonet/hotspot-pix-armv5.tar; parado; root-dir usb1-part1/ernestonet/rootfs-v2.
+- br-pix, veth-pix, rede 172.31.255.0/29 e NAT de saída já existem. **Não execute routeros/08-container-network-template.rsc**: duplicaria recursos existentes.
+- Ainda não há servidor Hotspot; perfil default existe. O perfil de usuário plano-30d será criado pelo script 01.
+- Container ainda sem envlists e mounts. Não há DNAT 8443/8444; API, API-SSL e WWW-SSL estão desativados. WWW HTTP está limitado à LAN.
+
+## Requisitos e funcionalidades
+
+- Plano inicial R$ 15,00 por 30 dias corridos; owner pode alterar o preço no painel. Novas cobranças usam o valor atualizado; pedidos existentes preservam o valor contratado.
+- Cadastro com nome completo, telefone, e-mail e senha.
+- Até três dispositivos persistentes por conta e três sessões simultâneas; o MAC/IP são validados contra a sessão ativa RouterOS.
+- Janela temporária de 10 minutos por MAC para abrir o portal e concluir pagamento. Não é plano gratuito.
+- Sem limite artificial de velocidade/franquia imposto pelo projeto.
+- Painel do cliente com validade, tempo restante e aparelhos.
+- Painel administrativo com clientes, pagamentos, sessões, bloqueio/liberação e preço.
+- Owner promove/rebaixa administradores. Admin promovido tem acesso gratuito e permissões limitadas; somente owner altera preço e credenciais de gateway.
+- Nome do aparelho é escolhido pelo cliente ou hostname DHCP real. Se indisponível, o painel informa “Não identificado pelo roteador”.
 
 ## Pagamentos e segurança
 
-**Mercado Pago:** cria cobrança Pix, exibe QR/copia e cola e consulta o status diretamente no servidor, validando ID, referência, valor e moeda.
+**Mercado Pago:** cria cobrança Pix, apresenta QR/copia e cola e consulta status diretamente no servidor, validando ID, referência, BRL e valor.
 
-**InfinitePay:** cria link de Checkout, recebe retorno do comprador e webhook HTTPS isolado na porta 8444. Como o webhook não possui assinatura, o backend consulta o endpoint oficial `/payment_check` e valida a referência e o valor original antes de liberar. O Checkout Integrado não oferece sandbox e não permite desligar totalmente cartão; o primeiro teste exige transação real de baixo valor. Se a operadora estiver sob CGNAT, o webhook de entrada não alcança o roteador; nesse caso, o comprador precisa retornar ao portal após pagar para confirmar a transação.
+**InfinitePay:** cria Checkout, recebe retorno do comprador e webhook HTTPS isolado TCP/8444. Como webhook não tem assinatura, o backend confirma no endpoint oficial /payment_check e valida pedido/valor. O Checkout Integrado não oferece sandbox; teste real exige autorização. Sob CGNAT, o webhook de entrada não chega; o comprador pode retornar ao portal para disparar confirmação server-side.
 
-Nenhum browser, QR ou webhook isolado pode declarar pagamento aprovado. Se o servidor não conseguir confirmar, o acesso permanece bloqueado. Notificações de estorno InfinitePay são sinalizadas para revisão administrativa porque o provedor não oferece consulta de estorno documentada que permita distinguir automaticamente estorno de pagamento pendente.
+Nenhum browser, QR ou webhook isolado declara pagamento aprovado. Se o backend não consegue confirmar, acesso continua bloqueado. Avisos de estorno InfinitePay ficam para revisão administrativa, pois não há consulta documentada que permita reversão automática segura.
 
-## Identificação de dispositivos
-
-O painel administrativo relaciona sessão ativa com nome completo, telefone e e-mail da conta, MAC e IP observados no RouterOS, hostname DHCP quando fornecido e tempo conectado. O cliente pode escolher um nome para o aparelho. Se o RouterOS não fornecer hostname e o cliente não tiver nomeado o dispositivo, a interface mostra “Não identificado pelo roteador”; não inventa marca, modelo ou proprietário.
-
-## Estado técnico
-
-O serviço Go ARMv5 mantém ledger de créditos de 30 dias, renovações, vencimento e provisionamento via RouterOS REST HTTPS. Credenciais de pagamento e senhas ficam cifradas com AES-256-GCM no estado local. O painel administrativo usa login individual por telefone/senha da conta, sessão aleatória em cookie Secure/HttpOnly/SameSite=Strict (8 h), allowlist CIDR opcional, rate limit e VPN WireGuard recomendada para acesso remoto. O owner promove/rebaixa administradores; admins promovidos têm acesso gratuito e permissões limitadas. Somente owner altera preço e credenciais de gateways.
-
-O CI valida sintaxe JavaScript, testes Go com race detector, go vet, compilação linux/arm/v5 e construção da imagem Docker. **CI aprovado não equivale a teste físico.**
-
-## Administração e acesso remoto
-
-A conta owner é identificada por `ADMIN_OWNER_PHONE`, que deve corresponder ao telefone da conta principal cadastrada no portal. Cadastre essa conta antes de iniciar o serviço. O painel não usa Basic Auth nem uma senha administrativa global: cada administrador entra com a própria conta. O acesso remoto deve passar por WireGuard e HTTPS; não exponha REST, WinBox, SSH ou API RouterOS à WAN.
-
-## Limites físicos
-
-O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O Kingston atual é USB 2.0/FAT32: a montagem funciona, mas isso não comprova compatibilidade com o filesystem Linux exigido pelo rootfs, nem atende à velocidade sequencial recomendada. Nenhuma formatação ou implantação foi autorizada.
+Credenciais e senhas ficam cifradas com AES-256-GCM no state.json. Tokens nunca ficam no repositório/envlist; configurar no painel owner.
 
 ## Estrutura
 
-- `local-service/`: backend Go, adaptadores Mercado Pago/InfinitePay, painel administrativo e imagem ARMv5.
-- `hotspot/`: portal de cadastro/login, painel do cliente, janela temporária de pagamento e checkout.
-- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, preflight USB (`23-usb-storage-preflight.rsc`), diretórios externos, backup USB, VPN administrativa WireGuard (`24-wireguard-admin-template.rsc`), implantação e atualizador GHCR (`22-update-container-template.rsc`).
-- `docs/DEPLOYMENT.md`: implantação controlada.
-- `docs/UPDATES.md`: publicação de versões no GitHub Container Registry e atualização/rollback da imagem pelo RouterOS.
-- `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
-- `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
-- `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
-- `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
-- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do Kingston, requisitos de filesystem, separação de runtime e backup e sequência segura.
+- local-service/: backend Go, adaptadores de pagamento, painel administrativo e Dockerfile ARMv5.
+- hotspot/: portal de cadastro/login, painel do cliente, checkout e recursos.
+- routeros/: scripts de diagnóstico, Hotspot, certificados, REST, Container, backup, WireGuard e atualização.
+- docs/DEPLOYMENT.md: implantação controlada baseada no estado real do E50UG.
+- docs/E50UG-CURRENT-STATE.md: checkpoint e bloqueios conhecidos.
+- docs/ACCEPTANCE-TESTS.md: homologação física.
+- docs/LOCAL-SERVICE-SECURITY.md: segurança, TLS, REST e painel.
+- docs/USB-BACKUP-RESTORE.md: backup e restauração.
+- docs/USB-RUNTIME-AND-BACKUP-PLAN.md: avaliação de armazenamento e redundância.
 
 ## Antes de executar
 
-1. Não resetar o MikroTik.
-2. Preservar o conteúdo existente do Kingston e manter cópia externa verificada antes de qualquer operação destrutiva. Seguir `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
-3. Executar somente `routeros/00-preflight.rsc`.
-4. Conferir portas, bridge, DHCP, rotas, DNS, disco, device-mode e arquivos existentes.
-5. Confirmar o tipo de WAN com o provedor (DHCP, PPPoE, IP estático, VLAN ou vínculo MAC).
-6. Seguir `docs/DEPLOYMENT.md` e concluir todos os testes físicos antes de aceitar clientes.
+1. Não resetar nem formatar o roteador/USB.
+2. Obter backup externo verificado.
+3. Ler docs/E50UG-CURRENT-STATE.md e docs/DEPLOYMENT.md.
+4. Executar somente preflights de leitura antes de qualquer alteração.
+5. Não executar template 08 (rede já existe).
+6. Não executar templates que criem hotspot-pix-service, usem NAND/flash ou substituam rootfs-v2.
+7. Nunca enviar tokens, senhas, CPF, dados de clientes ou export sensível para GitHub/chat.
 
-Nunca comite tokens, senhas, CPF, dados de clientes ou exports sensíveis. Não compartilhe credenciais em chat.
+## CI e limite de homologação
 
-## Links úteis
+O workflow valida sintaxe JavaScript, testes Go com race detector, go vet, cross-build linux/arm/v5 e criação do TAR Docker. CI verde não comprova funcionamento do RouterOS real, certificado, rede do provedor, pagamento, webhook, reboot ou restauração. O E50UG ainda precisa homologação completa antes de aceitar clientes.
 
-- [Guia de implantação](docs/DEPLOYMENT.md)
-- [Estado de implementação](docs/IMPLEMENTATION-STATUS.md)
-- [Matriz de requisitos](docs/REQUIREMENTS-MATRIX.md)
-- [Testes de aceitação](docs/ACCEPTANCE-TESTS.md)
-- [Backup USB](docs/USB-BACKUP-RESTORE.md)
-- [MikroTik Container docs](https://manual.mikrotik.com/docs/containers/)
-- [E50UG / hEX Refresh](https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh)
-- [Documentação Checkout InfinitePay](https://www.infinitepay.io/checkout-documentacao)
-
-A implementação foi integrada à branch `main` pela PR #2. O código passou no CI automatizado, mas ainda não foi instalado nem homologado no E50UG físico. Não aceitar pagamentos reais até concluir a homologação. Nenhum dado de cliente ou pagamento fictício é usado pelo backend; os dados do painel vêm do cadastro local e das sessões reais do RouterOS.
+Links: [Implantação](docs/DEPLOYMENT.md) · [Estado atual](docs/E50UG-CURRENT-STATE.md) · [Testes de aceitação](docs/ACCEPTANCE-TESTS.md) · [Backup/restauração](docs/USB-BACKUP-RESTORE.md) · [MikroTik Containers](https://manual.mikrotik.com/docs/containers/).
