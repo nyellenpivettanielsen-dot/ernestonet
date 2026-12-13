@@ -91,6 +91,10 @@ func main() {
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
 
+	if ownerAcct, ok := store.getAccount(ownerPhone); ok && ownerAcct.Role != "owner" {
+		log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment")
+	}
+
 	initialPriceCents, err := strconv.ParseInt(envOr("PRICE_CENTS", "1500"), 10, 64)
 	if err != nil || initialPriceCents < 100 { log.Fatal("PRICE_CENTS must be an integer of at least 100") }
 	priceCents := store.getPriceCents()
