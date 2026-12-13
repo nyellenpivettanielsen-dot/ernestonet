@@ -62,7 +62,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 1. Conferir LAN, WAN e endereços antes do template 08. Ele cria VETH/bridge privada 172.31.255.0/29, NAT, encaminhamento da API local 8443 e encaminhamento WAN isolado da porta 8444 para o webhook InfinitePay.
 2. Executar routeros/09-rest-certificate-template.rsc. Cria CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para usb1-part1/ernestonet/certs/router-ca.crt. O script exige ext4 e diretório criado pelo template 16; a chave privada da CA não permanece no volume do Container.
 3. Executar routeros/10-rest-user-template.rsc. Usuário dedicado e serviço www-ssl limitado ao VETH; API, API-SSL, FTP, Telnet e WWW desativados.
-4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs e reinicia Container somente quando fingerprint mudar.
+4. Salvar `routeros/14-export-api-cert-oficial.rsc` como `flash/hotspot-pix/refresh-api-cert.rsc` e executar o import. Exporta `api.crt/api.key` para `usb1-part1/ernestonet/certs` e reinicia o Container somente quando o fingerprint mudar. A chave TLS é exportada sem senha porque o serviço Go espera PEM padrão; proteja o volume e os backups.
 5. Salvar esse script no RouterOS como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
 
 ## Etapa 5 — VPN administrativa WireGuard
