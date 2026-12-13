@@ -103,14 +103,14 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que IP fora da allowlist não consegue acessar a tela nem as APIs administrativas.
 - [ ] Confirmar HTTPS confiável em 443, 8443 e 8444.
 - [ ] Confirmar CORS restrito à origem do portal.
-- [ ] Confirmar admin Basic Auth, allowlist CIDR, 404 fora da allowlist e 401 para senha errada.
+- [ ] Confirmar login individual por telefone/senha, cookie Secure/HttpOnly/SameSite=Strict, expiração/logout, rate limit, papel owner/admin e firewall/VPN; testar 401 sem sessão e 404 fora da allowlist quando configurada.
 - [ ] Confirmar que WAN:8444 só alcança o handler webhook; WAN não alcança /admin nem as APIs de clientes.
 - [ ] Confirmar que REST/Winbox/SSH não são acessíveis pela rede de clientes nem pela WAN.
 - [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e DATA_ENCRYPTION_KEY não aparecem em logs, HTML, JS ou Git.
 - [ ] Testar backup USB e restauração integral.
 - [ ] Testar reboot, queda de energia, falha de internet, DNS, Mercado Pago, InfinitePay e REST.
 - [ ] Testar reembolso/chargeback Mercado Pago e revisão manual de estorno InfinitePay.
-- [ ] Confirmar retenção e ausência de escrita excessiva na NAND.
+- [ ] Confirmar root-dir/tmpdir/state/certificados no volume externo ext4 aprovado, espaço livre, estabilidade e ausência de gravação do runtime na NAND.
 - [ ] Documentar rollback.
 
 ## Critério de liberação
