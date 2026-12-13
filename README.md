@@ -33,12 +33,13 @@ HTML/CSS/JavaScript podem ser hospedados no Hotspot. RouterOS oferece Hotspot, s
 - [x] Implementação antiga preservada na branch principal.
 - [x] Auditoria somente leitura do equipamento adicionada em `routeros/30-native-capability-audit.rsc`.
 - [x] Bloqueio de endpoints HTTP dinâmicos documentado em `docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md`.
-- [ ] Prova de conceito RouterOS para HTTPS, JSON, credenciais e persistência.
+- [x] Script de prova nao destrutiva para JSON e HTTPS outbound criado em `routeros/31-native-primitives-probe.rsc`.
+- [ ] Executar a prova no E50UG e registrar resultado; isso ainda nao valida credenciais, persistencia transacional ou gateways.
 - [ ] Implementação nativa de cadastro/autenticação e dados.
 - [ ] Implementação nativa de pagamentos e confirmação.
 - [ ] Painéis, papéis e gerenciamento remoto.
 - [ ] Testes de aceitação completos no E50UG físico.
 
-Consulte [inventário do que já existe para reaproveitar](docs/REUSE-INVENTORY.md), [relatório de exposição de credenciais](docs/SECRET-EXPOSURE-REPORT.md), [plano de migração](docs/NATIVE-ROUTEROS-MIGRATION.md), [matriz de paridade](docs/NATIVE-FEATURE-PARITY.md), [estado](docs/IMPLEMENTATION-STATUS.md), [bloqueio de endpoints dinâmicos](docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md), [auditoria RouterOS](routeros/30-native-capability-audit.rsc) e [testes](docs/ACCEPTANCE-TESTS.md).
+Consulte [inventário do que já existe para reaproveitar](docs/REUSE-INVENTORY.md), [relatório de exposição de credenciais](docs/SECRET-EXPOSURE-REPORT.md), [plano de migração](docs/NATIVE-ROUTEROS-MIGRATION.md), [matriz de paridade](docs/NATIVE-FEATURE-PARITY.md), [estado](docs/IMPLEMENTATION-STATUS.md), [bloqueio de endpoints dinâmicos](docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md), [auditoria RouterOS](routeros/30-native-capability-audit.rsc), [prova JSON/HTTPS outbound](routeros/31-native-primitives-probe.rsc) e [testes](docs/ACCEPTANCE-TESTS.md).
 
 **Não instalar a branch de migração nem aceitar pagamentos reais antes da homologação completa.**
