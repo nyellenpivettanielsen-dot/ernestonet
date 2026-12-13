@@ -27,6 +27,20 @@
     :local newCert [/file find where name=($certDir . "/api-next.crt")]
     :local newKey [/file find where name=($certDir . "/api-next.key")]
     :if ([:len $newCert] = 0 || [:len $newKey] = 0) do={ :error ("Falha ao exportar chave/certificado " . $certName . "; arquivos anteriores foram preservados.") }
+    # O Go TLS precisa enviar o intermediário junto com o certificado leaf.
+    # No certificado IP Cloud atual, o emissor é YR1.
+    :local intermediateIDs [/certificate find where common-name="YR1"]
+    :if ([:len $intermediateIDs] = 0) do={ :error "Certificado intermediário YR1 ausente; não substitua api.crt/api.key." }
+    :local intermediateID [:pick $intermediateIDs ([:len $intermediateIDs] - 1)]
+    :foreach f in=[/file find where name=($certDir . "/api-chain.crt")] do={ /file remove $f }
+    /certificate export-certificate $intermediateID file-name=($certDir . "/api-chain")
+    :delay 2s
+    :local chainFile [/file find where name=($certDir . "/api-chain.crt")]
+    :if ([:len $chainFile] = 0) do={ :error "Falha ao exportar o intermediário YR1; certificados anteriores preservados." }
+    :local leafPEM [/file get $newCert contents]
+    :local intermediatePEM [/file get $chainFile contents]
+    /file set $newCert contents=($leafPEM . "\r\n" . $intermediatePEM)
+    /file remove $chainFile
     :foreach f in=[/file find where name=($certDir . "/api.crt")] do={ /file remove $f }
     :foreach f in=[/file find where name=($certDir . "/api.key")] do={ /file remove $f }
     /file set $newCert name=($certDir . "/api.crt")
