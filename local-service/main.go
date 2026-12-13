@@ -756,7 +756,7 @@ func (a *app) provisionOrder(ctx context.Context, o order) error {
 	}
 	if acct.Email == "" { acct.Email = current.Email }
 	if !hasGrant(acct.Grants, current.PublicID) {
-		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt})
+		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt, DurationHours:30*24})
 	}
 	acct.ExpiresAt, acct.LastPaymentID = recomputeExpiry(acct)
 	if acct.ExpiresAt.IsZero() || !acct.ExpiresAt.After(time.Now().UTC()) {
@@ -790,7 +790,9 @@ func recomputeExpiry(acct account) (time.Time, string) {
 	for _, grant := range grants {
 		if grant.Reversed || grant.ApprovedAt.IsZero() { continue }
 		if expiry.Before(grant.ApprovedAt) { expiry = grant.ApprovedAt }
-		expiry = expiry.Add(30*24*time.Hour)
+		duration := planDuration
+		if grant.DurationHours > 0 { duration = time.Duration(grant.DurationHours) * time.Hour } else { duration = 24 * time.Hour } // legacy grants retain their original 24-hour entitlement
+		expiry = expiry.Add(duration)
 		lastID = grant.PaymentID
 	}
 	return expiry, lastID
