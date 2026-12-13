@@ -111,6 +111,9 @@ func TestRouterOSRESTUpsertAndExpiryCalls(t *testing.T) {
 		case r.Method==http.MethodDelete && r.URL.Path=="/ip/hotspot/active/*B2":
 			deleted=true
 			w.WriteHeader(http.StatusNoContent)
+		case r.Method==http.MethodGet && r.URL.Path=="/ip/hotspot/cookie":
+			w.Header().Set("Content-Type","application/json")
+			_,_=w.Write([]byte("[]"))
 		default:
 			http.Error(w,"unexpected route",http.StatusNotFound)
 		}
