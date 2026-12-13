@@ -136,7 +136,7 @@ func main() {
 			a.infinitePayWebhook(w, r)
 		}),
 		ReadHeaderTimeout:5*time.Second, ReadTimeout:10*time.Second,
-		WriteTimeout:15*time.Second, IdleTimeout:30*time.Second,
+		WriteTimeout:15*time.Second, IdleTimeout:30*time.Second, MaxHeaderBytes:16 << 10,
 		TLSConfig:&tls.Config{MinVersion:tls.VersionTLS12, Certificates:[]tls.Certificate{tlsCertificate}},
 	}
 	go func() {
@@ -183,6 +183,7 @@ func main() {
 		ReadTimeout: 10*time.Second,
 		WriteTimeout: 30*time.Second,
 		IdleTimeout: 60*time.Second,
+		MaxHeaderBytes: 16 << 10,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{tlsCertificate}},
 	}
 	log.Printf("local payment and admin API listening with HTTPS")
