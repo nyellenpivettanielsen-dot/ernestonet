@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"bytes"
 	"encoding/json"
 	"encoding/pem"
@@ -105,4 +106,117 @@ func TestDemotingPromotedAdminRestoresStillValidPaidPlan(t *testing.T) {
  if _,err:=store.promoteAccount(a.Phone,"55599990000","*A2");err!=nil{t.Fatal(err)}
  demoted,err:=store.demoteAccount(a.Phone);if err!=nil{t.Fatal(err)}
  if demoted.Disabled||demoted.Role!="customer"||!demoted.ExpiresAt.Equal(expiry){t.Fatalf("valid paid entitlement was not restored: %+v",demoted)}
+}
+
+
+func TestPromotedAdminGetsRouterOSHotspotUserAndRetainsPaidTime(t *testing.T) {
+ var created map[string]string
+ server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  w.Header().Set("Content-Type", "application/json")
+  switch {
+  case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/user":
+   _, _ = w.Write([]byte("[]"))
+  case r.Method == http.MethodPut && r.URL.Path == "/ip/hotspot/user":
+   _ = json.NewDecoder(r.Body).Decode(&created)
+   _, _ = w.Write([]byte("{\".id\":\"*A1\"}"))
+  default:
+   http.Error(w, "unexpected route", http.StatusNotFound)
+  }
+ }))
+ defer server.Close()
+ cert := pem.EncodeToMemory(&pem.Block{Type:"CERTIFICATE", Bytes:server.Certificate().Raw})
+ caPath := filepath.Join(t.TempDir(), "router-ca.pem")
+ if err := os.WriteFile(caPath, cert, 0600); err != nil { t.Fatal(err) }
+ router, err := newRouterOSClient(server.URL, "svc", "secret", caPath)
+ if err != nil { t.Fatal(err) }
+ vault, err := newPasswordVault("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+ if err != nil { t.Fatal(err) }
+ cipher, err := vault.seal("customer-password")
+ if err != nil { t.Fatal(err) }
+ store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+ if err != nil { t.Fatal(err) }
+ expiry := time.Now().UTC().Add(12*24*time.Hour)
+ target := account{Phone:"55511112222", Name:"Cliente", PasswordCipher:cipher, ExpiresAt:expiry, Grants:[]paymentGrant{{PaymentID:"paid-before-promotion", ApprovedAt:time.Now().UTC(), DurationHours:30*24}}}
+ if err := store.putAccount(target); err != nil { t.Fatal(err) }
+ a := &app{router:router, vault:vault, store:store, profile:"plano-30d", ownerPhone:"55599990000"}
+ body := bytes.NewBufferString(`{"phone":"55511112222"}`)
+ req := httptest.NewRequest(http.MethodPost, "https://portal.example/admin/api/accounts/promote", body)
+ req = req.WithContext(context.WithValue(req.Context(), adminIdentityKey{}, adminIdentity{Phone:"55599990000", Role:"owner"}))
+ rec := httptest.NewRecorder()
+ a.adminPromoteAccount(rec, req)
+ if rec.Code != http.StatusOK { t.Fatalf("promote status=%d body=%s", rec.Code, rec.Body.String()) }
+ got, ok := store.getAccount(target.Phone)
+ if !ok || got.Role!="admin" || got.Disabled || got.RouterOSUserID!="*A1" || !got.ExpiresAt.Equal(expiry) || len(got.Grants)!=1 { t.Fatalf("unexpected promoted account: %+v", got) }
+ if created["name"]!=target.Phone || created["disabled"]!="false" || created["comment"]!="ErnestoNet admin free access" { t.Fatalf("RouterOS user not provisioned as free admin: %+v", created) }
+}
+
+func TestDemotingAdminDisablesAndDisconnectsRouterOSUserWithoutPaidPlan(t *testing.T) {
+ var patched bool
+ server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  w.Header().Set("Content-Type", "application/json")
+  switch {
+  case r.Method == http.MethodPatch && r.URL.Path == "/ip/hotspot/user/*A1":
+   var body map[string]string
+   _ = json.NewDecoder(r.Body).Decode(&body)
+   patched = body["disabled"]=="true"
+   w.WriteHeader(http.StatusNoContent)
+  case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/active":
+   _, _ = w.Write([]byte("[]"))
+  default:
+   http.Error(w, "unexpected route", http.StatusNotFound)
+  }
+ }))
+ defer server.Close()
+ cert := pem.EncodeToMemory(&pem.Block{Type:"CERTIFICATE", Bytes:server.Certificate().Raw})
+ caPath := filepath.Join(t.TempDir(), "router-ca.pem")
+ if err := os.WriteFile(caPath, cert, 0600); err != nil { t.Fatal(err) }
+ router, err := newRouterOSClient(server.URL, "svc", "secret", caPath)
+ if err != nil { t.Fatal(err) }
+ store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+ if err != nil { t.Fatal(err) }
+ target := account{Phone:"55511112222", Role:"admin", PasswordCipher:"cipher", RouterOSUserID:"*A1"}
+ if err := store.putAccount(target); err != nil { t.Fatal(err) }
+ a := &app{router:router, store:store, ownerPhone:"55599990000"}
+ body := bytes.NewBufferString(`{"phone":"55511112222"}`)
+ req := httptest.NewRequest(http.MethodPost, "https://portal.example/admin/api/accounts/demote", body)
+ req = req.WithContext(context.WithValue(req.Context(), adminIdentityKey{}, adminIdentity{Phone:"55599990000", Role:"owner"}))
+ rec := httptest.NewRecorder()
+ a.adminDemoteAccount(rec, req)
+ if rec.Code != http.StatusOK { t.Fatalf("demote status=%d body=%s", rec.Code, rec.Body.String()) }
+ got, ok := store.getAccount(target.Phone)
+ if !ok || got.Role!="customer" || !got.Disabled { t.Fatalf("demotion did not revoke free access: %+v", got) }
+ if !patched { t.Fatal("RouterOS Hotspot user was not disabled") }
+}
+
+func TestPromotedAdminCanUseHotspotDashboardWithoutExpiry(t *testing.T) {
+ server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  w.Header().Set("Content-Type", "application/json")
+  switch {
+  case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/active":
+   _, _ = w.Write([]byte("[{\".id\":\"*A1\",\"user\":\"55511112222\",\"address\":\"192.0.2.20\",\"mac-address\":\"AA:BB:CC:DD:EE:FF\"}]"))
+  case r.Method == http.MethodGet && r.URL.Path == "/ip/dhcp-server/lease":
+   _, _ = w.Write([]byte("[]"))
+  default:
+   http.Error(w, "unexpected route", http.StatusNotFound)
+  }
+ }))
+ defer server.Close()
+ cert := pem.EncodeToMemory(&pem.Block{Type:"CERTIFICATE", Bytes:server.Certificate().Raw})
+ caPath := filepath.Join(t.TempDir(), "router-ca.pem")
+ if err := os.WriteFile(caPath, cert, 0600); err != nil { t.Fatal(err) }
+ router, err := newRouterOSClient(server.URL, "svc", "secret", caPath)
+ if err != nil { t.Fatal(err) }
+ store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+ if err != nil { t.Fatal(err) }
+ acct := account{Phone:"55511112222", Role:"admin", PasswordCipher:"cipher", Devices:[]registeredDevice{{MAC:"AA:BB:CC:DD:EE:FF",Name:"Celular"}}}
+ if err := store.putAccount(acct); err != nil { t.Fatal(err) }
+ a := &app{router:router, store:store, deviceLimiter:newRateLimiter(20,time.Minute)}
+ body := bytes.NewBufferString(`{"phone":"55511112222","ip":"192.0.2.20"}`)
+ req := httptest.NewRequest(http.MethodPost, "https://portal.example/api/v1/dashboard/session", body)
+ rec := httptest.NewRecorder()
+ a.customerDashboard(rec, req)
+ if rec.Code != http.StatusOK { t.Fatalf("customer dashboard status=%d body=%s", rec.Code, rec.Body.String()) }
+ var dashboard map[string]any
+ if err := json.Unmarshal(rec.Body.Bytes(), &dashboard); err != nil { t.Fatal(err) }
+ if dashboard["free_access"] != true || dashboard["status"] != "active" { t.Fatalf("free admin dashboard data incorrect: %+v", dashboard) }
 }
