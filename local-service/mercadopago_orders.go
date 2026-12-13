@@ -42,6 +42,10 @@ type mpOrderSearchResponse struct {
 	Data []mpOrderResponse `json:"data"`
 }
 
+func isMPOrderID(id string) bool {
+	return strings.HasPrefix(id, "ORD") && isMPResourceID(id)
+}
+
 func amountString(cents int64) string {
 	return fmt.Sprintf("%d.%02d", cents/100, cents%100)
 }
@@ -62,8 +66,8 @@ func mpOrderLocalStatus(data mpOrderResponse, expectedReference string, expected
 	if data.ID == "" || data.ExternalReference != expectedReference {
 		return "", time.Time{}, fmt.Errorf("Mercado Pago order identity did not match the local order")
 	}
-	if data.CountryCode != "" && data.CountryCode != "BRA" {
-		return "", time.Time{}, fmt.Errorf("Mercado Pago order country is not Brazil")
+	if data.CountryCode != "BRA" {
+		return "", time.Time{}, fmt.Errorf("Mercado Pago order country is missing or is not Brazil")
 	}
 	total, ok := amountToCents(data.TotalAmount)
 	if !ok || total != expectedAmount {
@@ -164,8 +168,8 @@ func (p *paymentClient) createMPOrder(ctx context.Context, req createPaymentRequ
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1024*1024)).Decode(&result); err != nil {
 		return order{}, err
 	}
-	if result.ExternalReference != publicID {
-		return order{}, fmt.Errorf("Mercado Pago Orders response reference did not match")
+	if !isMPOrderID(result.ID) || result.ExternalReference != publicID {
+		return order{}, fmt.Errorf("Mercado Pago Orders response identity or reference did not match")
 	}
 	total, ok := amountToCents(result.TotalAmount)
 	if !ok || total != price {
@@ -277,7 +281,7 @@ func (p *paymentClient) findMPOrderByExternalReference(ctx context.Context, refe
 			continue
 		}
 		total, ok := amountToCents(item.TotalAmount)
-		if !ok || total != expectedAmount || item.ID == "" || (item.CountryCode != "" && item.CountryCode != "BRA") {
+		if !ok || total != expectedAmount || !isMPOrderID(item.ID) || item.CountryCode != "BRA" {
 			continue
 		}
 		status, approvedAt, statusErr := mpOrderLocalStatus(item, reference, expectedAmount)
