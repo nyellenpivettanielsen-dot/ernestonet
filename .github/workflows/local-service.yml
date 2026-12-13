@@ -69,16 +69,34 @@ jobs:
           file dist/payment-service
           du -h dist/payment-service
       - uses: docker/setup-buildx-action@v3
-      - name: Build Docker-compatible ARMv5 image archive
+      - name: Build and convert ARMv5 image to Docker archive
         run: |
-          docker buildx build --platform linux/arm/v5 --load --tag ernestonet:armv5 .
-          docker save --output dist/hotspot-pix-armv5.tar ernestonet:armv5
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          docker buildx build --platform linux/arm/v5 --output type=oci,dest=dist/hotspot-pix-armv5.oci.tar .
+          skopeo copy oci-archive:dist/hotspot-pix-armv5.oci.tar docker-archive:dist/hotspot-pix-armv5.tar:ernestonet:armv5
           tar -tf dist/hotspot-pix-armv5.tar | grep -qx 'manifest.json'
-          if tar -tf dist/hotspot-pix-armv5.tar | grep -q '^oci-layout$'; then
-            echo "Unexpected OCI layout archive; expected Docker archive."
+          if tar -tf dist/hotspot-pix-armv5.tar | grep -qE '^(oci-layout|index.json)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotspot-pix-armv5-docker-archive
+          path: |
+            local-service/dist/payment-service
+            local-service/dist/hotspot-pix-armv5.tar
+          retention-days: 30
+      - name: Update ErnestoNetARMv5 release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload ErnestoNetARMv5 dist/hotspot-pix-armv5.tar --clobber
+; then
+            echo "Unexpected OCI metadata in Docker archive."
             exit 1
           fi
+          docker-archive-manifest="$(tar -xOf dist/hotspot-pix-armv5.tar manifest.json)"
+          echo "$docker-archive-manifest" | grep -q 'ernestonet'
           du -h dist/hotspot-pix-armv5.tar
+          rm -f dist/hotspot-pix-armv5.oci.tar
       - uses: actions/upload-artifact@v4
         with:
           name: hotspot-pix-armv5-docker-archive
