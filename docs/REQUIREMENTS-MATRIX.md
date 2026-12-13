@@ -2,36 +2,37 @@
 
 | Requisito | Meta | Estado do código | Validação ainda necessária |
 |---|---|---|---|
-| Hospedagem | Tudo no E50UG | Container local ARMv5 | Pacote, NAND, desempenho e reboot físico |
-| Armazenamento | NAND; USB só backup | root-dir + mounts locais e backup USB | Espaço real, desgaste e restauração |
+| Hospedagem | Serviço local no E50UG | Backend Go e portal preparados para Container ARMv5 | Instalar e homologar no roteador |
+| Armazenamento | Volume externo ext4 aprovado | Templates 16/18/23; Kingston FAT32 bloqueado | SSD/ext4, desempenho, estabilidade e restore |
+| Backup | Cópia recuperável fora do runtime | Template 06 cria backup criptografado | Segunda cópia física, hashes e restauração |
 | WAN/LAN | Provedor → MikroTik → AP | Templates de rede e VETH | Topologia, PPPoE/VLAN, firewall e NAT |
 | Portal | Português, CHAP/HTTPS | Implementado | Certificado e Hotspot real |
 | Cadastro | Nome, telefone, e-mail e senha | API local e painel do cliente | Testar cadastro e recuperação |
-| Preço | R$ 15,00 inicial, editável pelo administrador | Valor persistido no state.json e atualizado nos dois gateways para novas cobranças | Testar alteração, reinício e pedidos já criados |
-| Validade | 30 dias corridos | Ledger soma créditos de 720 horas por aprovação; créditos legados preservam a duração original | NTP, reboot, renovação e concorrência |
+| Preço | R$ 15,00 inicial, editável | Persistido no state.json e aplicado a novas cobranças | Testar alteração, reinício e pedidos existentes |
+| Validade | 30 dias corridos | Ledger soma 720 horas por aprovação | NTP, reboot, renovação e concorrência |
 | Velocidade | Sem limite do projeto | Perfil sem rate-limit | Verificar filas/limites globais |
-| Aparelhos | 3 MACs por conta e até 3 sessões | MAC observado pelo RouterOS; hostname DHCP; nome salvo pelo cliente | Testar 1/2/3/4 MACs, MAC privado, hostname e remoção |
-| Janela de pagamento | 10 min por MAC para concluir compra | RouterOS trial 10m, rotulado como acesso temporário para pagamento | Validar limite e retorno ao portal em hardware |
-| Mercado Pago | Pix | Criação, QR, consulta server-side e validação de referência/valor/moeda | Credenciais sandbox e produção |
-| InfinitePay | Checkout Pix/link | Link de pagamento, retorno e webhook isolado; /payment_check valida server-side | Sem sandbox; compra real baixa, webhook público e CGNAT |
-| Outros gateways | Arquitetura extensível | Adaptador específico necessário por gateway | Implementar e testar cada provedor |
-| Confirmação | Nunca confiar no browser/webhook sozinho | Mercado Pago consultado por API; InfinitePay validada em payment_check | Testes de pagamento real e respostas adversas |
+| Aparelhos | 3 MACs por conta e até 3 sessões | MAC observado pelo RouterOS; hostname DHCP; nome do cliente | Testar 1/2/3/4 MACs, MAC privado e remoção |
+| Janela de pagamento | 10 min por MAC | Trial RouterOS de 10 minutos | Validar limite e retorno ao portal |
+| Mercado Pago | Pix | Criação, QR, consulta server-side e validação | Credenciais sandbox e produção |
+| InfinitePay | Checkout Pix/link | Checkout, retorno, webhook isolado e payment_check | Sem sandbox; compra real baixa, webhook e CGNAT |
+| Confirmação | Nunca confiar no browser/webhook sozinho | Validação server-side | Testes adversos e pagamentos reais autorizados |
 | Provisionamento | Só após pagamento confirmado | RouterOS REST HTTPS | Certificado e usuário REST no E50UG |
-| Reembolso | Não manter acesso indevido | Mercado Pago reconcilia; InfinitePay sinaliza aviso para revisão manual | Testar estorno em cada gateway |
+| Reembolso | Não manter acesso indevido | Mercado Pago reconcilia; InfinitePay pode exigir revisão | Testar estorno em cada gateway |
 | Painel cliente | Conta, validade, dispositivos | Implementado | Testar Android/iOS/Windows |
-| Painel administrativo | Cliente, sessão, dispositivo, pagamento, bloqueio/liberação e preço editável | Basic Auth obrigatório, allowlist CIDR, preço persistente e atualização central | Validar autenticação, alteração de preço e ações reais no roteador |
-| Segurança | Segredos protegidos | AES-GCM, HTTPS, Basic Auth, allowlist, rate limit | Revisão física de firewall e segredos |
-| Produção | Seguro e repetível | Não aprovado | Homologação física completa |
+| Painel administrativo | Clientes, sessões, pagamentos, bloqueio/liberação e preço | Proteção por autenticação, allowlist e rate limit | Validar ações reais no roteador |
+| Papéis | Owner e admins limitados | Promoção/rebaixamento pelo owner; admin promovido gratuito | Testar permissões e isolamento |
+| Acesso remoto | Administração segura | HTTPS e documentação VPN/allowlist | Configurar VPN, firewall e certificado |
+| Produção | Seguro e repetível | Ainda não homologado | Homologação física completa |
 
 ## Templates RouterOS
 
 - routeros/00-preflight.rsc
 - routeros/01-hotspot-profile.rsc
-- routeros/03-walled-garden-mercadopago.rsc (checkout hospedado InfinitePay somente)
+- routeros/03-walled-garden-mercadopago.rsc
 - routeros/04-admin-security-template.rsc
 - routeros/06-usb-backup-template.rsc
 - routeros/07-enable-required-device-mode.rsc
-- routeros/08-container-network-template.rsc (inclui encaminhamento isolado do webhook 8444)
+- routeros/08-container-network-template.rsc
 - routeros/09-rest-certificate-template.rsc
 - routeros/10-rest-user-template.rsc
 - routeros/11-time-sync-template.rsc
@@ -45,7 +46,9 @@
 - routeros/19-start-local-container-template.rsc
 - routeros/20-hotspot-server-template.rsc
 - routeros/21-trial-10min-template.rsc
+- routeros/22-update-container-template.rsc
+- routeros/23-usb-storage-preflight.rsc
 
 ## Critério de liberação
 
-Todos os testes físicos e de aceitação devem passar. A instalação na NAND é exceção à recomendação do fabricante e só pode avançar se houver margem de armazenamento suficiente. Não aceitar pagamentos reais antes da homologação.
+A instalação só pode avançar com armazenamento externo aprovado, backup independente verificado, topologia conhecida, pacote/device-mode corretos e testes físicos aprovados. Não aceitar pagamentos reais antes da homologação.
