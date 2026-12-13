@@ -1,6 +1,6 @@
 # ErnestoNet — serviço local de pagamentos e Hotspot
 
-Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, estado, credenciais cifradas e certificados ficam no próprio roteador. Não usa VPS nem banco de aplicação externo. A NAND é usada por requisito do projeto e o USB fica reservado a backup.
+Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, estado e certificados ficam no MikroTik; não há VPS nem banco de aplicação externo. Runtime, root-dir, tmpdir, estado e certificados exigem volume externo ext4 aprovado. O Kingston observado é FAT32/USB 2.0 e está bloqueado para runtime.
 
 **Status: código em integração e ainda não homologado no E50UG físico. Não ativar cobranças reais antes de concluir os testes de aceitação.**
 
@@ -17,7 +17,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 - Provisionamento no RouterOS somente após confirmação server-side; pagamento pendente, recusado, vencido ou não confirmado não libera usuário Hotspot.
 - Ledger de créditos de 30 dias, renovação, expiração automática, reconciliação do Mercado Pago e tratamento de estorno conforme capacidade de cada provedor.
 - Janela de acesso temporário de 10 minutos por MAC para o cliente abrir o portal e concluir o pagamento. Não é degustação, plano gratuito nem comprovante de pagamento.
-- Painel administrativo protegido por HTTPS, Basic Auth, allowlist CIDR e rate limit.
+- Painel administrativo com login individual por telefone/senha, sessão aleatória em cookie Secure/HttpOnly/SameSite=Strict por oito horas, rate limit e allowlist CIDR opcional. Acesso remoto deve usar WireGuard e HTTPS; admins promovidos têm permissões limitadas e acesso gratuito.
 
 ## Provedores e limites de confirmação
 
@@ -44,7 +44,8 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `DATA_FILE`: padrão `/var/lib/hotspot/state.json`.
 - `LISTEN_ADDR`: API local em `:8443`.
 - `INFINITEPAY_WEBHOOK_URL`: opcional; padrão `PORTAL_ORIGIN:8444/api/v1/webhooks/infinitepay`. Deve ser HTTPS público e encaminhado ao listener isolado.
-- `ADMIN_USERNAME` (padrão `ernestomasterbo`), `ADMIN_PASSWORD`, `ADMIN_ALLOWED_CIDRS`: credenciais e IPs/CIDRs administrativos. Nunca use a rede inteira dos clientes.
+- `ADMIN_OWNER_PHONE`: telefone normalizado da conta principal cadastrada no portal; obrigatório para inicializar o serviço e atribuir o papel owner.
+- `ADMIN_ALLOWED_CIDRS`: lista opcional de IPs/CIDRs administrativos. Se vazia, a proteção depende obrigatoriamente do firewall/VPN; não exponha a porta 8443 à WAN.
 
 ## Rotas
 
@@ -69,8 +70,9 @@ docker buildx build --platform linux/arm/v5 -t ernestonet:dev --load .
 A imagem é `scratch`, binário estático e CA bundle; sem shell ou gerenciador de pacotes. O CI verifica sintaxe JS, testes Go, race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
 
 - E50UG/EN7562CT aceita imagens arm32v5.
-- A MikroTik recomenda disco externo para volumes Container e desaconselha NAND interna. A instalação na NAND é uma exceção ao recomendado e deve parar se não houver margem livre segura.
+- A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston FAT32/USB 2.0 atual não está aprovado.
 - O serviço Container usa REST com permissões amplas de escrita; restringir por IP, firewall e certificado.
+- `ADMIN_OWNER_PHONE` deve estar configurado e corresponder à conta principal cadastrada. Sem essa variável o serviço encerra na inicialização.
 - O JSON local usa gravação atômica, mas não é banco transacional multi-arquivo.
 - O webhook InfinitePay depende de conectividade pública de entrada; CGNAT impede esse caminho.
 - Nenhum teste automatizado substitui teste real do E50UG, certificados, operadora, DHCP, Hotspot, pagamento e restauração USB.
