@@ -34,10 +34,12 @@ func(s *adminSessionStore)lookup(token string)(string,string,bool){
 func(s *adminSessionStore)revoke(token string){key:=sha256.Sum256([]byte(token));s.mu.Lock();delete(s.sessions,key);s.mu.Unlock()}
 
 func(a *app)adminLoginPage(w http.ResponseWriter,r *http.Request){
+ if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
  w.Header().Set("Content-Type","text/html; charset=utf-8");w.Header().Set("Cache-Control","no-store")
  _,_=w.Write([]byte(adminLoginHTML))
 }
 func(a *app)adminLogin(w http.ResponseWriter,r *http.Request){
+ if !a.adminIPAllowed(r.RemoteAddr) { http.Error(w,"not found",http.StatusNotFound); return }
  if r.TLS==nil && r.Header.Get("X-Forwarded-Proto")!="https"{http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return}
  if !a.adminLimiter.allow(clientIP(r)){writeJSON(w,http.StatusTooManyRequests,map[string]string{"error":"muitas tentativas; aguarde"});return}
  var req struct{Phone string `json:"phone"`;Password string `json:"password"`}
