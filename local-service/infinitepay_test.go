@@ -39,7 +39,7 @@ func TestInfinitePayCreateLinkUsesServerPriceAndSinglePayment(t *testing.T) {
 		infiniteRedirectURL:"https://portal.example/login",
 		infiniteWebhookURL:"https://portal.example:8444/api/v1/webhooks/infinitepay",
 	}
-	got, err := p.createInfinitePay(context.Background(), createPaymentRequest{Phone:"51999990000", Email:"customer@example.com"}, "order-123")
+	got, err := p.createInfinitePay(context.Background(), createPaymentRequest{Phone:"51999990000", Email:"customer@example.com", priceCents:1500}, "order-123")
 	if err != nil { t.Fatal(err) }
 	if got.Provider != "infinitepay" || got.Status != "pending" || got.ProviderID != "order-123" { t.Fatalf("unexpected order: %+v", got) }
 	if got.TicketURL != "https://checkout.infinitepay.io/pay/test" || got.AmountCents != 1500 { t.Fatalf("unexpected checkout: %+v", got) }
