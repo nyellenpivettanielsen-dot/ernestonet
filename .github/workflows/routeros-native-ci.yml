@@ -71,12 +71,12 @@ jobs:
                   raise SystemExit(f"FAIL: prova nao destrutiva contem mutacao: {forbidden}")
 
           trial = read("routeros/21-trial-10min-template.rsc").lower()
-          for required_token in ("trial-uptime-limit=10m", "trial-uptime-reset=3650d",
-                                 "trial-user-profile=ernestonet-trial-10m", "session-timeout=10m"):
+          for required_token in ("trial-uptime=10m/3650d", "trial-user-profile=ernestonet-trial-10m",
+                                 "session-timeout=10m"):
               if required_token not in trial:
                   raise SystemExit(f"FAIL: template trial sem {required_token}")
-          if "trial-uptime=" in trial:
-              raise SystemExit("FAIL: parametro trial-uptime legado/invalido encontrado")
+          if "trial-uptime-limit=" in trial or "trial-uptime-reset=" in trial:
+              raise SystemExit("FAIL: parametros de trial do RouterOS 7.26 foram usados no alvo 7.20.x")
           if "/ip hotspot profile set" in trial or "login-by=" in trial:
               raise SystemExit("FAIL: template trial nao pode sobrescrever o Server Profile/login-by")
 
