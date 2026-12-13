@@ -29,6 +29,9 @@ Todos os testes devem ocorrer em ambiente de laboratório, com backup. A arquite
 - [ ] Quarto dispositivo bloqueado/desconectado até remoção de um aparelho antigo.
 - [ ] Cliente pode renomear e remover dispositivo.
 - [ ] Janela de 10 minutos por MAC apenas para concluir pagamento; sem plano gratuito.
+- [ ] Confirmar no E50UG `trial-uptime-limit=10m`, `trial-uptime-reset=3650d` e `trial-user-profile=ernestonet-trial-10m`.
+- [ ] Confirmar que `login-by` preserva todos os métodos anteriores e apenas acrescenta `trial`.
+- [ ] Confirmar que o mesmo MAC não consegue reutilizar a janela antes do reset.
 
 ## D. Pagamentos
 - [ ] Mercado Pago Pix: criar cobrança, QR/copia e cola e recuperar cobrança.
