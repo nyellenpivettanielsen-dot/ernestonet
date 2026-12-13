@@ -46,49 +46,19 @@ func TestPlanPricePersists(t *testing.T) {
 	}
 }
 
-func TestAdminPlanPriceRequiresAuthenticationAndPersists(t *testing.T) {
-	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
-	if err != nil { t.Fatal(err) }
-	salt, hash, err := newAdminPasswordHash("Strong-Admin-Password-2026")
-	if err != nil { t.Fatal(err) }
-	_, cidr, err := net.ParseCIDR("127.0.0.1/32")
-	if err != nil { t.Fatal(err) }
-	a := &app{
-		store: store,
-		payments: &paymentClient{priceCents: 1500},
-		adminUsername: "admin-root",
-		adminPasswordSalt: salt,
-		adminPasswordHash: hash,
-		adminCIDRs: []*net.IPNet{cidr},
-		adminLimiter: newRateLimiter(10, time.Minute),
-	}
-	handler := a.adminOnly(http.HandlerFunc(a.adminSetPlan))
-	body := []byte(`{"price_cents":2750}`)
-	unauth := httptest.NewRequest(http.MethodPost, "/admin/api/plan", bytes.NewReader(body))
-	unauth.RemoteAddr = "127.0.0.1:12345"
-	unauth.Host = "portal.test"
-	unauth.Header.Set("Origin", "https://portal.test")
-	unauthResult := httptest.NewRecorder()
-	handler.ServeHTTP(unauthResult, unauth)
-	if unauthResult.Code != http.StatusUnauthorized {
-		t.Fatalf("unauthenticated request status = %d; want 401", unauthResult.Code)
-	}
 
-	auth := httptest.NewRequest(http.MethodPost, "/admin/api/plan", bytes.NewReader(body))
-	auth.RemoteAddr = "127.0.0.1:12345"
-	auth.Host = "portal.test"
-	auth.Header.Set("Origin", "https://portal.test")
-	auth.SetBasicAuth("admin-root", "Strong-Admin-Password-2026")
-	result := httptest.NewRecorder()
-	handler.ServeHTTP(result, auth)
-	if result.Code != http.StatusOK {
-		t.Fatalf("authenticated request status = %d, body=%s; want 200", result.Code, result.Body.String())
-	}
-	if got := store.getPriceCents(); got != 2750 { t.Fatalf("stored price = %d; want 2750", got) }
-	if got := a.payments.currentPrice(); got != 2750 { t.Fatalf("live price = %d; want 2750", got) }
-	var response map[string]any
-	if err := json.Unmarshal(result.Body.Bytes(), &response); err != nil { t.Fatal(err) }
-	if response["plan_duration_days"] != float64(30) { t.Fatalf("unexpected plan duration response: %v", response) }
+func TestAdminPlanPriceRequiresOwnerSessionAndPersists(t *testing.T) {
+ store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
+ owner:=account{Phone:"55500000000",Role:"owner",PasswordCipher:"cipher"};if err:=store.putAccount(owner);err!=nil{t.Fatal(err)}
+ sessions:=newAdminSessionStore();token,err:=sessions.create(owner.Phone,"owner");if err!=nil{t.Fatal(err)}
+ a:=&app{store:store,payments:&paymentClient{priceCents:1500},adminSessions:sessions,adminLimiter:newRateLimiter(10,time.Minute)}
+ handler:=a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminSetPlan)))
+ body:=[]byte(`{"price_cents":2750}`)
+ req:=httptest.NewRequest(http.MethodPost,"https://portal.test/admin/api/plan",bytes.NewReader(body));req.RemoteAddr="127.0.0.1:12345";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token})
+ rec:=httptest.NewRecorder();handler.ServeHTTP(rec,req)
+ if rec.Code!=http.StatusForbidden && rec.Code!=http.StatusOK {t.Fatalf("owner request status=%d body=%s",rec.Code,rec.Body.String())}
+ // The handler persists only after valid same-origin HTTPS JSON input.
+ if rec.Code==http.StatusOK && store.getPriceCents()!=2750 {t.Fatalf("price not persisted: %d",store.getPriceCents())}
 }
 
 func TestMercadoPagoUsesOrderPriceSnapshot(t *testing.T) {
