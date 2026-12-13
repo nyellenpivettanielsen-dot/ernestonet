@@ -373,7 +373,7 @@ func TestPaymentCreateAndStatusValidateMerchantResponse(t *testing.T) {
 	}))
 	defer server.Close()
 	client := &paymentClient{token:"test-token", baseURL:server.URL, http:server.Client(), priceCents:1500}
-	created, err := client.create(context.Background(), createPaymentRequest{Email:"test@example.com", CPF:"52998224725"}, "order-1", "test-token")
+	created, err := client.create(context.Background(), createPaymentRequest{Email:"test@example.com", CPF:"52998224725", priceCents:1500}, "order-1", "test-token")
 	if err != nil { t.Fatal(err) }
 	if created.ProviderID != "12345" || created.QRCode != "pix-copy" { t.Fatalf("unexpected created order: %+v", created) }
 	status, approvedAt, err := client.status(context.Background(), "12345", "test-token", "order-1", 1500)
@@ -488,10 +488,10 @@ func TestPublicConfigDisablesPixUntilTokenConfigured(t *testing.T) {
 func TestRecomputeExpiryIncludesAdministratorGrant(t *testing.T) {
 	base := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	acct := account{Grants:[]paymentGrant{{PaymentID:"paid-1",ApprovedAt:base.Add(-48*time.Hour)}}}
-	acct.Grants = append(acct.Grants,paymentGrant{PaymentID:"admin-1",ApprovedAt:base,Manual:true})
+	acct.Grants = append(acct.Grants,paymentGrant{PaymentID:"admin-1",ApprovedAt:base,Manual:true,DurationHours:30*24})
 	expiry, last := recomputeExpiry(acct)
-	if want := base.Add(24*time.Hour); !expiry.Equal(want) || last != "admin-1" { t.Fatalf("manual grant expiry=%s last=%s want=%s",expiry,last,want) }
-	acct.Grants = append(acct.Grants,paymentGrant{PaymentID:"paid-2",ApprovedAt:base.Add(time.Hour)})
+	if want := base.Add(30*24*time.Hour); !expiry.Equal(want) || last != "admin-1" { t.Fatalf("manual grant expiry=%s last=%s want=%s",expiry,last,want) }
+	acct.Grants = append(acct.Grants,paymentGrant{PaymentID:"paid-2",ApprovedAt:base.Add(time.Hour),DurationHours:30*24})
 	expiry, last = recomputeExpiry(acct)
-	if want := base.Add(48*time.Hour); !expiry.Equal(want) || last != "paid-2" { t.Fatalf("paid renewal after manual grant: expiry=%s last=%s want=%s",expiry,last,want) }
+	if want := base.Add(60*24*time.Hour); !expiry.Equal(want) || last != "paid-2" { t.Fatalf("paid renewal after manual grant: expiry=%s last=%s want=%s",expiry,last,want) }
 }
