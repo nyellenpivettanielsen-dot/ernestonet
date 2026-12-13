@@ -170,6 +170,8 @@ func TestDemotingAdminDisablesAndDisconnectsRouterOSUserWithoutPaidPlan(t *testi
    w.WriteHeader(http.StatusNoContent)
   case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/active":
    _, _ = w.Write([]byte("[]"))
+  case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/cookie":
+   _, _ = w.Write([]byte("[]"))
   default:
    http.Error(w, "unexpected route", http.StatusNotFound)
   }
