@@ -232,7 +232,14 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 		// mutation. Individual handlers may keep their own checks as defense
 		// in depth, but a new POST/PATCH/DELETE route cannot omit this guard.
 		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
-			if !adminSameOrigin(r) { http.Error(w,"origin not allowed",http.StatusForbidden); return }
+			// A missing Origin is not proof of a same-origin browser request.
+			// Do not trust X-Forwarded-Host/Proto here: the service is reached
+			// directly through its configured HTTPS origin.
+			origin := r.Header.Get("Origin")
+			if origin == "" || origin != a.origin || !adminSameOrigin(r) {
+				http.Error(w,"origin not allowed",http.StatusForbidden)
+				return
+			}
 		}
 		c,err:=r.Cookie("ernestonet_admin"); if err!=nil { http.Error(w,"authentication required",http.StatusUnauthorized); return }
 		phone,role,ok:=a.adminSessions.lookup(c.Value); if !ok { http.Error(w,"authentication required",http.StatusUnauthorized); return }
