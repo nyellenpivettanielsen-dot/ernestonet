@@ -419,6 +419,7 @@ type recoverPaymentRequest struct {
 
 type createPaymentRequest struct {
 	priceCents int64
+	durationDays int
 	Name string `json:"name,omitempty"`
 	Email string `json:"email"`
 	Phone string `json:"phone"`
@@ -537,6 +538,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	req.priceCents = a.payments.currentPrice()
+	req.durationDays = a.store.getPlanDurationDays()
 	intent := order{
 		PublicID:publicID, Name:req.Name, Phone:req.Phone, Email:req.Email,
 		PasswordCipher:passwordCipher, MPTokenCipher:tokenCipher, MPAccountID:mpAccountID,
@@ -554,7 +556,6 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusAccepted, publicPayment(intent))
 		return
 	}
-	created.DurationHours = intent.DurationHours
 	created.DurationHours = intent.DurationHours
 	created.Name = req.Name
 	created.PasswordCipher = passwordCipher
