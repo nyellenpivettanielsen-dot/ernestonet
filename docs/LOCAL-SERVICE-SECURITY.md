@@ -36,7 +36,7 @@ A conta REST dedicada requer read,write,api,rest-api; write é ampla e não limi
 
 ## Portal e API local
 
-O portal usa HTTPS do hostname IP Cloud/ACME. A API de clientes/admin usa HTTPS TCP/8443. O script routeros/25-existing-network-api-forwarding.rsc encaminha a API para o Container somente a partir da LAN/VPN e libera o endpoint local no Walled Garden para cadastro/consulta. O script não publica 8443 na WAN. O mesmo script encaminha WAN TCP/8444 exclusivamente ao listener de webhook InfinitePay. O Walled Garden libera o checkout hospedado *.infinitepay.io para o comprador concluir pagamento após a janela temporária de 10 minutos. Nenhum domínio genérico de navegação ou banco é liberado.
+O portal usa HTTPS do hostname IP Cloud/ACME. A API de clientes/admin usa HTTPS TCP/8443. O script routeros/25-existing-network-api-forwarding.rsc encaminha a API para o Container somente a partir da LAN/VPN e libera o endpoint local no Walled Garden para cadastro/consulta. O script não publica 8443 na WAN. O webhook WAN TCP/8444 permanece fechado por padrão e só é encaminhado ao listener isolado quando enableInfinitePayWebhook=true, após confirmar InfinitePay ativa e IP público/port-forward. O Walled Garden libera o checkout hospedado *.infinitepay.io para o comprador concluir pagamento após a janela temporária de 10 minutos. Nenhum domínio genérico de navegação ou banco é liberado.
 
 ## Confirmação de pagamentos
 
