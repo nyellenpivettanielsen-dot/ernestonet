@@ -27,6 +27,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que a reconexão no mesmo SSID com MAC privado estável não solicita senha; ao alterar/esquecer o MAC privado, o aparelho deve ser reconhecido como novo.
 - [ ] Remover um aparelho no painel e confirmar que o RouterOS desconecta a sessão e apaga o MAC-cookie daquele MAC, sem afetar os outros aparelhos.
 - [ ] Confirmar que o quarto aparelho não recebe MAC-cookie persistente e é desconectado após falha no registro.
+- [ ] Confirmar que o perfil do trial de 10 minutos mantém `add-mac-cookie=no`; o acesso temporário nunca deve criar login persistente.
 - [ ] Testar senha incorreta e rate limit.
 - [ ] Confirmar que o checkout fica desabilitado sem gateway configurado.
 - [ ] Confirmar CPF obrigatório apenas no Mercado Pago; não exigido pelo Checkout InfinitePay.
