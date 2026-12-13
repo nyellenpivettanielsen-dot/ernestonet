@@ -9,7 +9,6 @@ import (
 	"time"
 	"encoding/pem"
 	"net/http"
-	"net"
 	"net/http/httptest"
 	"path/filepath"
 	"os"
