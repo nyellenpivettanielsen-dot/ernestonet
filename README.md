@@ -1,13 +1,13 @@
 # ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
 
-Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. Portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. O armazenamento está em reavaliação: o Kingston conectado foi reconhecido como FAT32, mas ainda não foi aprovado para Container. O plano separa runtime e cópias de backup e proíbe qualquer formatação sem autorização explícita.
+Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. Portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. O armazenamento está em reavaliação: o Kingston conectado foi reconhecido como FAT32 e USB 2.0, portanto não está aprovado para Container. Os templates agora preveem volume ext4 externo, dados persistentes, backups e preflight somente leitura; não formatam o disco.
 
 **Estado atual: código em integração e ainda não homologado no E50UG físico. Não aceitar pagamentos reais de clientes até concluir a homologação.**
 
 ## Requisitos
 
 - Serviço local em Container ARMv5 no E50UG.
-- Armazenamento do Container: em avaliação. A NAND tem apenas cerca de 104 MiB livres e não será usada para extração da imagem sem margem comprovada. O Kingston atual está em FAT32 e não está aprovado para `root-dir`/`tmpdir`; consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
+- Armazenamento do Container: volume externo ext4 aprovado. A NAND tem apenas cerca de 104 MiB livres. O Kingston atual é FAT32/USB 2.0 e não está aprovado para produção; consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 - Plano inicial R$ 15,00 por 30 dias corridos, com preço editável e persistente no painel administrativo.
 - Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
 - Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
@@ -42,7 +42,7 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 
 - `local-service/`: backend Go, adaptadores Mercado Pago/InfinitePay, painel administrativo e imagem ARMv5.
 - `hotspot/`: portal de cadastro/login, painel do cliente, janela temporária de pagamento e checkout.
-- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, backup USB, implantação e atualizador GHCR (`22-update-container-template.rsc`).
+- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, preflight USB (`23-usb-storage-preflight.rsc`), diretórios externos, backup USB, implantação e atualizador GHCR (`22-update-container-template.rsc`).
 - `docs/DEPLOYMENT.md`: implantação controlada.
 - `docs/UPDATES.md`: publicação de versões no GitHub Container Registry e atualização/rollback da imagem pelo RouterOS.
 - `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
