@@ -369,7 +369,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := a.store.upsertDeviceWithLimit(req.Phone, device.MAC, device.HostName, time.Now().UTC(), a.store.getDeviceLimit())
 	if err != nil {
-		if strings.Contains(err.Error(), "limite de 3 dispositivos") {
+		if strings.Contains(err.Error(), "limite de") {
 			_ = a.router.disconnectHotspotSession(ctx, req.Phone, ip)
 			writeJSON(w, http.StatusConflict, map[string]string{"error":"sua conta já possui três aparelhos cadastrados. Remova um aparelho antigo para liberar este."})
 			return
@@ -383,7 +383,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 func (a *app) listDevices(w http.ResponseWriter, r *http.Request) {
 	acct, _, ok := a.authenticatedDeviceAccount(w, r)
 	if !ok { return }
-	writeJSON(w, http.StatusOK, map[string]any{"devices":acct.Devices,"used":len(acct.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"devices":acct.Devices,"used":len(acct.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 func (a *app) renameDevice(w http.ResponseWriter, r *http.Request) {
@@ -391,7 +391,7 @@ func (a *app) renameDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok { return }
 	updated, err := a.store.renameDevice(acct.Phone, req.MAC, req.Name, time.Now().UTC())
 	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":err.Error()}); return }
-	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"devices":updated.Devices,"used":len(updated.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 func (a *app) deleteDevice(w http.ResponseWriter, r *http.Request) {
@@ -554,6 +554,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusAccepted, publicPayment(intent))
 		return
 	}
+	created.DurationHours = intent.DurationHours
 	created.Name = req.Name
 	created.PasswordCipher = passwordCipher
 	created.MPTokenCipher = tokenCipher

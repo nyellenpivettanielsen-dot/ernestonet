@@ -103,6 +103,6 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w,http.StatusOK,map[string]any{
 		"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":status,"expires_at":acct.ExpiresAt,
 		"remaining_seconds":remaining,"devices":acct.Devices,"device_count":len(acct.Devices),
-		"device_limit":3,"active_sessions":active,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
+		"device_limit":a.store.getDeviceLimit(),"active_sessions":active,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 	})
 }
