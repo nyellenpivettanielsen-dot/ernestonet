@@ -41,6 +41,7 @@
 }
 :if ([:len [/interface veth find where name=$vethName]] = 0) do={ :error "veth-pix ausente; rede existente precisa ser verificada." }
 :if ([:len [/ip address find where address="172.31.255.1/29"]] = 0) do={ :error "Gateway 172.31.255.1/29 ausente; nao recrie a rede automaticamente." }
+:if ([:len [/user find where name="hotspot-pix-service"]] = 0) do={ :error "Usuario REST hotspot-pix-service ausente; revise e execute template 10." }
 
 :local cids [/container find where name=$containerName]
 :if ([:len $cids] != 1) do={ :error "Esperado exatamente um Container local chamado ernestonet." }
@@ -54,10 +55,12 @@
 :if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={
     :error "Perfil de usuario plano-30d ausente; execute routeros/01-hotspot-profile.rsc."
 }
-:if ($portalOrigin = "https://SUBSTITUA-PELO-DNS-IP-CLOUD") do={ :error "Preencha portalOrigin localmente." }
+:if ($portalOrigin = "https://SUBSTITUA-PELO-DNS-IP-CLOUD" || [:pick $portalOrigin 0 8] != "https://") do={
+    :error "Preencha portalOrigin com HTTPS valido do IP Cloud."
+}
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS" || [:len $encryptionKey] != 44) do={ :error "DATA_ENCRYPTION_KEY deve ser Base64 de exatamente 32 bytes (44 caracteres)." }
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER" || [:len $ownerPhone] < 10) do={ :error "Preencha ADMIN_OWNER_PHONE com o telefone normalizado da conta owner." }
-:if ($adminCIDRs = "") do={ :error "ADMIN_ALLOWED_CIDRS precisa restringir o painel a VPN administrativa." }
+:if ($adminCIDRs = "" || $adminCIDRs = "0.0.0.0/0") do={ :error "ADMIN_ALLOWED_CIDRS precisa restringir o painel a VPN administrativa." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE" || [:len $routerPassword] < 24) do={ :error "Defina senha REST aleatoria com pelo menos 24 caracteres." }
 
 # Criar os mounts no formato RouterOS 7.20; manter o root-dir local ja existente.
