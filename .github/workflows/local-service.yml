@@ -2,7 +2,7 @@ name: local-service-ci
 
 on:
   push:
-    branches: [main, feature/routeros-native-pix-foundation, feature/ernestonet-device-registry, feature/admin-roles-remote-access]
+    branches: [main, integration/pikro-hotspot-ops, feature/routeros-native-pix-foundation, feature/ernestonet-device-registry, feature/admin-roles-remote-access]
     paths:
       - "local-service/**"
       - "hotspot/login.html"
