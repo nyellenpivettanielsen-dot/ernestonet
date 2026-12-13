@@ -103,7 +103,7 @@ func TestCommercialSettingsPersistAndValidate(t *testing.T) {
  reopened,err:=newFileStore(path); if err!=nil { t.Fatal(err) }
  if reopened.getPlanDurationDays()!=45 || reopened.getDeviceLimit()!=5 { t.Fatalf("settings not persisted: days=%d devices=%d",reopened.getPlanDurationDays(),reopened.getDeviceLimit()) }
  if err:=reopened.setCommercialSettings(0,5); err==nil { t.Fatal("zero duration must be rejected") }
- if err:=reopened.setCommercialSettings(45,21); err==nil { t.Fatal("device limit above 20 must be rejected") }
+ if err:=reopened.setCommercialSettings(45,4); err==nil { t.Fatal("device limit above 3 must be rejected") }
 }
 func TestConfiguredDeviceLimit(t *testing.T) {
  s,err:=newFileStore(filepath.Join(t.TempDir(),"state.json")); if err!=nil { t.Fatal(err) }

@@ -313,7 +313,7 @@ func (s *fileStore) upsertDeviceWithLimit(phone, mac, name string, now time.Time
 			return acct, nil
 		}
 	}
-	if limit < 1 || limit > 20 { return old, errors.New("limite de dispositivos inválido") }
+	if limit < 1 || limit > 3 { return old, errors.New("limite de dispositivos inválido") }
 	if len(acct.Devices) >= limit { return old, fmt.Errorf("limite de %d dispositivos atingido", limit) }
 	if name == "" { name = "Dispositivo " + strconv.Itoa(len(acct.Devices)+1) }
 	acct.Devices = append(acct.Devices, registeredDevice{MAC:mac, Name:name, FirstSeen:now.UTC(), LastSeen:now.UTC()})
@@ -566,7 +566,7 @@ func (s *fileStore) getPriceHistory() []planPriceChange {
 func (s *fileStore) getPlanDurationDays() int { if s == nil { return 30 }; s.mu.RLock(); defer s.mu.RUnlock(); if s.data.PlanDurationDays < 1 { return 30 }; return s.data.PlanDurationDays }
 func (s *fileStore) getDeviceLimit() int { if s == nil { return 3 }; s.mu.RLock(); defer s.mu.RUnlock(); if s.data.DeviceLimit < 1 { return 3 }; return s.data.DeviceLimit }
 func (s *fileStore) setCommercialSettings(days, devices int) error {
- if days < 1 || days > 365 || devices < 1 || devices > 20 { return errors.New("invalid commercial settings") }
+ if days < 1 || days > 365 || devices < 1 || devices > 3 { return errors.New("invalid commercial settings") }
  s.mu.Lock(); defer s.mu.Unlock()
  oldDays, oldDevices := s.data.PlanDurationDays, s.data.DeviceLimit
  s.data.PlanDurationDays, s.data.DeviceLimit = days, devices

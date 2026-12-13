@@ -194,7 +194,7 @@ func (a *app) adminSetPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.PlanDurationDays == 0 { req.PlanDurationDays = a.store.getPlanDurationDays() }; if req.DeviceLimit == 0 { req.DeviceLimit = a.store.getDeviceLimit() }
-	if req.PlanDurationDays < 1 || req.PlanDurationDays > 365 || req.DeviceLimit < 1 || req.DeviceLimit > 20 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"duração deve ser de 1 a 365 dias e limite de 1 a 20 dispositivos"}); return }
+	if req.PlanDurationDays < 1 || req.PlanDurationDays > 365 || req.DeviceLimit < 1 || req.DeviceLimit > 3 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"duração deve ser de 1 a 365 dias e limite de 1 a 3 dispositivos"}); return }
 	if err := a.store.setCommercialSettings(req.PlanDurationDays, req.DeviceLimit); err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível salvar duração e limite"}); return }
 	if err := a.store.setPriceCents(req.PriceCents); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível salvar o preço"})
