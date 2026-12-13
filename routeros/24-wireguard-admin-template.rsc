@@ -37,7 +37,12 @@
 
 # O hostname HTTPS do portal resolve para o IP LAN quando consultado pela VPN.
 # Assim o cliente usa o hostname/certificado publico sem hairpin NAT.
-/ip dns static add name=$dnsName address=$lanAddress ttl=1d comment="ErnestoNet: IP Cloud local DNS"
+:local dnsIds [/ip dns static find where name=$dnsName]
+:if ([:len $dnsIds] = 0) do={
+    /ip dns static add name=$dnsName address=$lanAddress ttl=1d comment="ErnestoNet: IP Cloud local DNS"
+} else={
+    :foreach dnsId in=$dnsIds do={ /ip dns static set $dnsId address=$lanAddress }
+}
 
 # O celular acessa somente a API local na porta 8443 pelo IP LAN/hostname.
 # O dst-nat da API ja deve existir no template 08.
