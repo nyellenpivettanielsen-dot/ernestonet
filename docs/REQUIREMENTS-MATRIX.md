@@ -7,8 +7,8 @@
 | WAN/LAN | Provedor → MikroTik → AP | Templates de rede e VETH | Topologia, PPPoE/VLAN, firewall e NAT |
 | Portal | Português, CHAP/HTTPS | Implementado | Certificado e Hotspot real |
 | Cadastro | Nome, telefone, e-mail e senha | API local e painel do cliente | Testar cadastro e recuperação |
-| Preço | R$ 15,00 | Backend fixa 1500 centavos por padrão | Confirmar preço comercial |
-| Validade | 24h corridas | Ledger soma créditos a partir da aprovação | NTP, reboot e concorrência |
+| Preço | R$ 15,00 inicial, editável pelo administrador | Valor persistido no state.json e atualizado nos dois gateways para novas cobranças | Testar alteração, reinício e pedidos já criados |
+| Validade | 30 dias corridos | Ledger soma créditos de 720 horas por aprovação; créditos legados preservam a duração original | NTP, reboot, renovação e concorrência |
 | Velocidade | Sem limite do projeto | Perfil sem rate-limit | Verificar filas/limites globais |
 | Aparelhos | 3 MACs por conta e até 3 sessões | MAC observado pelo RouterOS; hostname DHCP; nome salvo pelo cliente | Testar 1/2/3/4 MACs, MAC privado, hostname e remoção |
 | Janela de pagamento | 10 min por MAC para concluir compra | RouterOS trial 10m, rotulado como acesso temporário para pagamento | Validar limite e retorno ao portal em hardware |
@@ -19,7 +19,7 @@
 | Provisionamento | Só após pagamento confirmado | RouterOS REST HTTPS | Certificado e usuário REST no E50UG |
 | Reembolso | Não manter acesso indevido | Mercado Pago reconcilia; InfinitePay sinaliza aviso para revisão manual | Testar estorno em cada gateway |
 | Painel cliente | Conta, validade, dispositivos | Implementado | Testar Android/iOS/Windows |
-| Painel administrativo | Cliente, sessão, dispositivo, pagamento, bloqueio/liberação | Nome, telefone, e-mail, MAC/IP/hostname, gateway e estado | Validar ações reais no roteador |
+| Painel administrativo | Cliente, sessão, dispositivo, pagamento, bloqueio/liberação e preço editável | Basic Auth obrigatório, allowlist CIDR, preço persistente e atualização central | Validar autenticação, alteração de preço e ações reais no roteador |
 | Segurança | Segredos protegidos | AES-GCM, HTTPS, Basic Auth, allowlist, rate limit | Revisão física de firewall e segredos |
 | Produção | Seguro e repetível | Não aprovado | Homologação física completa |
 
