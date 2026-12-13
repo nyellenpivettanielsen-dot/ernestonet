@@ -25,9 +25,6 @@ type app struct {
 	store *fileStore
 	origin string
 	profile string
-	adminUsername string
-	adminPasswordHash []byte
-	adminPasswordSalt []byte
 	adminCIDRs []*net.IPNet
 	limiter *rateLimiter
 	pollLimiter *rateLimiter
@@ -80,14 +77,8 @@ func main() {
 		// must be entered through the protected HTTPS /admin panel.
 	}
 
-	adminPassword := os.Getenv("ADMIN_PASSWORD")
-	if len(adminPassword) < 11 { log.Fatal("ADMIN_PASSWORD must contain at least 11 characters") }
-	adminPasswordSalt, adminPasswordHash, err := newAdminPasswordHash(adminPassword)
-	if err != nil { log.Fatal("could not initialize admin password protection") }
-	adminPassword = ""
-	_ = os.Unsetenv("ADMIN_PASSWORD")
 	ownerPhone := normalizePhone(os.Getenv("ADMIN_OWNER_PHONE"))
-	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must be the phone number of the principal account (digits only, including country code)") }
+	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must contain the principal account phone, including country code") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
 
