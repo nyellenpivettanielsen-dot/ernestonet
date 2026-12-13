@@ -59,11 +59,8 @@ func (a *app) adminSetToken(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "origin not allowed", http.StatusForbidden)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	var req struct { AccessToken string `json:"access_token"` }
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"requisição inválida"})
 		return
 	}
@@ -121,14 +118,11 @@ func (a *app) adminSetInfinitePay(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "origin not allowed", http.StatusForbidden)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	var req struct {
 		Handle string `json:"handle"`
 		APIKey string `json:"api_key"`
 	}
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 8*1024, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"requisição inválida"})
 		return
 	}
@@ -190,11 +184,8 @@ func (a *app) adminSetPlan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "origin not allowed", http.StatusForbidden)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 2048)
 	var req struct { PriceCents int64 `json:"price_cents"` }
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeJSONBody(w, r, 2048, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
