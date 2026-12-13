@@ -2,7 +2,7 @@ name: local-service-ci
 
 on:
   push:
-    branches: [main, feature/routeros-native-pix-foundation, feature/ernestonet-device-registry, feature/admin-roles-remote-access]
+    branches: [main, feature/routeros-native-pix-foundation, feature/ernestonet-device-registry, feature/admin-roles-remote-access, fix/e50ug-local-tar-routeros-7208]
     paths:
       - "local-service/**"
       - "hotspot/login.html"
