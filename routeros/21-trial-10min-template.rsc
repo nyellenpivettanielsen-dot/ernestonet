@@ -31,6 +31,6 @@
 }
 
 :put "PASSO MANUAL OBRIGATORIO — preserve os metodos login-by atuais e acrescente trial."
-:put "Configure no Server Profile: trial-uptime-limit=10m trial-uptime-reset=3650d trial-user-profile=ernestonet-trial-10m."
+:put "Configure no Server Profile: trial-uptime=10m/3650d trial-user-profile=ernestonet-trial-10m."
 :put "Consulte /ip hotspot profile print detail antes de alterar."
 :put "Ate concluir o passo manual, o link de trial nao estara habilitado."
