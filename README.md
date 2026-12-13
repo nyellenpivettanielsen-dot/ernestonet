@@ -44,7 +44,8 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 - `hotspot/`: portal de cadastro/login, painel do cliente, janela temporária de pagamento e checkout.
 - `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, backup USB e implantação.
 - `docs/DEPLOYMENT.md`: implantação controlada.
-- `docs/ACCEPTANCE-TESTS.md`: testes de homologação.
+- `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
+- `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
 - `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
 - `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
 
