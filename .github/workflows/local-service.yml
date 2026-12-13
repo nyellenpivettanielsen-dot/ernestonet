@@ -16,6 +16,7 @@ on:
       - "routeros/**"
       - "docs/UPDATES.md"
       - ".github/workflows/release-container.yml"
+      - ".github/workflows/promote-stable.yml"
       - ".github/workflows/local-service.yml"
   pull_request:
     paths:
