@@ -13,7 +13,7 @@ import (
 )
 
 func signedMPWebhook(secret, id, requestID string, at time.Time) string {
-	ts := fmt.Sprintf("%d", at.Unix())
+	ts := fmt.Sprintf("%d", at.UnixMilli())
 	manifest := fmt.Sprintf("id:%s;request-id:%s;ts:%s;", strings.ToLower(id), requestID, ts)
 	mac := hmac.New(sha256.New, []byte(secret))
 	_, _ = mac.Write([]byte(manifest))
