@@ -46,7 +46,7 @@ func (a *app) adminStatus(w http.ResponseWriter, r *http.Request) {
 		"account_id": account.ID,
 		"nickname": account.Nickname,
 		"price_cents": a.payments.currentPrice(),
-		"plan_duration_days": 30,
+		"plan_duration_days": a.store.getPlanDurationDays(),
 	})
 }
 
