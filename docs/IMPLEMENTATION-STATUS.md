@@ -30,7 +30,7 @@ A branch `architecture/native-routeros-only` contém a documentação da migraç
 - WireGuard: template revisado para administração do próprio roteador via VPN; requer chave pública real, conferência do firewall e validação física.
 - Auditoria RouterOS: script somente leitura adicionado para coletar versão, recursos, serviços, Hotspot, VPN e certificados.
 - Prova JSON/HTTPS outbound: script não destrutivo criado; ainda não executado no E50UG.
-- Trial de 10 minutos: template corrigido para os nomes documentados `trial-uptime-limit` e `trial-uptime-reset`; cria/valida apenas o User Profile e não altera `login-by` nem o Server Profile. A ativação do trial no Server Profile é manual e pendente.
+- Trial de 10 minutos: template corrigido para os nomes documentados `trial-uptime=10m/3650d`; cria/valida apenas o User Profile e não altera `login-by` nem o Server Profile. A ativação do trial no Server Profile é manual e pendente.
 - CI nativo: workflow separado valida invariantes estáticas dos scripts; não é parser RouterOS nem homologação.
 - CI legado: build de Container e atualização da release foram restringidos a push em `main`; pull requests não devem publicar artefatos Container.
 - Endpoints HTTP dinâmicos: bloqueio técnico identificado; REST RouterOS não permite criar rotas customizadas e não fornece CORS para o portal.
