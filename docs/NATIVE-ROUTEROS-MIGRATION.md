@@ -51,6 +51,12 @@ Não remover nem enfraquecer funções para fazer a migração parecer concluíd
 - Testar Android, iOS, Windows, MAC aleatório, reboot, falha de energia, backup e restauração.
 - Só preparar instalador quando tudo passar.
 
+## Bloqueio de arquitetura identificado
+
+A investigação da REST oficial do RouterOS identificou que ela é um wrapper dos comandos do roteador, não um servidor de endpoints HTTP customizados. Ela usa Basic Auth do RouterOS e não fornece CORS para o navegador. Assim, não pode ser exposta ao Hotspot nem receber credenciais administrativas no JavaScript. Detalhes e implicações: `docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md`.
+
+Foi adicionado `routeros/30-native-capability-audit.rsc`, um script somente leitura para coletar evidências do E50UG. O template WireGuard foi revisado para remover regras e referências obsoletas ao Container; ele ainda exige revisão da topologia e teste físico.
+
 ## Estado atual
 
-A documentação e a matriz de requisitos foram atualizadas. Ainda não há implementação nativa completa. A versão Go/Container anterior permanece preservada na branch principal e não deve ser confundida com a versão nativa.
+A documentação, matriz e primeiros artefatos de auditoria foram atualizados. Ainda não há implementação nativa completa. A versão Go/Container anterior permanece preservada na branch principal e não deve ser confundida com a versão nativa.
