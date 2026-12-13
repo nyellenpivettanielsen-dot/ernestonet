@@ -1,32 +1,86 @@
-# Preparacao antes da instalacao — ErnestoNet / E50UG
+# Preparação antes da instalação — ErnestoNet / E50UG
 
-## Estado
+## Objetivo
 
-Codigo e fluxos de pagamento implementados, mas o E50UG fisico ainda nao foi homologado. Nao aceitar pagamentos reais.
+Preparar o E50UG para receber a internet do provedor, controlar o Hotspot e distribuir a rede por um roteador Wi-Fi em modo AP/Bridge. O portal e o backend ficam no MikroTik; não há VPS nem banco de aplicação externo. Provedores de pagamento, DNS, NTP e emissão de certificado continuam sendo serviços externos.
 
-## Diagnostico atual do equipamento
+**Estado: código integrado e CI aprovado; ainda não instalado nem homologado no aparelho físico. Não aceitar pagamentos reais.**
 
-- RouterOS 7.20.8 long-term; CPU ARM, container linux/arm/v5.
-- 512 MiB RAM, aproximadamente 439 MiB livres; NAND com aproximadamente 102,7 MiB livres.
-- USB Kingston DataTraveler G3 em ext4, mount-point usb1-part1, cerca de 3,51 GiB livres.
-- USB 2.0 abaixo da recomendacao sequencial de 100 MB/s; nao considerar producao sem teste.
-- Container local `ernestonet` parado, TAR local importado, root-dir `rootfs-v2`, sem envlist/mounts.
-- Bridge/VETH de container 172.31.255.0/29 ja existem.
-- Hotspot server ainda nao existe; bridge LAN 192.168.88.1/24 e DHCP ativo.
-- IP WAN 192.168.1.178 e gateway 192.168.1.1; IP Cloud reporta NAT. Verificar router upstream/CGNAT antes de WG/webhook.
+## Topologia desejada
 
-## Bloqueios para iniciar o serviço
+```
+Internet do provedor
+        |
+        v
+MikroTik E50UG — WAN, LAN, DHCP/DNS, firewall, Hotspot e Container
+        |
+        v
+Roteador Wi-Fi em Access Point / Bridge
+        |
+        v
+Celulares e notebooks dos clientes
+```
 
-1. Auditar hash/versao do TAR local contra artefato CI ARMv5 da branch.
-2. Carregar portal completo, incluindo `login.html`, `alogin.html`, CSS e scripts.
-3. Gerar certificado ACME publico e exportar certificado/key para o container; gerar CA interna para RouterOS REST.
-4. Ativar RouterOS WWW-SSL com certificado REST interno e conta REST dedicada, restringida ao IP VETH.
-5. Configurar mounts persistentes para data e certs e variaveis obrigatorias sem expor segredos no GitHub/chat.
-6. Revisar o role owner: `ADMIN_OWNER_PHONE` deve corresponder ao telefone em formato normalizado; registrar essa conta pelo portal apos o serviço estar online.
-7. Confirmar perfil Hotspot `plano-30d` com limite compartilhado de tres sessoes e worker de expiracao.
-8. Testar rede, pagamento sandbox e restauracao antes da producao.
+Não presumir WAN/LAN. Confirmar DHCP, PPPoE, IP estático, VLAN ou vínculo MAC com o provedor. O Wi-Fi deve ter DHCP/NAT próprios desligados.
 
-## Fluxo do owner
+## Diagnóstico conhecido
 
-O owner e criado no primeiro cadastro com telefone igual ao `ADMIN_OWNER_PHONE`. Startup nao cria conta sem senha. O primeiro cadastro precisa ocorrer depois de container/API/TLS/REST estarem funcionais. Se telefone ja pertence a conta nao-owner, o servico aborta para evitar promover a pessoa errada.
+- E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
+- 512 MB RAM; 128 MB NAND; cerca de 104,4 MB livres no preflight anterior.
+- CPU EN7562CT; imagem Container linux/arm/v5.
+- Container ainda não instalado; device-mode e NTP precisam ser configurados.
+- Kingston DataTraveler G3: USB 2.0 e FAT32; não aprovado para runtime.
+- Preservar os arquivos Hotspot e backups existentes antes de qualquer mudança.
 
+## Arquitetura de armazenamento vigente
+
+**Usar armazenamento externo ext4 com desempenho e estabilidade aprovados para root-dir, tmpdir, estado e certificados.** Não usar a NAND observada como root-dir: a margem livre de aproximadamente 104 MiB não foi considerada segura. O Kingston FAT32 não é compatível como rootfs Linux e sua interface USB 2.0 fica abaixo da recomendação sequencial do fabricante. Para produção, preferir SSD externo adequado. Não formatar o Kingston sem cópia externa verificada e autorização explícita.
+
+Manter uma segunda cópia de backup em outro dispositivo físico, desconectado após a verificação. Runtime e backup na mesma unidade não constituem redundância física.
+
+## O que já está no GitHub
+
+- Portal de cadastro/login e painel do cliente.
+- Backend Go compilável para ARMv5.
+- Mercado Pago Pix e InfinitePay Checkout, com confirmação server-side.
+- Plano inicial R$ 15,00 por 30 dias, preço editável e persistido.
+- Até três dispositivos por conta e três sessões simultâneas.
+- Janela temporária de 10 minutos por MAC para concluir pagamento.
+- Painel administrativo com clientes, sessões, pagamentos, bloqueio/liberação e preço.
+- Owner e administradores promovidos; administradores promovidos têm permissões limitadas e acesso gratuito.
+- Scripts RouterOS de preflight, Hotspot, VETH/NAT, REST/TLS, NTP, certificados, Container externo, backup e atualização.
+- CI para JavaScript, testes Go, go vet, cross-build ARMv5 e construção da imagem.
+
+## O que ainda depende do aparelho e de serviços externos
+
+1. Inspecionar portas, bridge, interface lists, DHCP, rotas, DNS, firewall, serviços, discos e arquivos.
+2. Confirmar WAN, IP LAN, prefixo de armazenamento persistente e topologia real do provedor.
+3. Validar armazenamento externo ext4, desempenho, integridade, backup externo e restauração.
+4. Confirmar pacote Container exato para RouterOS 7.20.8 e device-mode com confirmação física.
+5. Emitir certificado público IP Cloud/ACME e testar renovação.
+6. Configurar VETH/NAT, REST TLS, usuário REST e allowlist administrativa.
+7. Confirmar alcance público da porta TCP/8444; CGNAT impede webhook de entrada.
+8. Homologar Hotspot, MAC/IP/hostname, três aparelhos, janela de 10 minutos, pagamentos, renovação, expiração, reboot, energia e restauração.
+
+## Pagamentos
+
+- Mercado Pago: configurar Access Token no painel /admin e validar primeiro com credenciais de teste.
+- InfinitePay: configurar InfiniteTag e API Key no painel /admin. Não há sandbox; teste real baixo somente após homologação e autorização.
+- O webhook InfinitePay é isolado em HTTPS TCP/8444. Sob CGNAT, depender do retorno do comprador ao portal para confirmação server-side.
+- Outros gateways exigem adaptador específico.
+
+## Teste por cabo antes do Wi-Fi
+
+1. Confirmar IP, gateway e DNS recebidos do MikroTik.
+2. Testar certificado, portal HTTPS e login CHAP.
+3. Criar servidor Hotspot somente depois de confirmar IP e DHCP na LAN.
+4. Validar a janela temporária de pagamento de 10 minutos por MAC.
+5. Testar cadastro, login, nome/MAC/IP/hostname e associação à conta.
+6. Testar três aparelhos e rejeição do quarto.
+7. Testar Mercado Pago sandbox; InfinitePay somente com compra real baixa autorizada.
+8. Confirmar que somente confirmação server-side libera 30 dias.
+9. Testar renovação, vencimento, bloqueio, reboot, falha de energia, backup e restauração.
+
+O roteador Wi-Fi entra somente depois desses testes por cabo.
+
+**Não executar instalação, formatação ou alteração de firewall antes de revisar o preflight do aparelho físico. Não aceitar pagamentos reais antes da homologação completa.**
