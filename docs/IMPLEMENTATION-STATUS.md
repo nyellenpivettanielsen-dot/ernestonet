@@ -27,12 +27,16 @@ A branch `architecture/native-routeros-only` contém a documentação da migraç
 - Banco/estado transacional e recuperação após falha: não implementados nativamente.
 - Mercado Pago e InfinitePay sem backend Go: não implementados; HTTPS/JSON/TLS e proteção de credenciais precisam de prova de conceito.
 - Painel administrativo dinâmico e controle de papéis: não implementados nativamente.
-- WireGuard: há template existente, mas precisa de revisão para a topologia real e validação física.
+- WireGuard: template revisado para administração do próprio roteador via VPN; requer chave pública real, conferência do firewall e validação física.
+- Auditoria RouterOS: script somente leitura adicionado para coletar versão, recursos, serviços, Hotspot, VPN e certificados.
+- Endpoints HTTP dinâmicos: bloqueio técnico identificado; REST RouterOS não permite criar rotas customizadas e não fornece CORS para o portal.
 - Testes de aceitação da arquitetura nativa: pendentes.
 
 ## Bloqueios técnicos obrigatórios
 
 RouterOS scripting não equivale a um backend web. Um HTML/JS estático não pode guardar tokens de gateway nem decidir que um pagamento foi aprovado. Não expor credenciais administrativas ou API do roteador ao navegador. Não armazenar senhas em texto puro e não inventar criptografia.
+
+O bloqueio específico de endpoints HTTP está detalhado em `docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md`. Administração remota do roteador via WireGuard não equivale a um backend comercial para os clientes.
 
 Antes de implementar os fluxos completos, demonstrar no RouterOS 7.20.x:
 - HTTPS com validação de certificado, timeouts e respostas grandes;
@@ -47,7 +51,8 @@ Se uma prova falhar, não marcar o requisito como concluído nem reduzir silenci
 
 - [x] Requisito de execução nativa registrado.
 - [x] Matriz de paridade criada.
-- [ ] Prova de conceito RouterOS 7.20.x.
+- [x] Auditoria inicial somente leitura e análise do modelo REST.
+- [ ] Prova de conceito RouterOS 7.20.x para HTTPS/JSON/crypto/persistência.
 - [ ] Núcleo de contas e autenticação.
 - [ ] Ledger de 30 dias, preço e renovação.
 - [ ] Limite de dispositivos e janela temporária.
