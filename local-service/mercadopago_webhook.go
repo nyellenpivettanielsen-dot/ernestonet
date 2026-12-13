@@ -29,7 +29,7 @@ func verifyMercadoPagoWebhookSignature(signatureHeader, requestID, dataID, secre
 			return false
 		}
 	}
-	if !isDecimal(dataID) {
+	if !isMPResourceID(dataID) {
 		return false
 	}
 
@@ -73,6 +73,18 @@ func verifyMercadoPagoWebhookSignature(signatureHeader, requestID, dataID, secre
 	mac := hmac.New(sha256.New, []byte(secret))
 	_, _ = mac.Write([]byte(manifest))
 	return hmac.Equal(sig, mac.Sum(nil))
+}
+
+func isMPResourceID(value string) bool {
+	if value == "" || len(value) > 128 {
+		return false
+	}
+	for _, r := range value {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+			return false
+		}
+	}
+	return true
 }
 
 func isDecimal(value string) bool {
