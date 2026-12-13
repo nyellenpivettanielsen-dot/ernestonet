@@ -6,7 +6,6 @@ import (
  "crypto/sha256"
  "crypto/subtle"
  "encoding/base64"
- "encoding/json"
  "net/http"
  "log"
  "sync"
