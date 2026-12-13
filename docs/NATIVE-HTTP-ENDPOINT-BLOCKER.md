@@ -1,13 +1,28 @@
 # Bloqueio técnico: portal dinâmico 100% nativo no RouterOS
 
-## Resultado da investigação
+## Resultado da investigação documental
 
-O Hotspot consegue servir arquivos estáticos e autenticar sessões. Scripts e scheduler executam tarefas no roteador. A REST API do RouterOS, por sua vez, é um wrapper HTTP/JSON para os menus e comandos do RouterOS — não um framework para registrar rotas HTTP próprias como `POST /api/register`, `POST /api/login`, `POST /api/payments` ou `GET /api/account`.
+A documentação oficial descreve três recursos distintos, que não devem ser confundidos:
 
-A REST autentica com HTTP Basic usando uma conta do próprio RouterOS e executa comandos com as permissões dessa conta. A documentação oficial também informa que a REST não envia cabeçalhos CORS e responde a preflight `OPTIONS` com erro. Portanto, o JavaScript do Hotspot não pode chamar a REST diretamente de forma segura e interoperável.
+1. **Hotspot/web server:** hospeda os arquivos do portal e oferece as funções web nativas do RouterOS.
+2. **REST API:** expõe os menus e comandos do RouterOS em URLs sob `/rest`; não documenta um mecanismo para registrar handlers próprios, como `POST /api/register`, `POST /api/login`, `POST /api/payments` ou `GET /api/account`.
+3. **Scripting e Fetch:** scripts executam tarefas acionadas por eventos/scheduler; `/tool fetch` faz requisições HTTP(S) de saída. Fetch é cliente HTTP, não servidor HTTP.
 
-Referência oficial:
-- https://manual.mikrotik.com/docs/developer-guides/rest-api/
+A referência oficial de `/ip/service/webserver` enumera as partes do servidor web: página inicial/arquivos estáticos, WebFig, gráficos, REST, CRL, SCEP e ACME. Não descreve CGI, FastCGI, plug-ins, handlers de aplicação ou rotas HTTP arbitrárias. Quando os recursos de página/WebFig/gráficos são desativados, a documentação diz que caminhos desconhecidos respondem 403, enquanto a REST continua separada.
+
+A REST é explicitamente um wrapper JSON da API/CLI: cada URL corresponde a um menu RouterOS e as operações são executadas com as permissões do usuário autenticado. A autenticação é HTTP Basic, com usuário e senha RouterOS enviados em cada requisição. A documentação não a define como runtime de aplicações web.
+
+O Fetch suporta métodos HTTP e corpos de requisição, mas a documentação o define como ferramenta para baixar/enviar arquivos e fazer requisições **a partir do console ou de scripts**. A resposta armazenada em memória tem limites documentados (63 KiB para `output=user`; 20 KiB para `user-with-headers`). Isso permite integração outbound com gateways, não cria endpoints inbound para o browser.
+
+O scripting é descrito como linguagem de automação e manutenção vinculada a eventos/scheduler. Ter `:serialize`, `:deserialize`, `:execute` ou `/tool fetch` não transforma o servidor web em um servidor de aplicação customizável.
+
+Referências oficiais consultadas:
+- Web server e partes expostas: https://manual.mikrotik.com/docs/cli-reference/ip/service/webserver/
+- REST API, mapeamento de menus e autenticação Basic: https://manual.mikrotik.com/docs/developer-guides/rest-api/
+- Fetch, métodos HTTP e limites de resposta: https://manual.mikrotik.com/docs/cli-reference/tool/fetch/
+- Scripting e execução acionada por eventos: https://manual.mikrotik.com/docs/developer-guides/scripting/
+
+**Nota de versão:** a documentação online consultada identifica a versão 7.26. O equipamento-alvo está em RouterOS 7.20.x. Antes de homologar qualquer comando, recurso ou parâmetro no projeto, deve-se conferir sua disponibilidade na versão exata instalada. A conclusão acima se limita ao conjunto de interfaces oficialmente documentadas; não é uma afirmação de que nenhum recurso experimental ou externo jamais possa existir.
 
 ## Consequências para o ErnestoNet
 
@@ -17,7 +32,8 @@ Não é seguro nem tecnicamente correto:
 - usar scripts do navegador como autoridade de confirmação Pix;
 - tratar o redirecionamento do checkout ou webhook sem autenticação como comprovante de pagamento;
 - armazenar senha de cliente em comentário de Hotspot user ou em arquivo texto e chamar isso de hash seguro;
-- declarar painel/cadastro/pagamento implementados apenas porque existe uma tela HTML.
+- declarar painel/cadastro/pagamento implementados apenas porque existe uma tela HTML;
+- chamar uma chamada HTTP outbound de endpoint público inbound.
 
 ## O que continua viável no roteador
 
@@ -27,7 +43,8 @@ Não é seguro nem tecnicamente correto:
 - scripts administrativos acionados localmente ou por REST restrita à VPN;
 - WireGuard para acesso remoto ao próprio roteador;
 - firewall para limitar WebFig/WinBox/REST à rede VPN;
-- chamadas HTTPS de saída do roteador aos gateways, sujeitas à validação TLS, parsing, limites e testes específicos.
+- chamadas HTTPS de saída do roteador aos gateways, sujeitas à validação TLS, parsing, limites e testes específicos;
+- tarefas de reconciliação outbound agendadas, desde que haja armazenamento e proteção contra duplicidade demonstrados.
 
 ## Decisão de arquitetura necessária
 
@@ -45,10 +62,18 @@ Não há implementação substituta segura a ser fingida com HTML/JS ou REST adm
 
 O gerenciamento remoto do MikroTik pode ser feito por WireGuard e, dentro da VPN, por WebFig/WinBox/REST com usuário de privilégio mínimo. Isso gerencia o roteador; não cria por si só um backend do portal nem um painel comercial para clientes.
 
-## Testes necessários no E50UG
+## Próximos testes no E50UG
 
 - executar `routeros/30-native-capability-audit.rsc` (somente leitura);
+- verificar versão exata e os comandos disponíveis no RouterOS instalado;
+- provar `/tool fetch` outbound com TLS validado e resposta JSON pequena, sem credenciais reais;
+- provar parsing/serialização JSON e comportamento de arquivos com dados sintéticos;
+- medir limites de memória, tamanho, concorrência e recuperação após reboot;
 - validar WireGuard com chave pública real e firewall atual;
 - validar acesso WebFig/WinBox somente pela VPN;
 - não habilitar REST na WAN;
 - não declarar paridade funcional enquanto o endpoint dinâmico seguro não existir.
+
+## Critério de decisão
+
+Uma prova de conceito de outbound HTTPS/JSON e persistência local é útil, mas **não** fecha o bloqueio do cadastro/login/painel web. O bloqueio só pode ser removido se for demonstrado um mecanismo suportado para receber requisições HTTP customizadas, autenticar usuários do portal e responder sem expor credenciais administrativas nem segredos de gateway.
