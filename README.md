@@ -41,7 +41,7 @@ Credenciais e senhas ficam cifradas com AES-256-GCM no state.json. Tokens nunca 
 
 - local-service/: backend Go, adaptadores de pagamento, painel administrativo e Dockerfile ARMv5.
 - hotspot/: portal de cadastro/login, painel do cliente, checkout e recursos.
-- routeros/: scripts de diagnóstico, Hotspot, certificados, REST, Container, backup, WireGuard e atualização. O script 25 completa o encaminhamento da API/webhook sem recriar a rede existente.
+- routeros/: scripts de diagnóstico, Hotspot, certificados, REST, Container, backup, WireGuard e encaminhamento. O `00-download-e50ug-scripts.rsc` baixa os scripts pequenos para o USB; o `17` baixa automaticamente o portal. O `18` configura o Container local e cria o usuário REST. O `25` completa DNS/API/Walled Garden sem recriar a rede existente.
 - docs/DEPLOYMENT.md: implantação controlada baseada no estado real do E50UG.
 - docs/E50UG-CURRENT-STATE.md: checkpoint e bloqueios conhecidos.
 - docs/ACCEPTANCE-TESTS.md: homologação física.
@@ -54,7 +54,7 @@ Credenciais e senhas ficam cifradas com AES-256-GCM no state.json. Tokens nunca 
 1. Não resetar nem formatar o roteador/USB.
 2. Obter backup externo verificado.
 3. Ler docs/E50UG-CURRENT-STATE.md e docs/DEPLOYMENT.md.
-4. Executar somente preflights de leitura antes de qualquer alteração.
+4. Baixar os scripts com `routeros/00-download-e50ug-scripts.rsc`; executar a sequência exata de `docs/DEPLOYMENT.md`.
 5. Não executar template 08 (rede já existe); usar template 25 para completar apenas encaminhamentos da API/webhook.
 6. Não executar templates que criem hotspot-pix-service, usem NAND/flash ou substituam rootfs-v2.
 7. Nunca enviar tokens, senhas, CPF, dados de clientes ou export sensível para GitHub/chat.
