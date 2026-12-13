@@ -49,6 +49,7 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 	cipher,err:=a.vault.seal(req.Password)
 	if err!=nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível proteger a senha"}); return }
 	acct:=account{Name:req.Name,Phone:req.Phone,Email:req.Email,PasswordCipher:cipher,Disabled:true,Role:"customer"}
+	if a.ownerPhone!="" && req.Phone==a.ownerPhone { acct.Role="owner"; acct.Disabled=false }
 	if err:=a.store.putAccount(acct); err!=nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível salvar o cadastro"}); return }
 	writeJSON(w,http.StatusCreated,map[string]any{"registered":true,"name":acct.Name,"phone":acct.Phone,"status":"no_plan"})
 }
