@@ -1,29 +1,47 @@
 # Decisão de arquitetura — ErnestoNet
 
-## Decisão vigente
+## Requisito aprovado
 
-Esta decisão substitui as propostas anteriores de runtime na NAND e USB apenas para backup.
+O usuário exige manter 100% das funcionalidades e executar o ErnestoNet diretamente no MikroTik E50UG / RouterOS 7.20.x, sem Container Linux, VPS, servidor de aplicação externo ou armazenamento USB/SSD para runtime. GitHub será apenas versionamento e distribuição. Gateways de pagamento, DNS, NTP e emissão de certificados são serviços externos necessários, mas não hospedam a aplicação.
 
-- Equipamento-alvo: MikroTik E50UG / hEX Refresh, RouterOS 7.20.8, imagem Container linux/arm/v5.
-- Portal, backend Go, estado e certificados permanecem no MikroTik; não há VPS nem banco de aplicação externo. Mercado Pago, InfinitePay, DNS, NTP e emissão de certificado são serviços externos necessários.
-- **Runtime Container, root-dir, tmpdir, estado e certificados devem usar armazenamento externo ext4 aprovado.** A NAND observada tem cerca de 104 MiB livres e não tem margem segura para extração. O Kingston atual é USB 2.0/FAT32, portanto está bloqueado para runtime. Para produção, preferir SSD externo adequado; USB 2.0 só pode ser homologado experimentalmente se passar por medições reais.
-- O USB usado como runtime também não pode ser considerado cópia de segurança independente. Manter backup adicional em outro dispositivo físico, desconectado após verificação.
-- Plano inicial R$ 15,00 por 30 dias corridos (720 horas), com preço editável pelo administrador; cobranças existentes preservam o preço contratado.
-- Até três dispositivos MAC persistentes por conta e até três sessões simultâneas; sem limite artificial de banda imposto pelo projeto.
-- Cadastro por nome completo, telefone, e-mail e senha. Cadastro não libera internet.
-- Janela temporária de 10 minutos por MAC exclusivamente para concluir o pagamento.
-- Administradores promovidos têm acesso gratuito; permissões limitadas. Somente owner pode promover/rebaixar e alterar configurações críticas.
-- Pagamento só libera acesso após confirmação server-side. Mercado Pago Pix valida ID, referência, valor e moeda. InfinitePay Checkout valida por payment_check; webhook sem assinatura nunca libera acesso sozinho.
-- Painel remoto administrativo deve ser acessado por HTTPS/VPN e allowlist; nunca expor REST/Winbox/API administrativa na WAN. Webhook InfinitePay isolado na porta TCP/8444.
-- Nenhuma credencial, token ou dado real de cliente deve ser versionado.
+## Funcionalidades que devem permanecer
 
-## Limitações aceitas
+- Cadastro com nome completo, telefone, e-mail e senha.
+- Login e painel do cliente.
+- Plano inicial R$ 15,00 por 30 dias; preço editável pelo owner, mantendo preço histórico por pedido.
+- Até três MACs por conta e três sessões simultâneas.
+- Janela temporária de 10 minutos por MAC para concluir pagamento.
+- Mercado Pago Pix e InfinitePay, com confirmação independente no provedor.
+- Renovação, expiração, bloqueio, reconciliação e proteção contra duplicidade.
+- Painel administrativo de clientes, aparelhos, sessões, pagamentos, preço e gateway.
+- Owner pode promover/rebaixar admins; admins promovidos têm acesso gratuito e permissões limitadas.
+- WireGuard e firewall restritivo para administração remota.
 
-- InfinitePay Checkout não oferece sandbox e mantém cartão disponível; primeiro teste exige transação real de baixo valor após homologação.
-- CGNAT impede webhook de entrada; nesse caso, o retorno do comprador ao portal dispara confirmação server-side.
-- Avisos unsigned de estorno InfinitePay exigem revisão administrativa; não são prova isolada para revogar acesso.
-- CI e imagem publicada não substituem homologação física do E50UG.
+## Arquitetura-alvo
 
-## Critério de produção
+- HTML/CSS/JavaScript estático servido pelo Hotspot.
+- Hotspot e scripts RouterOS para controle de rede e automações.
+- Persistência local no roteador, sujeita a prova de consistência, capacidade e recuperação.
+- Chamadas HTTPS diretas aos gateways, se TLS/JSON/segredos forem suportados com segurança.
+- WireGuard nativo para acesso remoto.
 
-Não instalar no Kingston FAT32 nem usar NAND como root-dir. Não aceitar pagamentos reais até validar filesystem, desempenho, backup externo, instalação, WAN/LAN, device-mode, TLS, Hotspot, MAC/IP, pagamentos, reinicialização e restauração no aparelho físico.
+## Limites que precisam ser resolvidos
+
+RouterOS não é um servidor de aplicação geral. HTML/JS estático não substitui endpoints dinâmicos nem pode guardar credenciais. A migração precisa demonstrar:
+- cadastro próprio e autenticação segura;
+- armazenamento de senhas e tokens com primitivas criptográficas adequadas;
+- endpoints dinâmicos para operações do portal e painel sem expor a API administrativa;
+- HTTPS/TLS, JSON, timeouts e tratamento de erros;
+- persistência consistente e recuperação após queda de energia;
+- concorrência, idempotência e reconciliação de pagamentos;
+- autorização de owner/admin no lado confiável.
+
+Não usar senha em texto puro, criptografia artesanal ou credenciais de gateway no browser. Não confiar em retorno do navegador ou webhook sem autenticação como prova de pagamento.
+
+## Estado
+
+Decisão aprovada; migração em andamento apenas na documentação. A implementação anterior em Go/Container permanece na branch principal. Nenhuma implementação nativa completa foi concluída ou homologada. Não instalar a branch de migração nem aceitar pagamentos reais.
+
+## Critério de aceite
+
+Somente declarar pronto após todas as funcionalidades passarem na matriz de paridade e nos testes físicos no E50UG, incluindo reinicialização, falha de energia, backup, restauração, VPN e segurança. Se uma função não puder ser implementada com segurança em RouterOS nativo, documentar o bloqueio sem removê-la do requisito.

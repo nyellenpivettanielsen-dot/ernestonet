@@ -1,50 +1,72 @@
 # Estado de implementação — ErnestoNet
 
-## Requisitos definidos
+## Decisão atual
 
-- MikroTik E50UG / RouterOS 7.20.8 Long-term conforme diagnóstico anterior.
-- Portal, backend, cadastro, estado e certificados no próprio MikroTik; sem VPS ou banco de aplicação externo.
-- Runtime, root-dir, tmpdir e mounts em volume externo ext4 aprovado; NAND não aprovada como root-dir. Kingston FAT32/USB 2.0 bloqueado para runtime.
-- R$ 15,00 inicial por 30 dias corridos, com preço persistente e editável pelo administrador no painel.
-- Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
-- Sem limite artificial de banda ou franquia de dados imposto pelo projeto.
-- Cadastro com nome completo, telefone, e-mail e senha.
-- Janela de acesso temporário de 10 minutos por MAC para que o cliente acesse o portal e consiga concluir o pagamento. Não é degustação nem plano gratuito.
-- Acesso pago só é provisionado após confirmação server-side pelo gateway.
-- Mercado Pago e InfinitePay como provedores implementados; cada gateway adicional exige adaptador próprio.
+O requisito do usuário é manter 100% das funcionalidades e executar tudo diretamente no MikroTik E50UG / RouterOS 7.20.x, sem Container, VPS ou armazenamento USB/SSD para runtime.
 
-## Desenvolvido no branch
+A branch `architecture/native-routeros-only` contém a documentação da migração. **Ela ainda não contém uma implementação nativa funcional.** A branch `main` preserva o sistema anterior baseado em Go/Container e armazenamento externo.
 
-- Portal em português com cadastro, login, painel do cliente, renovação, QR Pix e checkout hospedado.
-- Cadastro guarda nome real informado pelo cliente, telefone e e-mail; conta sem plano não recebe acesso Hotspot.
-- Backend Go para linux/arm/v5 e imagem Docker scratch.
-- Mercado Pago: criação Pix, recuperação por referência, consulta server-side, validação de ID, referência, BRL e valor.
-- InfinitePay: criação de link Checkout com pedido único e validade, retorno para o portal, webhook em listener HTTPS isolado na porta 8444 e confirmação via `payment_check` no servidor.
-- Credenciais Mercado Pago e InfinitePay cifradas em AES-256-GCM no state.json; pedidos guardam a credencial usada para reconciliação.
-- Provedor ativo selecionável no painel administrativo; o painel permite inserir Access Token Mercado Pago ou InfiniteTag/API Key InfinitePay.
-- Pagamento pendente, não identificado, com valor divergente ou não confirmado nunca libera acesso.
-- Eventos `refunded` InfinitePay são sinalizados para revisão: o webhook não tem assinatura e o Checkout API não oferece consulta de estorno documentada que diferencie com segurança estorno de pagamento pendente. Eventos `canceled`/`payment_failed` não liberam acesso. Não há reversão automática com base somente no aviso.
-- Painel administrativo mostra nome/telefone/e-mail do cliente, gateway e estado do pagamento; sessões atuais com dispositivo, MAC, IP, tempo, conta responsável e hostname DHCP quando fornecido.
-- Nome de dispositivo é o escolhido pelo cliente ou o hostname real fornecido pelo DHCP. Se não houver, a interface informa “Não identificado pelo roteador”; não inventa fabricante ou modelo.
-- Até três MACs persistentes por conta; backend valida usuário + IP + MAC na sessão ativa RouterOS e desconecta o quarto MAC.
-- Janela de pagamento RouterOS de 10 minutos por MAC, apresentada no portal como acesso temporário para concluir pagamento.
-- Ledger de créditos de 30 dias, renovação, expiração automática, bloqueio/liberação administrativa e reconciliação do Mercado Pago.
-- Painel administrativo protegido por usuário/senha e allowlist; alteração de preço persistida no state.json, com histórico e aplicação em novas cobranças. Pedidos já criados preservam o valor contratado.
-- Backup binário criptografado e cópia de rootfs/data/certs/portal para USB; procedimento de restauração documentado.
-- CI valida JavaScript, gofmt, testes Go com race detector, go vet, cross-build ARMv5 e construção de TAR Docker.
+## Funcionalidades obrigatórias
 
-## Ainda depende do aparelho, rede e credenciais reais
+1. Cadastro com nome completo, telefone, e-mail e senha.
+2. Login e painel do cliente.
+3. Plano de R$ 15,00 por 30 dias inicialmente; owner pode alterar o preço e pedidos existentes mantêm o valor original.
+4. Até três MACs por conta e três sessões simultâneas.
+5. Janela temporária de 10 minutos por MAC para concluir pagamento.
+6. Mercado Pago Pix e InfinitePay; aprovação somente após consulta server-side independente.
+7. Renovação, expiração, bloqueio, reconciliação e proteção contra cobrança/liberação duplicada.
+8. Painel administrativo com clientes, dispositivos, sessões, pagamentos, configuração de preço e gateway.
+9. Owner promove/rebaixa administradores; admins promovidos têm acesso gratuito e permissões limitadas.
+10. Acesso remoto administrativo por WireGuard e firewall restritivo.
 
-- Instalar pacote Container compatível, confirmar device-mode e espaço/desempenho/estabilidade no volume externo ext4 aprovado.
-- Confirmar WAN/LAN, DHCP/PPPoE/VLAN, bridge, NAT e firewall reais.
-- Emitir certificado público IP Cloud/ACME e confirmar renovação.
-- Configurar IP administrativo e ADMIN_ALLOWED_CIDRS.
-- Aplicar o encaminhamento WAN TCP/8444 para o listener de webhook InfinitePay; se houver CGNAT, webhook de entrada não funcionará e a confirmação dependerá do retorno do comprador ao portal.
-- Inserir credenciais reais do gateway no painel. InfinitePay Checkout não oferece sandbox; seu primeiro teste requer transação real de baixo valor. A documentação do provedor também informa que o cartão permanece disponível no Checkout, mesmo quando o Pix é habilitado.
-- Testar pagamento, renovação, estorno, vencimento, três aparelhos, MAC privado, DHCP hostname, Android/iOS/Windows, reboot, falha de energia e restauração USB.
-- Confirmar no Hotspot real que /ip/hotspot/active retorna MAC/endereço e que o IP visto pelo Container corresponde ao IP do cliente.
-- Confirmar DNS/certificado/CORS da API local e que appRoot/portal/alogin.html é selecionado pelo perfil Hotspot.
+## Estado por componente
 
-## Limite e critério de produção
+- HTML/CSS/JavaScript: arquivos estáticos existentes podem ser reutilizados/adaptados para o Hotspot.
+- Hotspot, perfis, sessões, MAC e regras básicas: recursos nativos disponíveis, mas a integração completa ainda precisa ser testada.
+- Cadastro próprio e autenticação segura: não implementados nativamente.
+- Banco/estado transacional e recuperação após falha: não implementados nativamente.
+- Mercado Pago e InfinitePay sem backend Go: não implementados; HTTPS/JSON/TLS e proteção de credenciais precisam de prova de conceito.
+- Painel administrativo dinâmico e controle de papéis: não implementados nativamente.
+- WireGuard: template revisado para administração do próprio roteador via VPN; requer chave pública real, conferência do firewall e validação física.
+- Auditoria RouterOS: script somente leitura adicionado para coletar versão, recursos, serviços, Hotspot, VPN e certificados.
+- Prova JSON/HTTPS outbound: script não destrutivo criado; ainda não executado no E50UG.
+- Trial de 10 minutos: template corrigido para os nomes documentados `trial-uptime=10m/3650d`; cria/valida apenas o User Profile e não altera `login-by` nem o Server Profile. A ativação do trial no Server Profile é manual e pendente.
+- CI nativo: workflow separado valida invariantes estáticas dos scripts; não é parser RouterOS nem homologação.
+- CI legado: build de Container e atualização da release foram restringidos a push em `main`; pull requests não devem publicar artefatos Container.
+- Endpoints HTTP dinâmicos: bloqueio técnico identificado; REST RouterOS não permite criar rotas customizadas e não fornece CORS para o portal.
+- Testes de aceitação da arquitetura nativa: pendentes.
 
-CI aprovado significa que código, testes automatizados e imagem foram construídos; não significa que o E50UG físico está homologado. O Kingston FAT32/USB 2.0 atual não está aprovado; usar SSD/volume ext4 adequado e manter backup independente em outro dispositivo físico. Não aceitar pagamentos reais nem marcar o PR como produção antes de todos os testes físicos e de aceitação.
+## Bloqueios técnicos obrigatórios
+
+RouterOS scripting não equivale a um backend web. Um HTML/JS estático não pode guardar tokens de gateway nem decidir que um pagamento foi aprovado. Não expor credenciais administrativas ou API do roteador ao navegador. Não armazenar senhas em texto puro e não inventar criptografia.
+
+O bloqueio específico de endpoints HTTP está detalhado em `docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md`. Administração remota do roteador via WireGuard não equivale a um backend comercial para os clientes.
+
+Antes de implementar os fluxos completos, demonstrar no RouterOS 7.20.x:
+- HTTPS com validação de certificado, timeouts e respostas grandes;
+- parsing e geração JSON seguros;
+- primitivas criptográficas adequadas para senhas e segredos;
+- gravação consistente, concorrência, idempotência e recuperação após reboot;
+- forma segura de servir operações dinâmicas ao painel sem entregar credenciais ao browser.
+
+Se uma prova falhar, não marcar o requisito como concluído nem reduzir silenciosamente a funcionalidade.
+
+## Plano de trabalho
+
+- [x] Requisito de execução nativa registrado.
+- [x] Matriz de paridade criada.
+- [x] Auditoria inicial somente leitura e análise do modelo REST.
+- [x] Criar prova de conceito RouterOS 7.20.x para HTTPS/JSON (execução no E50UG pendente).
+- [ ] Prova de criptografia de senha/segredos e persistência transacional.
+- [ ] Núcleo de contas e autenticação.
+- [ ] Ledger de 30 dias, preço e renovação.
+- [ ] Limite de dispositivos e janela temporária.
+- [ ] Mercado Pago e InfinitePay com confirmação independente.
+- [ ] Painel cliente e administrativo.
+- [ ] Papéis owner/admin e acesso gratuito administrativo.
+- [ ] WireGuard, firewall e auditoria.
+- [ ] Testes de reboot, falha de energia, backup, restauração, carga e segurança.
+
+## Regra de liberação
+
+A versão só será declarada funcional quando todos os requisitos passarem nos testes no E50UG físico. Até lá, não instalar a migração em produção nem aceitar pagamentos reais.

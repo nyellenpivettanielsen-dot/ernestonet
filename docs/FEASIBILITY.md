@@ -1,53 +1,49 @@
-# ErnestoNet — viabilidade técnica e limites atuais
+# ErnestoNet — viabilidade da arquitetura nativa
 
-## Plataforma e armazenamento
+## Objetivo
 
-- MikroTik E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
-- CPU EN7562CT; imagem Container linux/arm/v5.
-- Portal, backend Go e dados de aplicação ficam no MikroTik; não há VPS nem banco externo de aplicação.
-- **Arquitetura vigente: runtime, root-dir, tmpdir, estado e certificados em volume externo ext4 aprovado.** A NAND observada tinha aproximadamente 104 MiB livres, insuficientes para assumir com segurança o pull/extract e a margem operacional.
-- Kingston atual: USB 2.0, FAT32. Não aprovado para root-dir/tmpdir; não formatar nem apagar. USB 2.0 fica abaixo da recomendação sequencial de armazenamento da MikroTik. Preferir SSD externo com ext4 e desempenho medido.
-- Backups devem ter segunda cópia em outro dispositivo físico. Backup na mesma unidade não protege contra falha física da unidade.
+Executar a aplicação diretamente no MikroTik E50UG / RouterOS 7.20.x, sem Container Linux, VPS, servidor externo de aplicação ou armazenamento USB/SSD para runtime. O GitHub é apenas versionamento e distribuição. Gateways de pagamento, DNS, NTP e autoridade certificadora continuam externos por natureza.
 
-## Produto
+## O que é simples e viável em princípio
 
-- Plano inicial R$ 15,00 por 30 dias corridos (720 horas), editável no painel administrativo. Pedidos já criados preservam o preço original.
-- Cadastro obrigatório por nome completo, telefone, e-mail e senha; cadastro não libera acesso.
-- Até três MACs persistentes por conta e até três sessões simultâneas.
-- Sem limite artificial de banda/franquia imposto pelo projeto.
-- Janela temporária de 10 minutos por MAC para concluir pagamento; não é degustação nem plano gratuito.
-- Painel do cliente com vencimento, tempo restante e dispositivos.
-- Painel administrativo com cadastro, sessões, MAC/IP/hostname real, pagamento, gateway, bloqueio/liberação e preço.
-- Owner pode promover/rebaixar administradores. Administradores promovidos têm acesso gratuito, mas permissões limitadas.
+- Hospedar HTML, CSS, JavaScript e imagens no diretório do Hotspot.
+- Usar Hotspot para autenticação de rede, perfis, sessões, MAC e desconexão.
+- Usar scripts e scheduler para tarefas administrativas compatíveis.
+- Usar WireGuard e firewall nativos para acesso remoto.
 
-## Provedores implementados
+## O que não pode ser presumido
 
-### Mercado Pago
-- Criação de Pix, QR/copia e cola e recuperação de cobrança.
-- Consulta server-side e validação de ID, referência externa, valor e moeda.
-- Reconciliação periódica de status.
+O projeto atual usa um backend Go para cadastro, autenticação, painel, estado, integração de pagamento e ledger. Retirar o Container não substitui essas funções automaticamente.
 
-### InfinitePay Checkout Integrado
-- Criação de link, order_nsu e pagamento único; exige Checkout Integrado habilitado.
-- Retorno ao portal e webhook HTTPS isolado na porta 8444.
-- Webhook não possui assinatura; o backend confirma cada pagamento em /payment_check.
-- Checkout não oferece sandbox; o primeiro teste exige compra real de baixo valor após homologação.
-- Cartão permanece disponível no checkout mesmo quando Pix está habilitado.
-- CGNAT impede webhook de entrada; nesse cenário o comprador precisa retornar ao portal.
-- Avisos de estorno/cancelamento exigem revisão quando não há confirmação confiável do provedor.
+Pontos críticos que exigem prova de conceito:
+- endpoints HTTP dinâmicos para formulários e painel;
+- cadastro de contas e armazenamento de senhas com hash forte;
+- proteção de tokens de pagamento e chaves;
+- chamadas HTTPS com validação TLS, timeouts e tratamento de erros;
+- parsing JSON robusto;
+- armazenamento transacional e recuperação após queda de energia;
+- concorrência, idempotência e prevenção de pagamentos duplicados;
+- reconciliação de pagamentos e webhook;
+- autorização de owner/admin sem expor credenciais RouterOS no JavaScript.
 
-## Identificação de dispositivos
+Arquivos HTML/JS estáticos não são backend. Não colocar Access Token, API Key, senha de administrador ou chave de criptografia em JavaScript, arquivos públicos do Hotspot ou parâmetros enviados pelo navegador.
 
-O backend consulta sessões Hotspot ativas e correlaciona IP, MAC, usuário e DHCP lease/hostname. Nome escolhido pelo cliente prevalece. Se não houver hostname ou nome, o painel informa “Não identificado pelo roteador”; não inventa fabricante ou modelo.
+## Requisitos comerciais a preservar integralmente
 
-## Bloqueios para produção
+- Cadastro: nome completo, telefone, e-mail e senha.
+- Login e painel do cliente.
+- R$ 15,00 por 30 dias inicialmente; preço alterável pelo owner e preço histórico preservado por pedido.
+- Três MACs por conta e até três sessões simultâneas.
+- Janela de 10 minutos por MAC para concluir pagamento.
+- Mercado Pago Pix e InfinitePay.
+- Confirmação independente no provedor antes de liberar acesso.
+- Renovação, expiração, reconciliação, bloqueio e remoção de dispositivos.
+- Painel administrativo com clientes, aparelhos, sessões, pagamentos, preço e gateway.
+- Owner pode promover/rebaixar administradores; administradores promovidos acessam gratuitamente com permissões limitadas.
+- WireGuard para administração remota, com firewall restritivo.
 
-- Aprovar volume externo ext4 e desempenho/estabilidade; copiar e verificar o Kingston antes de qualquer operação destrutiva.
-- Instalar pacote Container compatível e confirmar device-mode.
-- Confirmar WAN/LAN, DHCP/PPPoE/VLAN, bridge, firewall e DNS.
-- Emitir e testar certificados HTTPS e comunicação REST/VETH.
-- Confirmar porta 8444 ou caminho alternativo sob CGNAT.
-- Testar cadastro, três MACs, trial, pagamentos, renovação, expiração, bloqueio, reboot, queda de energia, backup e restauração.
-- Validar permissões de owner e administradores limitados.
+## Critério de decisão
 
-**CI aprovado e imagem ARMv5 construída não comprovam operação física. O sistema não está aprovado para produção até todos os testes de aceitação passarem.**
+A arquitetura nativa só é aprovada se todas as funções tiverem implementação segura e testável no RouterOS 7.20.x. Uma função que não possa ser implementada com os recursos nativos deve ser marcada como bloqueio, nunca simulada no navegador nem declarada pronta.
+
+Não apagar o backend Go anterior até que a versão nativa tenha paridade comprovada. Não instalar scripts de migração, alterar rede, formatar mídia ou remover arquivos durante a fase de estudo.

@@ -1,22 +1,37 @@
-# ErnestoNet — 10 minutos de janela temporária para pagamento por aparelho.
-# RouterOS registra o uso do trial por MAC e permite reutilizar somente após trial-uptime reset.
-# 3650d equivale a aproximadamente 10 anos: na prática, uma única janela temporária para pagamento por MAC.
-# Ajuste o nome do Server Profile abaixo ao perfil real do seu Hotspot.
+# ErnestoNet — perfil da janela temporaria de 10 minutos para pagamento.
+# RouterOS 7.20.x. Este script NAO altera o Server Profile do HotSpot.
+# A ativacao do metodo trial e feita separadamente, preservando os metodos
+# de login ja existentes no equipamento.
+#
+# Antes de usar:
+# 1) Confirme o nome do Server Profile em /ip hotspot profile print detail.
+# 2) Faca backup: /export file=before-ernestonet-trial
+# 3) Execute este script. Ele cria/valida somente o User Profile do trial.
+# 4) No Server Profile, configure # RouterOS 7.20.x: parametro combinado trial-uptime=limite/reset.
+#    trial-uptime=10m/3650d,
+#    trial-uptime-reset=3650d e trial-user-profile=ernestonet-trial-10m.
+# 5) Inclua "trial" no login-by SEM remover os metodos que ja estao ativos.
+#
+# O RouterOS disponibiliza o trial por MAC e cria usuario dinamico T-<MAC>.
+# O reset de 3650d impede, na pratica, um segundo trial durante o ciclo comercial.
+# Isto NAO e um mecanismo de cobranca nem confirma pagamento.
 
-:local serverProfile "default"
 :local trialProfile "ernestonet-trial-10m"
-:local serverID [/ip hotspot profile find where name=$serverProfile]
-:if ([:len $serverID] = 0) do={
-    :error ("Server Profile nao encontrado: " . $serverProfile)
-}
+:local profileID [/ip hotspot user profile find where name=$trialProfile]
 
-:if ([:len [/ip hotspot user profile find where name=$trialProfile]] = 0) do={
+:if ([:len $profileID] = 0) do={
     /ip hotspot user profile add name=$trialProfile shared-users=1 session-timeout=10m add-mac-cookie=no comment="ErnestoNet - janela de pagamento 10 minutos"
+    :put ("Perfil " . $trialProfile . " criado.")
 } else={
-    /ip hotspot user profile set [/ip hotspot user profile find where name=$trialProfile] shared-users=1 session-timeout=10m rate-limit="" add-mac-cookie=no comment="ErnestoNet - janela de pagamento 10 minutos"
+    :local currentTimeout [/ip hotspot user profile get $profileID session-timeout]
+    :local currentShared [/ip hotspot user profile get $profileID shared-users]
+    :if (($currentTimeout != 10m) || ($currentShared != 1)) do={
+        :error ("Perfil existente " . $trialProfile . " tem parametros diferentes; revise manualmente. Nenhuma alteracao feita.")
+    }
+    :put ("Perfil " . $trialProfile . " ja existe e foi validado; nenhuma alteracao feita.")
 }
 
-/ip hotspot profile set $serverID login-by=http-chap,https,cookie,trial trial-uptime=10m/3650d trial-user-profile=$trialProfile
-
-:put "Janela de pagamento ErnestoNet configurada: 10 minutos por MAC, reset em 3650 dias."
-:put "O portal login.html mostra o botao somente quando o RouterOS indicar que o MAC ainda pode usar o trial."
+:put "PASSO MANUAL OBRIGATORIO — preserve os metodos login-by atuais e acrescente trial."
+:put "Configure no Server Profile: trial-uptime=10m/3650d trial-user-profile=ernestonet-trial-10m."
+:put "Consulte /ip hotspot profile print detail antes de alterar."
+:put "Ate concluir o passo manual, o link de trial nao estara habilitado."

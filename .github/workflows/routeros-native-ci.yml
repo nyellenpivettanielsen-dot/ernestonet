@@ -1,0 +1,100 @@
+name: routeros-native-validation
+
+on:
+  push:
+    branches: [architecture/native-routeros-only]
+    paths:
+      - "routeros/**"
+      - "docs/NATIVE-*.md"
+      - "docs/IMPLEMENTATION-STATUS.md"
+      - ".github/workflows/routeros-native-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "routeros/**"
+      - "docs/NATIVE-*.md"
+      - "docs/IMPLEMENTATION-STATUS.md"
+      - ".github/workflows/routeros-native-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-routeros-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate native RouterOS scripts and safety invariants
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          root = Path(".")
+          required = [
+              "routeros/21-trial-10min-template.rsc",
+              "routeros/24-wireguard-admin-template.rsc",
+              "routeros/30-native-capability-audit.rsc",
+              "routeros/31-native-primitives-probe.rsc",
+          ]
+          for name in required:
+              if not (root / name).is_file():
+                  raise SystemExit(f"FAIL: arquivo obrigatorio ausente: {name}")
+
+          def read(name):
+              return (root / name).read_text(encoding="utf-8")
+
+          audit = read("routeros/30-native-capability-audit.rsc").lower()
+          for forbidden in (
+              "/ip service set", "/ip firewall filter add", "/system script add",
+              "/system scheduler add", "/file add", "/ip hotspot profile set",
+              "/ip hotspot user add", "/interface wireguard add",
+          ):
+              if forbidden in audit:
+                  raise SystemExit(f"FAIL: auditoria somente leitura contem mutacao: {forbidden}")
+
+          probe = read("routeros/31-native-primitives-probe.rsc").lower()
+          for required_token in (
+              ":serialize", ":deserialize", "https://api.github.com/zen",
+              "check-certificate=yes", "output=user", "as-value",
+          ):
+              if required_token not in probe:
+                  raise SystemExit(f"FAIL: prova JSON/HTTPS sem {required_token}")
+          for forbidden in (
+              "/ip firewall", "/ip service set", "/system script add",
+              "/system scheduler add", "/file add", "/ip hotspot user add",
+          ):
+              if forbidden in probe:
+                  raise SystemExit(f"FAIL: prova nao destrutiva contem mutacao: {forbidden}")
+
+          trial = read("routeros/21-trial-10min-template.rsc").lower()
+          for required_token in ("trial-uptime=10m/3650d", "trial-user-profile=ernestonet-trial-10m",
+                                 "session-timeout=10m"):
+              if required_token not in trial:
+                  raise SystemExit(f"FAIL: template trial sem {required_token}")
+          if "trial-uptime-limit=" in trial or "trial-uptime-reset=" in trial:
+              raise SystemExit("FAIL: parametros de trial do RouterOS 7.26 foram usados no alvo 7.20.x")
+          if "/ip hotspot profile set" in trial or "login-by=" in trial:
+              raise SystemExit("FAIL: template trial nao pode sobrescrever o Server Profile/login-by")
+
+          wg = read("routeros/24-wireguard-admin-template.rsc")
+          if "COLE_A_CHAVE_PUBLICA_DO_CELULAR" not in wg:
+              raise SystemExit("FAIL: placeholder da chave publica WireGuard ausente")
+          if re.search(r"BEGIN (OPENSSH |RSA |EC )?PRIVATE KEY", wg, re.I):
+              raise SystemExit("FAIL: chave privada encontrada em script versionado")
+
+          for path in (root / "routeros").glob("*.rsc"):
+              data = path.read_bytes()
+              if b"\x00" in data:
+                  raise SystemExit(f"FAIL: byte NUL em {path}")
+              try:
+                  data.decode("utf-8")
+              except UnicodeDecodeError:
+                  raise SystemExit(f"FAIL: arquivo nao UTF-8: {path}")
+
+          print("PASS: arquivos RouterOS presentes, UTF-8 e invariantes de seguranca atendidas.")
+          print("LIMITACAO: esta validacao estatica nao substitui parser nem execucao no E50UG.")
+          PY
