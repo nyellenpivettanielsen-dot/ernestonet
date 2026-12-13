@@ -19,7 +19,7 @@ function New-RestPassword {
     $bytes = New-CryptoRandomBytes 48
     $chars = New-Object char[] 48
     for ($i = 0; $i -lt $bytes.Length; $i++) {
-        $chars[$i] = $alphabet[[int]$bytes[$i] % $alphabet.Length]
+        $chars[$i] = $alphabet[[int]($bytes[$i] % $alphabet.Length)]
     }
     return -join $chars
 }
@@ -50,13 +50,20 @@ if ($imageTag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
 
 $adminCidr = Read-Host "CIDR de administracao WireGuard [10.77.77.0/24]"
 if ([string]::IsNullOrWhiteSpace($adminCidr)) { $adminCidr = "10.77.77.0/24" }
-$parsedNetwork = $null
-if (-not [System.Net.IPNetwork]::TryParse) {
-    # Windows PowerShell 5.1 nao possui IPNetwork; validacao estrutural conservadora.
-    if ($adminCidr -notmatch '^(10|172|192)\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$') {
-        throw "CIDR IPv4 privado invalido."
-    }
+$cidrParts = $adminCidr.Split("/")
+$adminIp = $null
+if ($cidrParts.Count -ne 2 -or -not [System.Net.IPAddress]::TryParse($cidrParts[0], [ref]$adminIp)) {
+    throw "CIDR IPv4 invalido."
 }
+$prefixLength = 0
+if (-not [int]::TryParse($cidrParts[1], [ref]$prefixLength) -or $prefixLength -lt 1 -or $prefixLength -gt 32 -or $adminIp.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork) {
+    throw "Prefixo CIDR IPv4 invalido."
+}
+$octets = $cidrParts[0].Split(".") | ForEach-Object { [int]$_ }
+$isPrivate = ($octets[0] -eq 10) -or
+    ($octets[0] -eq 172 -and $octets[1] -ge 16 -and $octets[1] -le 31) -or
+    ($octets[0] -eq 192 -and $octets[1] -eq 168)
+if (-not $isPrivate) { throw "Use uma sub-rede privada para a allowlist WireGuard." }
 
 $runtimeApproval = Read-Host "Volume ext4, >=1 GiB, backup independente verificado e desempenho/restore homologados? Digite SIM somente se TODOS forem verdade"
 $runtimeEnabled = "NO"
