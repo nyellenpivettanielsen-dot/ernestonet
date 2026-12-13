@@ -99,9 +99,9 @@ func TestCommercialSettingsPersistAndValidate(t *testing.T) {
  path:=filepath.Join(t.TempDir(),"state.json")
  s,err:=newFileStore(path); if err!=nil { t.Fatal(err) }
  if s.getPlanDurationDays()!=30 || s.getDeviceLimit()!=3 { t.Fatal("legacy defaults must remain 30 days / 3 devices") }
- if err:=s.setCommercialSettings(45,5); err!=nil { t.Fatal(err) }
+ if err:=s.setCommercialSettings(45,2); err!=nil { t.Fatal(err) }
  reopened,err:=newFileStore(path); if err!=nil { t.Fatal(err) }
- if reopened.getPlanDurationDays()!=45 || reopened.getDeviceLimit()!=5 { t.Fatalf("settings not persisted: days=%d devices=%d",reopened.getPlanDurationDays(),reopened.getDeviceLimit()) }
+ if reopened.getPlanDurationDays()!=45 || reopened.getDeviceLimit()!=2 { t.Fatalf("settings not persisted: days=%d devices=%d",reopened.getPlanDurationDays(),reopened.getDeviceLimit()) }
  if err:=reopened.setCommercialSettings(0,5); err==nil { t.Fatal("zero duration must be rejected") }
  if err:=reopened.setCommercialSettings(45,4); err==nil { t.Fatal("device limit above 3 must be rejected") }
 }
@@ -109,8 +109,8 @@ func TestConfiguredDeviceLimit(t *testing.T) {
  s,err:=newFileStore(filepath.Join(t.TempDir(),"state.json")); if err!=nil { t.Fatal(err) }
  a:=account{Phone:"51999990000"}; if err:=s.putAccount(a); err!=nil { t.Fatal(err) }
  now:=time.Now()
- for i,mac:=range []string{"AA:BB:CC:00:00:01","AA:BB:CC:00:00:02","AA:BB:CC:00:00:03","AA:BB:CC:00:00:04"} {
+ for i,mac:=range []string{"AA:BB:CC:00:00:01","AA:BB:CC:00:00:02"} {
   if _,err:=s.upsertDeviceWithLimit(a.Phone,mac,"device",now,4); err!=nil { t.Fatalf("device %d rejected: %v",i+1,err) }
  }
- if _,err:=s.upsertDeviceWithLimit(a.Phone,"AA:BB:CC:00:00:05","fifth",now,4); err==nil { t.Fatal("fifth device must be rejected at configured limit four") }
+ if _,err:=s.upsertDeviceWithLimit(a.Phone,"AA:BB:CC:00:00:03","third",now,2); err==nil { t.Fatal("third device must be rejected at configured limit two") }
 }
