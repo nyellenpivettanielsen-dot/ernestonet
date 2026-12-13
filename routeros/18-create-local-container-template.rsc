@@ -12,7 +12,7 @@
 :local dataDir ($appRoot . "/data")
 :local certDir ($appRoot . "/certs")
 :local tmpDir ($appRoot . "/tmp")
-:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0"
+:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA"
 :local envList "HOTSPOT_PIX_ENV"
 :local dataMount "HOTSPOT_PIX_DATA"
 :local certMount "HOTSPOT_PIX_CERTS"
@@ -35,6 +35,7 @@
 :if ([/disk get $diskId fs] != "ext4") do={ :error "Filesystem deve ser ext4. FAT32/exFAT nao aprovados para rootfs Linux." }
 :if ([/disk get $diskId free] < 1073741824) do={ :error "Menos de 1 GiB livre; pull bloqueado para preservar margem." }
 
+:if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina uma tag versionada ja publicada no GHCR; nao use stable." }
 :if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
 :if ($adminPassword = "SUBSTITUA_POR_SENHA_ADMIN_FORTE") do={ :error "Defina ADMIN_PASSWORD localmente." }
