@@ -65,24 +65,32 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs e reinicia Container somente quando fingerprint mudar.
 5. Salvar esse script no RouterOS como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
 
-## Etapa 5 — Container remoto GHCR em armazenamento externo
+## Etapa 5 — VPN administrativa WireGuard
+
+1. Configure IP Cloud e confirme que a conexão do provedor possui IP público alcançável ou encaminhamento UDP no modem upstream. CGNAT impede conexão WireGuard de entrada direta; nesse caso será necessário endpoint VPN público externo, ainda não incluído neste projeto.
+2. No celular, instale o app WireGuard e gere um par de chaves. Cole somente a chave pública do celular no placeholder `peerPublicKey` de `routeros/24-wireguard-admin-template.rsc`; nunca copie a chave privada para o roteador/GitHub/chat.
+3. Revise WAN e LAN, sub-rede `10.77.77.0/24` e ausência de conflito. Execute o template 24 somente depois dos templates 08 e 13. Ele abre apenas UDP/13231 para handshake, permite DNS pela VPN e encaminha TCP/8443 da VPN à API local; não publica painel/REST na WAN.
+4. Copie a chave pública do servidor exibida pelo RouterOS para o peer do celular. Configure no app: Address `10.77.77.2/32`, DNS `192.168.88.1`, Endpoint `<IP público ou hostname IP Cloud>:13231`, AllowedIPs `192.168.88.1/32` e PersistentKeepalive `25`.
+5. No template 18, mantenha `ADMIN_ALLOWED_CIDRS=10.77.77.0/24` (ou ajuste para a sub-rede VPN escolhida). Teste primeiro o handshake e depois `https://<dns-name-ip-cloud>:8443/admin/login` pelo celular com VPN ativa. Confirme que TCP/8443 não está acessível pela WAN.
+
+## Etapa 6 — Container remoto GHCR em armazenamento externo
 
 1. Ainda não há release/imagem GHCR publicada para instalação no roteador. Primeiro auditar e validar o código; depois publicar uma versão criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
 3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston FAT32 atual não está aprovado; a interface USB 2.0 também fica abaixo da velocidade sequencial recomendada pelo fabricante.
-4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExperimentalKingston=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
+4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExternalRuntime=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
 5. O template usa a sintaxe de mounts adotada para RouterOS 7.20.8 (`/container/mounts`, `mounts=` e `envlists=`); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
-7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_PASSWORD e ADMIN_ALLOWED_CIDRS são segredos locais; nunca enviar ao GitHub ou chat.
+7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_OWNER_PHONE e ADMIN_ALLOWED_CIDRS são configurações locais; nunca enviar credenciais reais ao GitHub ou chat. ADMIN_ALLOWED_CIDRS deve corresponder à sub-rede VPN administrativa.
 8. Aguardar o pull/extract terminar com status=stopped e executar `routeros/19-start-local-container-template.rsc`.
 9. Confirmar status=running e https://<dns-name-ip-cloud>:8443/healthz.
 
 Atualizações posteriores da imagem: seguir `docs/UPDATES.md` e executar `routeros/22-update-container-template.rsc`. Esse mecanismo atualiza apenas a aplicação; RouterOS, pacote Container e configuração do Hotspot permanecem separados.
 
-## Etapa 6 — configuração e teste
+## Etapa 7 — configuração e teste
 
 1. Configurar PORTAL_ORIGIN como https:// seguido do dns-name do IP Cloud.
-2. Acessar /admin a partir do IP administrativo permitido e configurar Mercado Pago (Access Token) ou InfinitePay (ativar Checkout Integrado na conta e informar InfiniteTag e API Key). O provedor salvo por último fica ativo.
+2. Acessar /admin/login via HTTPS pela VPN WireGuard com a conta owner cadastrada e configurar Mercado Pago (Access Token) ou InfinitePay (ativar Checkout Integrado na conta e informar InfiniteTag e API Key). O provedor salvo por último fica ativo.
 3. Criar o servidor Hotspot com routeros/20-hotspot-server-template.rsc somente depois de confirmar IP e DHCP na LAN.
 4. Executar `routeros/03-walled-garden-mercadopago.rsc`; ele libera apenas o checkout hospedado InfinitePay após o fim da janela temporária, sem liberar navegação geral.
 5. Executar `routeros/21-trial-10min-template.rsc` para ativar a janela temporária de pagamento de 10 minutos por MAC (aproximadamente uma vez por aparelho).
@@ -110,6 +118,6 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 - restauração do backup USB;
 - testes reais de queda de energia, reboot, NTP, Mercado Pago, InfinitePay, webhook público/CGNAT e chargeback.
 
-A NAND interna contraria a recomendação do fabricante e pode sofrer desgaste; o RouterOS pode atrasar gravações por até cerca de 40 segundos. Alimentação estável/UPS é recomendada. Se a margem de armazenamento for insegura, parar.
+O Kingston FAT32/USB 2.0 atual não está aprovado para runtime. Use volume externo ext4 adequado e mantenha backup independente. Alimentação estável/UPS é recomendada.
 
 **O PR continua draft. Não mesclar como produção nem aceitar pagamentos reais antes de homologar no aparelho físico.**
