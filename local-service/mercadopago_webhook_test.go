@@ -27,6 +27,11 @@ func TestVerifyMercadoPagoWebhookSignature(t *testing.T) {
 	if !verifyMercadoPagoWebhookSignature(signature, "request-123", "123456", secret, now) {
 		t.Fatal("valid signature was rejected")
 	}
+	orderID := "ORD01JQ4S4KY8HWQ6NA5PXB65B3D3"
+	orderSignature := signedMPWebhook(secret, orderID, "request-order", now)
+	if !verifyMercadoPagoWebhookSignature(orderSignature, "request-order", orderID, secret, now) {
+		t.Fatal("valid Orders API signature was rejected")
+	}
 	for name, tc := range map[string]struct {
 		signature string
 		requestID string
