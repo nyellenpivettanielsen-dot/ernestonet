@@ -45,12 +45,22 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	id,err:=a.router.findUser(ctx,req.Phone)
 	if err!=nil { writeJSON(w,http.StatusServiceUnavailable,map[string]string{"error":"serviço Hotspot temporariamente indisponível"}); return }
-	if id!="" { writeJSON(w,http.StatusConflict,map[string]string{"error":"telefone já cadastrado no MikroTik; solicite migração ao administrador"}); return }
+	isOwner := a.ownerPhone!="" && req.Phone==a.ownerPhone
+	if id!="" && !isOwner { writeJSON(w,http.StatusConflict,map[string]string{"error":"telefone já cadastrado no MikroTik; solicite migração ao administrador"}); return }
 	cipher,err:=a.vault.seal(req.Password)
 	if err!=nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível proteger a senha"}); return }
 	acct:=account{Name:req.Name,Phone:req.Phone,Email:req.Email,PasswordCipher:cipher,Disabled:true,Role:"customer"}
-	if a.ownerPhone!="" && req.Phone==a.ownerPhone { acct.Role="owner"; acct.Disabled=false }
-	if err:=a.store.putAccount(acct); err!=nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível salvar o cadastro"}); return }
+	if isOwner {
+		acct.Role="owner"
+		acct.Disabled=false
+		userID, provisionErr := a.router.upsertUser(ctx, req.Phone, req.Password, a.profile, "ErnestoNet owner free access", id)
+		if provisionErr != nil { writeJSON(w,http.StatusBadGateway,map[string]string{"error":"não foi possível provisionar o acesso gratuito da conta principal no MikroTik"}); return }
+		acct.RouterOSUserID=userID
+	}
+	if err:=a.store.putAccount(acct); err!=nil {
+		if isOwner { _ = a.router.disableAndDisconnect(ctx, req.Phone, acct.RouterOSUserID) }
+		writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível salvar o cadastro"}); return
+	}
 	writeJSON(w,http.StatusCreated,map[string]any{"registered":true,"name":acct.Name,"phone":acct.Phone,"status":"no_plan"})
 }
 
