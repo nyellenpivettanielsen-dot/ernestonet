@@ -19,14 +19,14 @@ Atualizado para o estado real do aparelho informado em 13/12/2026. Este guia sub
 
 1. Faça backup exportado e binário e guarde outra cópia em computador/disco separado. Não use o próprio USB como única cópia.
 2. Confirme ext4, espaço livre e integridade do USB. Se o dispositivo apresentar erros ou lentidão, substitua por SSD USB confiável antes de produção.
-3. No WinBox, envie apenas o arquivo routeros/00-download-e50ug-scripts.rsc para usb1-part1/ernestonet/.
-4. Execute no Terminal:
+3. Copie e cole este bloco no Terminal do MikroTik:
 
 ```routeros
+/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/fix/e50ug-local-tar-routeros-7208/routeros/00-download-e50ug-scripts.rsc" dst-path="usb1-part1/ernestonet/00-download-e50ug-scripts.rsc" check-certificate=yes
 /import file-name=usb1-part1/ernestonet/00-download-e50ug-scripts.rsc
 ```
 
-Isso baixa os scripts de instalação para usb1-part1/ernestonet/scripts/. Não inicia o Container nem altera a rede.
+Isso baixa os scripts de instalação para usb1-part1/ernestonet/scripts/. Não inicia o Container nem altera a rede. Se o RouterOS bloquear o Fetch no device-mode, envie somente o arquivo 00 pelo WinBox e execute o /import.
 
 ## Sequência de instalação
 
