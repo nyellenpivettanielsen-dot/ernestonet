@@ -30,7 +30,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 5. Confirmar com o provedor DHCP, PPPoE, IP estático, VLAN ou vínculo de MAC.
 6. Redigir números de série, MACs e IPs públicos antes de compartilhar o diagnóstico.
 
-## Etapa 1 — preparar NAND e device-mode
+## Etapa 1 — preparar armazenamento externo e device-mode
 
 1. Confirmar se o armazenamento persistente usa prefixo flash/.
 2. Medir NAND livre antes de instalar. O diagnóstico anterior encontrou aproximadamente 104,4 MB livres.
@@ -62,12 +62,12 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para appRoot/certs e reinicia Container somente quando fingerprint mudar.
 5. Salvar esse script no RouterOS como appRoot/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
 
-## Etapa 5 — Container remoto GHCR
+## Etapa 5 — Container remoto GHCR em armazenamento externo
 
 1. Publique uma versão validada criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
 3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston FAT32 atual não está aprovado; a interface USB 2.0 também fica abaixo da velocidade sequencial recomendada pelo fabricante.
-4. Execute `routeros/18-create-local-container-template.rsc` depois de preencher localmente os placeholders. Ele configura `registry-url=https://ghcr.io`, um diretório temporário na NAND e cria o Container com `remote-image=ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0 (ajustar para a primeira tag publicada)`.
+4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExperimentalKingston=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente. Ele configura `registry-url=https://ghcr.io`, um diretório temporário na NAND e cria o Container com `remote-image=ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0 (ajustar para a primeira tag publicada)`.
 5. O template usa sintaxe RouterOS 7.20.8: `/container/mounts add name=...`, propriedade `mounts=` e `envlists=`. Não usar `mountlists=` de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
 7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_PASSWORD e ADMIN_ALLOWED_CIDRS são segredos locais; nunca enviar ao GitHub ou chat.
