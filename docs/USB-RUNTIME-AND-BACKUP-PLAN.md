@@ -29,7 +29,9 @@ Fontes oficiais:
 
 ## Layout pretendido no volume externo ext4 aprovado
 
-Os templates RouterOS adaptados usam `usb1-part1/ernestonet` como raiz configurável. O valor `usb1-part1` deve corresponder exatamente ao `mount-point` mostrado por `/disk print detail`. A estrutura só pode ser criada depois de o preflight confirmar ext4 e espaço. O Kingston atual continua FAT32 e, portanto, bloqueado.\n\nEm um volume ext4 compatível e com desempenho suficiente, a estrutura proposta é:
+Os templates RouterOS adaptados usam `usb1-part1/ernestonet` como raiz configurável. O valor `usb1-part1` deve corresponder exatamente ao `mount-point` mostrado por `/disk print detail`. A estrutura só pode ser criada depois de o preflight confirmar ext4 e espaço. O Kingston atual continua FAT32 e, portanto, bloqueado.
+
+Em um volume ext4 compatível e com desempenho suficiente, a estrutura proposta é:
 
 ```text
 <mount-point>/
@@ -46,7 +48,9 @@ Os templates RouterOS adaptados usam `usb1-part1/ernestonet` como raiz configur�
       data/
       certs/
       portal/
-      manifest.txt
+      hotspot-original/
+      refresh-api-cert.rsc
+      login.html
 ```
 
 Os caminhos reais devem usar o mount-point retornado por `/disk print detail`, não presumir que seja `usb1`. No equipamento observado, o mount-point é `usb1-part1`.
@@ -66,7 +70,16 @@ Portanto:
 
 O backup binário RouterOS é específico do equipamento. Para migração a outro roteador, restaurar apenas os arquivos de aplicação após reconfigurar e validar a topologia; não carregar cegamente o backup binário de outro aparelho.
 
-## Templates adicionados ao repositório\n\n- `routeros/23-usb-storage-preflight.rsc`: somente leitura; verifica mount-point, filesystem e espaço livre. Não mede desempenho.\n- `routeros/16-create-local-directories-template.rsc`: cria `ernestonet/rootfs`, `tmp`, `data`, `certs` e `portal` no volume ext4 e copia o Hotspot original sem modificar a origem.\n- `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExperimentalKingston=NO`; também exige ext4 e pelo menos 1 GiB livre.\n- `routeros/06-usb-backup-template.rsc`: grava backup binário protegido e cópias recursivas de `data`, `certs`, `portal` e Hotspot original em `backups/`. Não copia `rootfs`, pois a imagem deve ser recuperada do GHCR por tag versionada. Exige ext4 e nomes exclusivos.\n\nOs templates são código versionado, não comandos já homologados. Devem ser revisados/importados em laboratório RouterOS 7.20.8 antes de uso. O script de backup requer política `sensitive` e permissões de arquivos adequadas.\n\n## Sequência segura para o Kingston atual
+## Templates adicionados ao repositório
+
+- `routeros/23-usb-storage-preflight.rsc`: somente leitura; verifica mount-point, filesystem e espaço livre. Não mede desempenho.
+- `routeros/16-create-local-directories-template.rsc`: cria `ernestonet/rootfs`, `tmp`, `data`, `certs` e `portal` no volume ext4 e copia o Hotspot original sem modificar a origem.
+- `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExperimentalKingston=NO`; também exige ext4 e pelo menos 1 GiB livre.
+- `routeros/06-usb-backup-template.rsc`: grava backup binário protegido e cópias recursivas de `data`, `certs`, `portal` e Hotspot original em `backups/`. Não copia `rootfs`, pois a imagem deve ser recuperada do GHCR por tag versionada. Exige ext4 e nomes exclusivos.
+
+Os templates são código versionado, não comandos já homologados. Devem ser revisados/importados em laboratório RouterOS 7.20.8 antes de uso. O script de backup requer política `sensitive` e permissões de arquivos adequadas.
+
+## Sequência segura para o Kingston atual
 
 1. Concluir inventário somente leitura do disco e do conteúdo existente.
 2. Copiar os arquivos existentes do Kingston para um computador e verificar a cópia por tamanho/hash.
