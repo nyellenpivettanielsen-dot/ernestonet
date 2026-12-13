@@ -108,6 +108,7 @@ type order struct {
 	ProviderReviewRequired bool `json:"provider_review_required,omitempty"`
 	Status string `json:"status"`
 	AmountCents int64 `json:"amount_cents"`
+	DurationHours int `json:"duration_hours,omitempty"`
 	QRCode string `json:"qr_code,omitempty"`
 	QRCodeBase64 string `json:"qr_code_base64,omitempty"`
 	TicketURL string `json:"ticket_url,omitempty"`

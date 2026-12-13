@@ -367,7 +367,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error":"plano não ativo; acesso desconectado"})
 		return
 	}
-	updated, err := a.store.upsertDevice(req.Phone, device.MAC, device.HostName, time.Now().UTC())
+	updated, err := a.store.upsertDeviceWithLimit(req.Phone, device.MAC, device.HostName, time.Now().UTC(), a.store.getDeviceLimit())
 	if err != nil {
 		if strings.Contains(err.Error(), "limite de 3 dispositivos") {
 			_ = a.router.disconnectHotspotSession(ctx, req.Phone, ip)
@@ -377,7 +377,7 @@ func (a *app) registerSessionDevice(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível registrar o aparelho"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"registered":true,"device":device,"used":len(updated.Devices),"limit":3})
+	writeJSON(w, http.StatusOK, map[string]any{"registered":true,"device":device,"used":len(updated.Devices),"limit":a.store.getDeviceLimit()})
 }
 
 func (a *app) listDevices(w http.ResponseWriter, r *http.Request) {
@@ -432,6 +432,8 @@ func (a *app) publicConfig(w http.ResponseWriter, r *http.Request) {
 		"pix_enabled": a.paymentGatewayConfigured(),
 		"payment_provider":a.payments.currentProvider(),
 		"price_cents": a.payments.currentPrice(),
+		"plan_duration_days": a.store.getPlanDurationDays(),
+		"device_limit": a.store.getDeviceLimit(),
 	})
 }
 
@@ -539,7 +541,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		PublicID:publicID, Name:req.Name, Phone:req.Phone, Email:req.Email,
 		PasswordCipher:passwordCipher, MPTokenCipher:tokenCipher, MPAccountID:mpAccountID,
 		Provider:provider, ProviderCredentialCipher:providerCredentialCipher, ProviderHandle:providerHandle,
-		Status:"creating", AmountCents:req.priceCents,
+		Status:"creating", AmountCents:req.priceCents, DurationHours:a.store.getPlanDurationDays()*24,
 		CreatedAt:now, UpdatedAt:now,
 	}
 	if err := a.store.put(intent); err != nil {
@@ -787,7 +789,7 @@ func (a *app) provisionOrder(ctx context.Context, o order) error {
 	}
 	if acct.Email == "" { acct.Email = current.Email }
 	if !hasGrant(acct.Grants, current.PublicID) {
-		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt, DurationHours:30*24})
+		acct.Grants = append(acct.Grants, paymentGrant{PaymentID:current.PublicID, ApprovedAt:current.ApprovedAt, DurationHours:func() int { if current.DurationHours > 0 { return current.DurationHours }; return 30*24 }()})
 	}
 	acct.ExpiresAt, acct.LastPaymentID = recomputeExpiry(acct)
 	privileged := isPrivilegedAccount(acct)

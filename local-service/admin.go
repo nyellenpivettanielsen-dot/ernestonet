@@ -169,7 +169,8 @@ func (a *app) adminPaymentConfig(w http.ResponseWriter, r *http.Request) {
 		"infinitepay_handle":handle,
 		"infinitepay_webhook_url":a.payments.infiniteWebhookURL,
 		"price_cents":a.payments.currentPrice(),
-		"plan_duration_days":30,
+		"plan_duration_days":a.store.getPlanDurationDays(),
+		"device_limit":a.store.getDeviceLimit(),
 		"price_history":a.store.getPriceHistory(),
 	})
 }
@@ -183,7 +184,7 @@ func (a *app) adminSetPlan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "origin not allowed", http.StatusForbidden)
 		return
 	}
-	var req struct { PriceCents int64 `json:"price_cents"` }
+	var req struct { PriceCents int64 `json:"price_cents"`; PlanDurationDays int `json:"plan_duration_days"`; DeviceLimit int `json:"device_limit"` }
 	if err := decodeJSONBody(w, r, 2048, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
@@ -192,10 +193,13 @@ func (a *app) adminSetPlan(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"o preço deve estar entre R$ 1,00 e R$ 1.000.000,00"})
 		return
 	}
+	if req.PlanDurationDays == 0 { req.PlanDurationDays = a.store.getPlanDurationDays() }; if req.DeviceLimit == 0 { req.DeviceLimit = a.store.getDeviceLimit() }
+	if req.PlanDurationDays < 1 || req.PlanDurationDays > 365 || req.DeviceLimit < 1 || req.DeviceLimit > 20 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"duração deve ser de 1 a 365 dias e limite de 1 a 20 dispositivos"}); return }
+	if err := a.store.setCommercialSettings(req.PlanDurationDays, req.DeviceLimit); err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível salvar duração e limite"}); return }
 	if err := a.store.setPriceCents(req.PriceCents); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"não foi possível salvar o preço"})
 		return
 	}
 	a.payments.setPrice(req.PriceCents)
-	writeJSON(w, http.StatusOK, map[string]any{"saved":true,"price_cents":req.PriceCents,"plan_duration_days":30})
+	writeJSON(w, http.StatusOK, map[string]any{"saved":true,"price_cents":req.PriceCents,"plan_duration_days":req.PlanDurationDays,"device_limit":req.DeviceLimit})
 }
