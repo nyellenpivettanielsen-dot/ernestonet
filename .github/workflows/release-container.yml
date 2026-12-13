@@ -13,6 +13,15 @@ jobs:
   test-and-publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate release tag
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          if [[ ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Use uma tag no formato vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v4
 
