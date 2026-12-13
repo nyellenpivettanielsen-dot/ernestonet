@@ -221,4 +221,10 @@ func TestPromotedAdminCanUseHotspotDashboardWithoutExpiry(t *testing.T) {
  var dashboard map[string]any
  if err := json.Unmarshal(rec.Body.Bytes(), &dashboard); err != nil { t.Fatal(err) }
  if dashboard["free_access"] != true || dashboard["status"] != "active" { t.Fatalf("free admin dashboard data incorrect: %+v", dashboard) }
+
+ registerBody, _ := json.Marshal(deviceSessionRequest{Phone:"55511112222", IP:"192.0.2.20"})
+ registerReq := httptest.NewRequest(http.MethodPost, "https://portal.example/api/v1/devices/register-session", bytes.NewReader(registerBody))
+ registerRec := httptest.NewRecorder()
+ a.registerSessionDevice(registerRec, registerReq)
+ if registerRec.Code != http.StatusOK { t.Fatalf("admin device registration status=%d body=%s", registerRec.Code, registerRec.Body.String()) }
 }
