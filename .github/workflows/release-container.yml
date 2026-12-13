@@ -57,7 +57,6 @@ jobs:
           push: true
           tags: |
             ghcr.io/nyellenpivettanielsen-dot/ernestonet:${{ github.ref_name }}
-            ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable
           labels: |
             org.opencontainers.image.title=ErnestoNet
             org.opencontainers.image.description=ErnestoNet local Hotspot and Pix service for MikroTik hEX Refresh ARMv5
@@ -77,7 +76,6 @@ jobs:
             "name": "ErnestoNet",
             "version": "${VERSION}",
             "image": "ghcr.io/nyellenpivettanielsen-dot/ernestonet:${VERSION}",
-            "stable_image": "ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable",
             "platform": "linux/arm/v5",
             "digest": "${IMAGE_DIGEST}",
             "commit": "${COMMIT}"
