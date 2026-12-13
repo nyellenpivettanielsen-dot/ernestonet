@@ -42,8 +42,9 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 
 - `local-service/`: backend Go, adaptadores Mercado Pago/InfinitePay, painel administrativo e imagem ARMv5.
 - `hotspot/`: portal de cadastro/login, painel do cliente, janela temporária de pagamento e checkout.
-- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, backup USB e implantação.
+- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, backup USB, implantação e atualizador GHCR (`22-update-container-template.rsc`).
 - `docs/DEPLOYMENT.md`: implantação controlada.
+- `docs/UPDATES.md`: publicação de versões no GitHub Container Registry e atualização/rollback da imagem pelo RouterOS.
 - `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
 - `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
 - `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
