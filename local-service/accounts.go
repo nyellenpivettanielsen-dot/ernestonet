@@ -9,6 +9,9 @@ import (
 	"time"
 )
 
+func effectiveAccountRole(a account) string { if a.Role=="" { return "customer" }; return a.Role }
+func isPrivilegedAccount(a account) bool { role:=effectiveAccountRole(a); return role=="admin" || role=="owner" }
+
 type registerAccountRequest struct {
 	Name string `json:"name"`
 	Phone string `json:"phone"`
