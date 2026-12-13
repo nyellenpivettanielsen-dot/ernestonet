@@ -68,6 +68,12 @@ jobs:
           grep -Fq ':if ([:find $loginBy "mac-cookie"] = nil)' ../routeros/13-hotspot-https-profile-template.rsc
           if grep -q 'add-mac-cookie=no' ../routeros/01-hotspot-profile.rsc; then exit 1; fi
           grep -q 'add-mac-cookie=no' ../routeros/21-trial-10min-template.rsc
+          test -f ../routeros/26-readonly-operational-diagnostics.rsc
+          grep -q 'DIAGNOSTICO SOMENTE LEITURA' ../routeros/26-readonly-operational-diagnostics.rsc
+          if grep -E '^[[:space:]]*(:global|:set|/[^[:space:]]+[[:space:]]+(add|remove|set|enable|disable|reset|run|start|stop))([[:space:]]|$)' ../routeros/26-readonly-operational-diagnostics.rsc; then
+            echo "Operational diagnostics must remain read-only."
+            exit 1
+          fi
       - name: Resolve and lock Go dependencies
         run: go mod tidy
       - name: Format Go source
