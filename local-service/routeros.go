@@ -202,33 +202,6 @@ type routerStatusSnapshot struct {
 	ActiveSessions int `json:"active_sessions"`
 }
 
-type routerResourceStatus struct {
-	Version string `json:"version"`
-	BoardName string `json:"board-name"`
-	Uptime string `json:"uptime"`
-	CPULoad string `json:"cpu-load"`
-	FreeMemory string `json:"free-memory"`
-	TotalMemory string `json:"total-memory"`
-	FreeHDDSpace string `json:"free-hdd-space"`
-}
-
-type routerInterfaceStatus struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
-	Running string `json:"running"`
-	Disabled string `json:"disabled"`
-	MAC string `json:"mac-address"`
-}
-
-type routerStatusSnapshot struct {
-	Identity string `json:"identity"`
-	Resource routerResourceStatus `json:"resource"`
-	Clock map[string]string `json:"clock"`
-	Interfaces []routerInterfaceStatus `json:"interfaces"`
-	HotspotHosts int `json:"hotspot_hosts"`
-	ActiveSessions int `json:"active_sessions"`
-}
-
 type hotspotActiveSession struct {
 	ID string `json:".id"`
 	User string `json:"user"`
@@ -271,8 +244,6 @@ func (c *routerOSClient) enrichActiveSessions(ctx context.Context, sessions []ho
 	}
 	return sessions
 }
-
-// readStatus collects a small, read-only snapshot over the verified REST client.
 
 // readStatus collects a small, read-only snapshot over the verified REST client.
 func (c *routerOSClient) readStatus(ctx context.Context) (routerStatusSnapshot, error) {
