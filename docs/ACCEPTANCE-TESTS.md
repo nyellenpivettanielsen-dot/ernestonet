@@ -20,6 +20,10 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Criar conta com nome completo, telefone, e-mail e senha; confirmar que cadastro não libera internet.
 - [ ] Confirmar duplicidade de telefone recusada.
 - [ ] Testar login e painel com nome, plano, vencimento, tempo restante e aparelhos.
+- [ ] Confirmar que, após o primeiro login válido em aparelho de plano ativo, RouterOS cria MAC-cookie e a reconexão ao Wi-Fi autentica automaticamente sem solicitar telefone/senha.
+- [ ] Confirmar que MAC-cookie está limitado a 30 dias e é removido ao vencer/bloquear a conta.
+- [ ] Remover um aparelho no painel e confirmar que o RouterOS desconecta a sessão e apaga o MAC-cookie daquele MAC, sem afetar os outros aparelhos.
+- [ ] Confirmar que o quarto aparelho não recebe MAC-cookie persistente e é desconectado após falha no registro.
 - [ ] Testar senha incorreta e rate limit.
 - [ ] Confirmar que o checkout fica desabilitado sem gateway configurado.
 - [ ] Confirmar CPF obrigatório apenas no Mercado Pago; não exigido pelo Checkout InfinitePay.
