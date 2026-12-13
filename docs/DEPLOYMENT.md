@@ -36,15 +36,15 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 2. Executar `routeros/23-usb-storage-preflight.rsc` (somente leitura). O Kingston atual está em FAT32 e deve ser bloqueado para runtime.
 3. Antes de qualquer conversão destrutiva, copiar o conteúdo do Kingston para outro dispositivo/computador e verificar os arquivos por tamanho/hash.
 4. A conversão FAT32 → ext4 exige formatação e apaga o conteúdo. Não existe conversão in-place presumida; esta operação requer autorização explícita posterior.
-5. O Kingston é USB 2.0, abaixo da recomendação sequencial de 100 MB/s e 10 mil IOPS do fabricante. Mesmo após ext4, somente homologação experimental, nunca produção sem teste real que demonstre desempenho e estabilidade.
+5. O Kingston é USB 2.0, abaixo da recomendação sequencial de 100 MB/s e 10 mil IOPS do fabricante. Mesmo após ext4, somente homologação experimental, nunca produção sem teste real de desempenho e estabilidade.
 6. Para produção, preferir SSD externo com adaptador USB-SATA adequado e filesystem ext4. A interface do roteador ainda limita a velocidade máxima.
 7. Depois de filesystem e armazenamento aprovados, revisar o template 16 e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
 8. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode (toque breve no RESET, sem segurar para reset de fábrica).
 
 ## Etapa 2 — diretórios e portal
 
-1. Executar routeros/16-create-local-directories-template.rsc. Detecta flash/ e copia a pasta Hotspot atual sem sobrescrevê-la.
-2. Enviar para usb1-part1/ernestonet/portal os arquivos do diretório hotspot do GitHub, incluindo `login.html`, `account-portal.js`, `status.html`, `trial.html`, `pix-config.js`, `pix-checkout.js`, `device-registry.js`, `css/` e demais recursos locais. Copiar também o `alogin.html` da raiz do repositório para appRoot/portal/alogin.html. Preserve páginas padrão não incluídas no repositório.
+1. Depois de ext4 aprovado e backup externo verificado, executar `routeros/16-create-local-directories-template.rsc`. Ele cria `usb1-part1/ernestonet/{rootfs,tmp,data,certs,portal}` e copia a pasta Hotspot original sem alterar a origem.
+2. Enviar para usb1-part1/ernestonet/portal os arquivos do diretório hotspot do GitHub, incluindo `login.html`, `account-portal.js`, `status.html`, `trial.html`, `pix-config.js`, `pix-checkout.js`, `device-registry.js`, `css/` e demais recursos locais. Copiar também o `alogin.html` da raiz do repositório para usb1-part1/ernestonet/portal/alogin.html. Preserve páginas padrão não incluídas no repositório.
 3. Executar routeros/17-hotspot-html-directory-template.rsc para apontar o perfil Hotspot à cópia.
 4. Criar o perfil plano-30d com shared-users=3; session-timeout=0s, sem rate-limit. A validade absoluta vem do backend. O backend mantém no máximo três MACs registrados por conta; o quarto login é desconectado até que o cliente remova um aparelho antigo no painel da conta.
 5. Não habilitar `trial` manualmente nesta etapa. Depois de criar o servidor Hotspot na etapa 6, executar `routeros/21-trial-10min-template.rsc`; ele ativa a janela de pagamento de 10 minutos por MAC e reset de 3650 dias. Não é degustação nem crédito de 30 dias.
@@ -60,10 +60,10 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 ## Etapa 4 — rede privada e REST
 
 1. Conferir LAN, WAN e endereços antes do template 08. Ele cria VETH/bridge privada 172.31.255.0/29, NAT, encaminhamento da API local 8443 e encaminhamento WAN isolado da porta 8444 para o webhook InfinitePay.
-2. Executar routeros/09-rest-certificate-template.rsc. Cria CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para appRoot/certs/router-ca.crt.
+2. Executar routeros/09-rest-certificate-template.rsc. Cria CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para usb1-part1/ernestonet/certs/router-ca.crt.
 3. Executar routeros/10-rest-user-template.rsc. Usuário dedicado e serviço www-ssl limitado ao VETH; API, API-SSL, FTP, Telnet e WWW desativados.
-4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para appRoot/certs e reinicia Container somente quando fingerprint mudar.
-5. Salvar esse script no RouterOS como appRoot/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
+4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs e reinicia Container somente quando fingerprint mudar.
+5. Salvar esse script no RouterOS como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
 
 ## Etapa 5 — Container remoto GHCR em armazenamento externo
 
@@ -98,7 +98,7 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 
 ## Backup USB
 
-`routeros/06-usb-backup-template.rsc` copia o backup RouterOS criptografado e os diretórios `data`, `certs`, `portal` e Hotspot original para `usb1-part1/backups/<backupLabel>`. Não copia `rootfs`: a imagem é recuperada do GHCR por tag versionada. O script requer ext4, senha definida localmente e nome exclusivo. Copie também o backup para outro dispositivo/computador e valide hashes. Guardar DATA_ENCRYPTION_KEY e senhas de recuperação com segurança; sem a chave, os dados cifrados não podem ser recuperados.
+`routeros/06-usb-backup-template.rsc` cria `usb1-part1/backups/<backupLabel>` com backup binário RouterOS criptografado e cópias recursivas de `data`, `certs`, `portal`, Hotspot original e script de renovação. Não copia `rootfs`: a imagem é recuperada do GHCR por tag versionada. O script exige ext4 e senha definida localmente. Copie a pasta de backup para outro dispositivo/computador e valide hashes fora do roteador. A mesma unidade física não é uma segunda cópia de segurança.
 
 ## Bloqueios que exigem hardware
 
