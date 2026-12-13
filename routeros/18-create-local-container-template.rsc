@@ -10,7 +10,7 @@
 :local dataDir ($appRoot . "/data")
 :local certDir ($appRoot . "/certs")
 :local tmpDir ($appRoot . "/tmp")
-:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable"
+:local image "ghcr.io/nyellenpivettanielsen-dot/ernestonet:v0.1.0"
 :local envList "HOTSPOT_PIX_ENV"
 :local dataMount "HOTSPOT_PIX_DATA"
 :local certMount "HOTSPOT_PIX_CERTS"
@@ -62,7 +62,7 @@
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
 /container envs add list=$envList key=PRICE_CENTS value="1500"
 
-# O pacote GHCR deve estar PUBLICO. O tmpdir fica na NAND, sujeito a verificacao de espaco.
+# Ajuste a tag versionada para a Release que ja foi publicada. O pacote GHCR deve estar PUBLICO. O tmpdir fica na NAND, sujeito a verificacao de espaco.
 # RouterOS 7.20.8 usa mounts= e envlists=.
 /container/config set registry-url=https://ghcr.io tmpdir=$tmpDir
 /container add remote-image=$image interface=veth-pix root-dir=$rootDir mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes auto-restart-interval=10s
