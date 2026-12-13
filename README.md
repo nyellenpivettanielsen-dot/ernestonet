@@ -34,7 +34,7 @@ HTML/CSS/JavaScript podem ser hospedados no Hotspot. RouterOS oferece Hotspot, s
 - [x] Auditoria somente leitura do equipamento adicionada em `routeros/30-native-capability-audit.rsc`.
 - [x] Bloqueio de endpoints HTTP dinâmicos documentado em `docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md`.
 - [x] Script de prova nao destrutiva para JSON e HTTPS outbound criado em `routeros/31-native-primitives-probe.rsc` (execucao fisica pendente).
-- [x] Template de trial corrigido para `trial-uptime-limit`/`trial-uptime-reset`; nao sobrescreve `login-by` e exige ativacao manual preservando os metodos existentes.
+- [x] Template de trial corrigido para `trial-uptime=10m/3650d` (sintaxe do RouterOS 7.20.x); nao sobrescreve `login-by` e exige ativacao manual preservando os metodos existentes.
 - [x] CI nativo separado criado em `.github/workflows/routeros-native-ci.yml`.
 - [x] CI legado impedido de construir/publicar imagem Container em pull requests; publicacao restrita a push em `main`.
 - [ ] Executar a prova no E50UG e registrar resultado; isso ainda nao valida credenciais, persistencia transacional ou gateways.
