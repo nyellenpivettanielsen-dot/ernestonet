@@ -18,17 +18,17 @@
 :local certMount "HOTSPOT_PIX_CERTS"
 :local containerName "hotspot-pix-service"
 
-# Mude para YES somente para homologacao experimental apos todos os pre-requisitos.
-:local enableExperimentalKingston "NO"
+# Mude para YES somente para homologacao apos todos os pre-requisitos.
+:local enableExternalRuntime "NO"
 
 # Segredos preenchidos localmente; nunca commitar ou enviar ao chat.
 :local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
-:local adminPassword "SUBSTITUA_POR_SENHA_ADMIN_FORTE"
+:local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "IP_ADMINISTRATIVO/32"
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
 
-:if ($enableExperimentalKingston != "YES") do={ :error "Bloqueado: Kingston USB 2.0 ainda nao aprovado para runtime. Homologue filesystem/desempenho e autorize explicitamente." }
+:if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
 :local diskIds [/disk find where mount-point=$mountPoint]
 :if ([:len $diskIds] = 0) do={ :error ("Armazenamento nao montado: " . $mountPoint) }
 :local diskId [:pick $diskIds 0]
@@ -38,7 +38,7 @@
 :if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina uma tag versionada ja publicada no GHCR; nao use stable." }
 :if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
-:if ($adminPassword = "SUBSTITUA_POR_SENHA_ADMIN_FORTE") do={ :error "Defina ADMIN_PASSWORD localmente." }
+:if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
 :if ($adminCIDRs = "IP_ADMINISTRATIVO/32") do={ :error "Defina ADMIN_ALLOWED_CIDRS localmente." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
 
@@ -60,7 +60,7 @@
 
 /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
-/container envs add list=$envList key=ADMIN_PASSWORD value=$adminPassword
+/container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
 /container envs add list=$envList key=ADMIN_ALLOWED_CIDRS value=$adminCIDRs
 /container envs add list=$envList key=ROUTEROS_REST_URL value="https://172.31.255.1/rest"
 /container envs add list=$envList key=ROUTEROS_USERNAME value="hotspot-pix-service"
