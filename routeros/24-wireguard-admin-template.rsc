@@ -44,7 +44,7 @@
 }
 
 # O celular acessa somente a API local na porta 8443 pelo IP LAN/hostname.
-# O dst-nat da API ja deve existir no template 08.
+# O encaminhamento LAN/VPN para a API e completado pelo template 25 (nao execute template 08).
 /ip firewall filter add chain=forward action=accept in-interface=$wgName src-address=$vpnSubnet dst-address=$containerIP protocol=tcp dst-port=8443 connection-nat-state=dstnat place-before=0 comment="ErnestoNet: VPN to local admin/customer API"
 
 :put "WireGuard administrativo criado. Confira /interface wireguard print detail e copie a public-key do servidor."
