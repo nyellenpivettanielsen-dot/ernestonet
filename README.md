@@ -8,7 +8,7 @@ Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. P
 
 - Serviço local em Container ARMv5 no E50UG.
 - Root-dir, dados e certificados na NAND interna por requisito do projeto; USB somente para backup. A instalação na NAND é exceção à recomendação MikroTik e depende de margem livre segura.
-- Plano padrão R$ 15,00 por 24 horas corridas.
+- Plano padrão R$ 15,00 por 30 dias corridas.
 - Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
 - Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
 - Cadastro obrigatório com nome completo, telefone, e-mail e senha.
@@ -30,7 +30,7 @@ O painel administrativo relaciona sessão ativa com nome completo, telefone e e-
 
 ## Estado técnico
 
-O serviço Go ARMv5 mantém ledger de créditos de 24 horas, renovações, vencimento e provisionamento via RouterOS REST HTTPS. Credenciais de pagamento e senhas ficam cifradas com AES-256-GCM no estado local. O painel administrativo tem Basic Auth, allowlist CIDR e rate limit.
+O serviço Go ARMv5 mantém ledger de créditos de 30 dias, renovações, vencimento e provisionamento via RouterOS REST HTTPS. Credenciais de pagamento e senhas ficam cifradas com AES-256-GCM no estado local. O painel administrativo tem Basic Auth, allowlist CIDR e rate limit.
 
 O CI valida sintaxe JavaScript, testes Go com race detector, go vet, compilação linux/arm/v5 e construção da imagem Docker. **CI aprovado não equivale a teste físico.**
 
