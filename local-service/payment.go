@@ -188,65 +188,27 @@ func (p *paymentClient) infinitePayConfig() (string, string) {
 }
 
 func (p *paymentClient) create(ctx context.Context, req createPaymentRequest, publicID, token string) (order, error) {
-	if p.currentProvider() == "infinitepay" { return p.createInfinitePay(ctx, req, publicID) }
-	if token == "" { return order{}, fmt.Errorf("Mercado Pago token is not configured") }
-	price := req.priceCents
-	if price < 100 { return order{}, fmt.Errorf("invalid plan price") }
-	body := createPaymentBody{
-		TransactionAmount: float64(price)/100,
-		Description: "Acesso ErnestoNet — 30 dias",
-		PaymentMethodID: "pix",
-		ExternalReference: publicID,
-		DateOfExpiration: time.Now().UTC().Add(30*time.Minute).Format(time.RFC3339),
+	if p.currentProvider() == "infinitepay" {
+		return p.createInfinitePay(ctx, req, publicID)
 	}
-	body.Payer.Email = req.Email
-	body.Payer.Identification.Type = "CPF"
-	body.Payer.Identification.Number = req.CPF
-	raw, err := json.Marshal(body)
-	if err != nil { return order{}, err }
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.baseURLValue()+"/v1/payments", bytes.NewReader(raw))
-	if err != nil { return order{}, err }
-	httpReq.Header.Set("Authorization", "Bearer "+token)
-	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("X-Idempotency-Key", publicID)
-	resp, err := p.http.Do(httpReq)
-	if err != nil { return order{}, err }
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return order{}, fmt.Errorf("Mercado Pago create returned HTTP %d", resp.StatusCode)
-	}
-	var result mpCreateResponse
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1024*1024)).Decode(&result); err != nil { return order{}, err }
-	if result.ID == 0 || result.ExternalReference != publicID || result.CurrencyID != "BRL" ||
-		int64(result.TransactionAmount*100+0.5) != price ||
-		result.PointOfInteraction.TransactionData.QRCode == "" {
-		return order{}, fmt.Errorf("provider response missing Pix data")
-	}
-	now := time.Now().UTC()
-	status := normalizeStatus(result.Status)
-	o := order{
-		PublicID: publicID, ProviderID: strconv.FormatInt(result.ID, 10), Provider:"mercadopago",
-		Name:req.Name, Email: req.Email, Phone: req.Phone, Status: status,
-		AmountCents: price,
-		QRCode: result.PointOfInteraction.TransactionData.QRCode,
-		QRCodeBase64: result.PointOfInteraction.TransactionData.QRCodeBase64,
-		TicketURL: result.PointOfInteraction.TransactionData.TicketURL,
-		CreatedAt: now, UpdatedAt: now,
-	}
-	if status == "approved" { o.ApprovedAt = parseApprovalTime(result.DateApproved, now) }
-	return o, nil
+	return p.createMPOrder(ctx, req, publicID, token)
 }
 
 func (p *paymentClient) status(ctx context.Context, providerID, token, expectedReference string, expectedAmount int64) (string, time.Time, error) {
-	if token == "" { return "", time.Time{}, fmt.Errorf("payment credential unavailable") }
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.baseURLValue()+"/v1/payments/"+providerID, nil)
+	if strings.HasPrefix(providerID, "ORD") {
+		return p.statusMPOrder(ctx, providerID, token, expectedReference, expectedAmount)
+	}
+	if token == "" {
+		return "", time.Time{}, fmt.Errorf("payment credential unavailable")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.baseURLValue()+"/v1/payments/"+url.PathEscape(providerID), nil)
 	if err != nil { return "", time.Time{}, err }
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := p.http.Do(req)
 	if err != nil { return "", time.Time{}, err }
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", time.Time{}, fmt.Errorf("Mercado Pago status returned HTTP %d", resp.StatusCode)
+		return "", time.Time{}, fmt.Errorf("Mercado Pago legacy payment status returned HTTP %d", resp.StatusCode)
 	}
 	var result mpStatusResponse
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 256*1024)).Decode(&result); err != nil { return "", time.Time{}, err }
@@ -258,8 +220,13 @@ func (p *paymentClient) status(ctx context.Context, providerID, token, expectedR
 	return normalizeStatus(result.Status), parseApprovalTime(result.DateApproved, time.Time{}), nil
 }
 
-
 func (p *paymentClient) findByExternalReference(ctx context.Context, reference, token string, expectedAmount int64) (order, bool, error) {
+	if found, ok, err := p.findMPOrderByExternalReference(ctx, reference, token, expectedAmount); err != nil {
+		return order{}, false, err
+	} else if ok {
+		return found, true, nil
+	}
+
 	if token == "" { return order{}, false, fmt.Errorf("payment credential unavailable") }
 	endpoint := p.baseURLValue() + "/v1/payments/search?external_reference=" + url.QueryEscape(reference)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
