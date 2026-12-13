@@ -62,6 +62,10 @@ Não há implementação substituta segura a ser fingida com HTML/JS ou REST adm
 
 O gerenciamento remoto do MikroTik pode ser feito por WireGuard e, dentro da VPN, por WebFig/WinBox/REST com usuário de privilégio mínimo. Isso gerencia o roteador; não cria por si só um backend do portal nem um painel comercial para clientes.
 
+## Compatibilidade do parâmetro de trial
+
+O alvo deste projeto é RouterOS 7.20.x. Nessa linha, a configuração documentada usa o parâmetro combinado `trial-uptime=limite/reset` (por exemplo, `10m/3650d`). A documentação atual do RouterOS 7.26 apresenta os campos separados `trial-uptime-limit` e `trial-uptime-reset`. Não misturar a sintaxe da documentação mais nova com o equipamento 7.20.x sem confirmar a versão instalada. O template mantém a forma combinada e não altera automaticamente o `login-by` existente.
+
 ## Testes estáticos automatizados
 
 O workflow `.github/workflows/routeros-native-ci.yml` verifica a presença dos scripts, UTF-8 e invariantes básicas: auditoria/prova sem comandos de mutação, nomes documentados dos parâmetros de trial e ausência de chave privada no template WireGuard. É uma verificação estática; não valida sintaxe completa do RouterOS nem substitui execução no E50UG.
