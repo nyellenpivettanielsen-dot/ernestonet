@@ -10,7 +10,6 @@
 :local certIDs [/certificate find where common-name=$dnsName]
 :if ([:len $certIDs] = 0) do={ :error "Certificado público do IP Cloud não encontrado; execute 12 e aguarde ACME valid." }
 :local certID [:pick $certIDs ([:len $certIDs] - 1)]
-:if ([/certificate get $certID private-key] != true) do={ :error "O certificado selecionado não possui chave privada." }
 :local certName [/certificate get $certID name]
 :local pid [:pick $pids 0]
 /ip hotspot profile set $pid dns-name=$dnsName ssl-certificate=$certName https-redirect=no

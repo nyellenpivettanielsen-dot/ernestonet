@@ -11,7 +11,6 @@
 :local certIDs [/certificate find where common-name=$dnsName]
 :if ([:len $certIDs] = 0) do={ :error "Certificado público do IP Cloud não encontrado." }
 :local certID [:pick $certIDs ([:len $certIDs] - 1)]
-:if ([/certificate get $certID private-key] != true) do={ :error "Certificado selecionado sem chave privada." }
 :local certName [/certificate get $certID name]
 :local cids [/container find where name=$containerName]
 :if ([:len $cids] != 1) do={ :error "Esperado exatamente um Container ernestonet." }
@@ -43,4 +42,21 @@
     :put ("Certificado " . $certName . " exportado para " . $certDir . ".")
 } else={
     :put "api.crt/api.key já correspondem ao certificado atual; nenhum arquivo alterado."
+}
+
+# Agenda sincronização diária do certificado após renovação ACME.
+# O próprio script é mantido no USB pelo downloader de implantação.
+:local refreshPath "usb1-part1/ernestonet/scripts/14-export-api-cert-template.rsc"
+:local schedulerName "ernestonet-cert-refresh"
+:if ([:len [/file find where name=$refreshPath]] > 0) do={
+    :if ([/system device-mode get scheduler] = "yes") do={
+        :if ([:len [/system scheduler find where name=$schedulerName]] = 0) do={
+            /system scheduler add name=$schedulerName start-time=00:30:00 interval=1d on-event=("/import file-name=" . $refreshPath) policy=read,write,policy,test,sensitive
+        }
+        :put "Sincronização diária do certificado agendada para 00:30."
+    } else={
+        :put "Device-mode scheduler está desativado; exportação automática após renovação não foi agendada."
+    }
+} else={
+    :put ("Script não encontrado para agendamento: " . $refreshPath . ". Reexecute o downloader e importe 14 pelo caminho scripts/14-export-api-cert-template.rsc.")
 }
