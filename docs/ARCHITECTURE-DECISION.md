@@ -1,32 +1,29 @@
 # Decisão de arquitetura — ErnestoNet
 
-## Estado desta decisão
+## Decisão vigente
 
-Este documento substitui a proposta inicial centrada somente no Mercado Pago. O desenho atual mantém o backend local no MikroTik e suporta dois adaptadores de pagamento: Mercado Pago e InfinitePay Checkout Integrado.
+Esta decisão substitui as propostas anteriores de runtime na NAND e USB apenas para backup.
 
-## Decisões atuais
-
-- E50UG / RouterOS 7.20.8, Container ARMv5.
-- Portal, backend Go, cadastro, estado e credenciais cifradas dentro do roteador; sem VPS ou banco de aplicação externo.
-- NAND interna para runtime e estado por requisito; USB somente backup, apesar da recomendação MikroTik por armazenamento externo. A implantação depende de medição física de espaço.
-- Plano padrão R$ 15,00 por 24 horas corridas, até três MACs persistentes e três sessões simultâneas por conta.
-- Cadastro por nome, telefone, e-mail e senha.
-- Janela temporária de 10 minutos por MAC para acessar o portal e concluir o pagamento; não é degustação nem plano gratuito.
-- Pagamento pendente ou não confirmado nunca libera acesso.
-- Mercado Pago é consultado pela API server-side, com validação de referência, valor e moeda.
-- InfinitePay cria link de checkout; o webhook não tem assinatura e é confirmado no `/payment_check` antes de provisionar. O retorno do comprador também pode confirmar.
-- Cada provedor tem adaptador próprio. Não há promessa de compatibilidade universal com qualquer gateway.
-- Painel administrativo lista cadastro e sessões reais; nome de aparelho vem do cliente ou hostname DHCP. Sem informação, exibe “Não identificado pelo roteador”.
-- O listener público InfinitePay fica isolado em HTTPS TCP/8444 e não expõe APIs gerais ou painel administrativo.
+- Equipamento-alvo: MikroTik E50UG / hEX Refresh, RouterOS 7.20.8, imagem Container linux/arm/v5.
+- Portal, backend Go, estado e certificados permanecem no MikroTik; não há VPS nem banco de aplicação externo. Mercado Pago, InfinitePay, DNS, NTP e emissão de certificado são serviços externos necessários.
+- **Runtime Container, root-dir, tmpdir, estado e certificados devem usar armazenamento externo ext4 aprovado.** A NAND observada tem cerca de 104 MiB livres e não tem margem segura para extração. O Kingston atual é USB 2.0/FAT32, portanto está bloqueado para runtime. Para produção, preferir SSD externo adequado; USB 2.0 só pode ser homologado experimentalmente se passar por medições reais.
+- O USB usado como runtime também não pode ser considerado cópia de segurança independente. Manter backup adicional em outro dispositivo físico, desconectado após verificação.
+- Plano inicial R$ 15,00 por 30 dias corridos (720 horas), com preço editável pelo administrador; cobranças existentes preservam o preço contratado.
+- Até três dispositivos MAC persistentes por conta e até três sessões simultâneas; sem limite artificial de banda imposto pelo projeto.
+- Cadastro por nome completo, telefone, e-mail e senha. Cadastro não libera internet.
+- Janela temporária de 10 minutos por MAC exclusivamente para concluir o pagamento.
+- Administradores promovidos têm acesso gratuito; permissões limitadas. Somente owner pode promover/rebaixar e alterar configurações críticas.
+- Pagamento só libera acesso após confirmação server-side. Mercado Pago Pix valida ID, referência, valor e moeda. InfinitePay Checkout valida por payment_check; webhook sem assinatura nunca libera acesso sozinho.
+- Painel remoto administrativo deve ser acessado por HTTPS/VPN e allowlist; nunca expor REST/Winbox/API administrativa na WAN. Webhook InfinitePay isolado na porta TCP/8444.
+- Nenhuma credencial, token ou dado real de cliente deve ser versionado.
 
 ## Limitações aceitas
 
-- InfinitePay Checkout não oferece sandbox; exige transação real baixa para homologar.
-- Cartão permanece habilitado no InfinitePay Checkout mesmo com Pix habilitado.
-- CGNAT impede webhook de entrada; a confirmação então depende do retorno do comprador ao portal.
-- InfinitePay não oferece endpoint de estorno documentado para reconciliação automática confiável; avisos unsigned são sinalizados para revisão manual.
-- Nenhum CI substitui teste de rede, certificado, Container, NAND, Hotspot e backup no E50UG físico.
+- InfinitePay Checkout não oferece sandbox e mantém cartão disponível; primeiro teste exige transação real de baixo valor após homologação.
+- CGNAT impede webhook de entrada; nesse caso, o retorno do comprador ao portal dispara confirmação server-side.
+- Avisos unsigned de estorno InfinitePay exigem revisão administrativa; não são prova isolada para revogar acesso.
+- CI e imagem publicada não substituem homologação física do E50UG.
 
 ## Critério de produção
 
-Todos os testes físicos e de aceitação devem passar antes de liberar clientes ou pagamentos reais. O PR deve permanecer draft até a homologação.
+Não instalar no Kingston FAT32 nem usar NAND como root-dir. Não aceitar pagamentos reais até validar filesystem, desempenho, backup externo, instalação, WAN/LAN, device-mode, TLS, Hotspot, MAC/IP, pagamentos, reinicialização e restauração no aparelho físico.
