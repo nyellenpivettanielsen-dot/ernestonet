@@ -1,4 +1,4 @@
-# Implantação integral no E50UG — armazenamento interno
+# SUPERSEDED — consulte docs/USB-RUNTIME-AND-BACKUP-PLAN.md\n\nEste documento descrevia a implantação integral na NAND e a regra anterior de USB exclusivamente para backup. Essa arquitetura foi suspensa após o diagnóstico físico do E50UG (aproximadamente 104 MiB livres na NAND) e a autorização para reavaliar o Kingston como armazenamento externo. Não execute os procedimentos abaixo sem revisão.\n\n# Implantação integral no E50UG — armazenamento interno
 
 ## Decisão de arquitetura
 
