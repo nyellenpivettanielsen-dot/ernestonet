@@ -79,7 +79,7 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	now:=time.Now().UTC()
 	status:="no_plan"
-	if acct.Disabled&&acct.ExpiresAt.After(now) { status="blocked" } else if acct.ExpiresAt.After(now) { status="active" } else if !acct.ExpiresAt.IsZero() { status="expired" }
+	if isPrivilegedAccount(acct) { status="active" } else if acct.Disabled&&acct.ExpiresAt.After(now) { status="blocked" } else if acct.ExpiresAt.After(now) { status="active" } else if !acct.ExpiresAt.IsZero() { status="expired" }
 	remaining:=int64(0)
 	if acct.ExpiresAt.After(now) { remaining=int64(acct.ExpiresAt.Sub(now).Seconds()) }
 	ctx,cancel:=context.WithTimeout(r.Context(),8*time.Second)
@@ -95,6 +95,6 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w,http.StatusOK,map[string]any{
 		"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":status,"expires_at":acct.ExpiresAt,
 		"remaining_seconds":remaining,"devices":acct.Devices,"device_count":len(acct.Devices),
-		"device_limit":3,"active_sessions":active,
+		"device_limit":3,"active_sessions":active,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 	})
 }
