@@ -61,6 +61,7 @@ jobs:
           grep -Fq 'usb1-part1/ernestonet/certs' ../docs/DEPLOYMENT.md
           grep -Fq 'usb1-part1/ernestonet/certs' ../routeros/09-rest-certificate-template.rsc
           grep -Fq 'usb1-part1/ernestonet/certs' ../routeros/14-export-api-cert-template.rsc
+          grep -Fq 'usb1-part1/ernestonet/certs' ../routeros/14-export-api-cert-oficial.rsc
           grep -Fq '[/disk get $diskID fs] != "ext4"' ../routeros/09-rest-certificate-template.rsc
           grep -Fq '[/disk get $diskID fs] != "ext4"' ../routeros/14-export-api-cert-template.rsc
           ! grep -Eq 'flash/hotspot-pix/certs|hotspot-pix/certs/router-ca' ../routeros/09-rest-certificate-template.rsc ../routeros/14-export-api-cert-template.rsc
