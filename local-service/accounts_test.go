@@ -228,3 +228,40 @@ func TestPromotedAdminCanUseHotspotDashboardWithoutExpiry(t *testing.T) {
  a.registerSessionDevice(registerRec, registerReq)
  if registerRec.Code != http.StatusOK { t.Fatalf("admin device registration status=%d body=%s", registerRec.Code, registerRec.Body.String()) }
 }
+
+
+func TestPrimaryOwnerRegistrationCreatesFreeRouterOSUser(t *testing.T) {
+ var created map[string]string
+ server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  w.Header().Set("Content-Type", "application/json")
+  switch {
+  case r.Method == http.MethodGet && r.URL.Path == "/ip/hotspot/user":
+   _, _ = w.Write([]byte("[]"))
+  case r.Method == http.MethodPut && r.URL.Path == "/ip/hotspot/user":
+   _ = json.NewDecoder(r.Body).Decode(&created)
+   _, _ = w.Write([]byte("{\".id\":\"*OWN\"}"))
+  default:
+   http.Error(w, "unexpected route", http.StatusNotFound)
+  }
+ }))
+ defer server.Close()
+ cert := pem.EncodeToMemory(&pem.Block{Type:"CERTIFICATE", Bytes:server.Certificate().Raw})
+ caPath := filepath.Join(t.TempDir(), "router-ca.pem")
+ if err := os.WriteFile(caPath, cert, 0600); err != nil { t.Fatal(err) }
+ router, err := newRouterOSClient(server.URL, "svc", "secret", caPath)
+ if err != nil { t.Fatal(err) }
+ vault, err := newPasswordVault("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+ if err != nil { t.Fatal(err) }
+ store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+ if err != nil { t.Fatal(err) }
+ ownerPhone := "55599990000"
+ a := &app{router:router, vault:vault, store:store, ownerPhone:ownerPhone, profile:"plano-30d", deviceLimiter:newRateLimiter(20,time.Minute)}
+ body, _ := json.Marshal(registerAccountRequest{Name:"Proprietária",Phone:ownerPhone,Email:"owner@example.com",Password:"owner-password"})
+ req := httptest.NewRequest(http.MethodPost, "https://portal.example/api/v1/accounts/register", bytes.NewReader(body))
+ rec := httptest.NewRecorder()
+ a.registerAccount(rec, req)
+ if rec.Code != http.StatusCreated { t.Fatalf("owner registration status=%d body=%s", rec.Code, rec.Body.String()) }
+ got, ok := store.getAccount(ownerPhone)
+ if !ok || got.Role!="owner" || got.Disabled || got.RouterOSUserID!="*OWN" { t.Fatalf("owner account not provisioned: %+v", got) }
+ if created["comment"]!="ErnestoNet owner free access" || created["disabled"]!="false" { t.Fatalf("owner Hotspot user not configured for free access: %+v", created) }
+}
