@@ -105,7 +105,7 @@ Consulte [docs/E50UG-CURRENT-STATE.md](docs/E50UG-CURRENT-STATE.md) e [docs/DEPL
 
 ### Candidate 1019
 
-<badge>Pré-release — não produção</badge>
+**Pré-release — não utilizar em produção.**
 
 - [Release Candidate 1019](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/tag/candidate-1019-afc8f88)
 - [Pacote TAR ARMv5](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/candidate-1019-afc8f88/hotspot-pix-armv5.tar)
