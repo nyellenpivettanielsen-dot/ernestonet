@@ -74,6 +74,8 @@ O backup binário RouterOS é específico do equipamento. Para migração a outr
 
 - `routeros/23-usb-storage-preflight.rsc`: somente leitura; verifica mount-point, filesystem e espaço livre. Não mede desempenho.
 - `routeros/16-create-local-directories-template.rsc`: cria `ernestonet/rootfs`, `tmp`, `data`, `certs` e `portal` no volume ext4 e copia o Hotspot original sem modificar a origem.
+- `routeros/09-rest-certificate-template.rsc`: exporta somente a CA pública para `usb1-part1/ernestonet/certs/router-ca.crt`; remove do volume a cópia da chave privada da CA.
+- `routeros/14-export-api-cert-oficial.rsc`: exporta o certificado público e a chave TLS para `usb1-part1/ernestonet/certs/api.crt` e `api.key`, o mesmo diretório montado em `/certs` no Container. A chave TLS fica sem senha para compatibilidade com o serviço Go e exige proteção física do volume e dos backups.
 - `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExternalRuntime=NO`; exige volume ext4 e pelo menos 1 GiB livre. Kingston FAT32/USB 2.0 permanece não aprovado.
 - `routeros/06-usb-backup-template.rsc`: grava backup binário protegido e cópias recursivas de `data`, `certs`, `portal` e Hotspot original em `backups/`. Não copia `rootfs`, pois a imagem deve ser recuperada do GHCR por tag versionada. Exige ext4 e nomes exclusivos.
 
