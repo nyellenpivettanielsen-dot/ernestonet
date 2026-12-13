@@ -2,7 +2,7 @@
 
 Portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7.20.8. Portal, backend, cadastro e estado ficam no próprio roteador; não há VPS nem banco de aplicação externo. Provedores de pagamento, DNS/IP Cloud, certificados públicos e NTP continuam sendo serviços externos necessários.
 
-**Estado: software implementado e CI automatizado aprovado; Container ARMv5 já importado no E50UG, mas está parado e ainda não foi configurado/homologado. Não aceitar pagamentos reais.**
+**Estado em 13/12/2026: código e pipeline ARMv5 compilados; primeira pré-release automática publicada (Candidate 993). O Container já importado no E50UG permanece parado e não foi homologado no roteador físico. Não aceitar pagamentos reais.**
 
 ## Configuração real conhecida do aparelho
 
@@ -65,7 +65,17 @@ O inventário de branches, PRs mescladas e decisões de integração está em [d
 
 ## GitHub Releases
 
-Builds aprovados na branch `fix/e50ug-local-tar-routeros-7208` publicam automaticamente uma pré-release com o TAR ARMv5, checksum SHA-256 e instruções. Pull requests e outras branches não publicam Releases. Consulte [docs/GITHUB-RELEASES.md](docs/GITHUB-RELEASES.md) e [todas as Releases](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases). Toda publicação automatizada permanece como candidata; não é versão homologada para produção.
+Builds aprovados na branch `fix/e50ug-local-tar-routeros-7208` publicam automaticamente uma pré-release com o TAR ARMv5, checksum SHA-256 e instruções. Pull requests e outras branches não publicam Releases.
+
+**Pré-release atual:** [ErnestoNet Candidate 993 (6bc5b0d)](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/tag/candidate-993-6bc5b0d)
+
+- TAR: [hotspot-pix-armv5.tar](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/candidate-993-6bc5b0d/hotspot-pix-armv5.tar) (6.794.240 bytes).
+- Verificação: [SHA256SUMS.txt](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/candidate-993-6bc5b0d/SHA256SUMS.txt).
+- Instruções: [INSTALL-RELEASE.md](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/candidate-993-6bc5b0d/INSTALL-RELEASE.md).
+- SHA-256 do TAR: `d1715fcb994c81e8d942ca3c92aa250c3f6cc0a5e247b677e8a32cbeb964769c`.
+- CI da execução [#993](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49174158788): testes Go, vet, verificações JS/RouterOS, cross-build ARMv5, geração do TAR e publicação da Release concluídos com sucesso.
+
+O workflow gera tags candidatas únicas e nunca promove automaticamente para versão estável. Consulte [docs/GITHUB-RELEASES.md](docs/GITHUB-RELEASES.md) e [todas as Releases](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases). A Candidate 993 não é homologada para produção; ainda faltam instalação e testes físicos no E50UG.
 
 ## CI e limite de homologação
 
