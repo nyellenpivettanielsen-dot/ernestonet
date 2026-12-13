@@ -177,6 +177,7 @@ func (a *app) adminPaymentConfig(w http.ResponseWriter, r *http.Request) {
 		"infinitepay_webhook_url":a.payments.infiniteWebhookURL,
 		"price_cents":a.payments.currentPrice(),
 		"plan_duration_days":30,
+		"price_history":a.store.getPriceHistory(),
 	})
 }
 
