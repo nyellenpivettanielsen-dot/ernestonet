@@ -11,7 +11,7 @@ func TestSupervisorProposalPersistsAndRequiresSingleOwnerReview(t *testing.T) {
 	store, err := newSupervisorProposalStore(path)
 	if err != nil { t.Fatal(err) }
 	now := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
-	p, err := store.Create("set_dns_servers", map[string]string{"servers":"1.1.1.1, 8.8.8.8"}, "owner-phone", now)
+	p, err := store.Create("set_dns_servers", map[string]string{"servers":"1.1.1.1, 8.8.8.8"}, "9.9.9.9", "owner-phone", now)
 	if err != nil { t.Fatal(err) }
 	if p.Status != "pending_approval" || p.Parameters["servers"] != "1.1.1.1,8.8.8.8" { t.Fatalf("unexpected proposal: %#v", p) }
 
@@ -19,7 +19,7 @@ func TestSupervisorProposalPersistsAndRequiresSingleOwnerReview(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	approved, err := reloaded.Review(p.ID, "owner-phone", true, now.Add(time.Minute))
 	if err != nil { t.Fatal(err) }
-	if approved.Status != "authorized_not_executable" || approved.ReviewedBy != "owner-phone" { t.Fatalf("unexpected review: %#v", approved) }
+	if approved.Status != "approved_pending_execution" || approved.ReviewedBy != "owner-phone" { t.Fatalf("unexpected review: %#v", approved) }
 	if _, err := reloaded.Review(p.ID, "owner-phone", true, now.Add(2*time.Minute)); err == nil { t.Fatal("proposal was approved twice") }
 }
 
@@ -27,7 +27,7 @@ func TestSupervisorProposalExpiresAndCannotBeApproved(t *testing.T) {
 	store, err := newSupervisorProposalStore(filepath.Join(t.TempDir(), "proposals.json"))
 	if err != nil { t.Fatal(err) }
 	now := time.Now().UTC()
-	p, err := store.Create("set_dns_servers", map[string]string{"servers":"9.9.9.9"}, "requester", now)
+	p, err := store.Create("set_dns_servers", map[string]string{"servers":"9.9.9.9"}, "8.8.8.8", "requester", now)
 	if err != nil { t.Fatal(err) }
 	expired, err := store.Review(p.ID, "owner", true, p.ExpiresAt)
 	if err == nil || expired.Status != "expired" { t.Fatalf("expected expiration, proposal=%#v err=%v", expired, err) }
@@ -37,7 +37,7 @@ func TestSupervisorProposalInvalidatesChangedPayload(t *testing.T) {
 	store, err := newSupervisorProposalStore(filepath.Join(t.TempDir(), "proposals.json"))
 	if err != nil { t.Fatal(err) }
 	now := time.Now().UTC()
-	p, err := store.Create("set_dns_servers", map[string]string{"servers":"1.1.1.1"}, "requester", now)
+	p, err := store.Create("set_dns_servers", map[string]string{"servers":"1.1.1.1"}, "8.8.8.8", "requester", now)
 	if err != nil { t.Fatal(err) }
 	store.mu.Lock()
 	changed := store.items[p.ID]
