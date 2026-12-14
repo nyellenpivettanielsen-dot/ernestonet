@@ -14,6 +14,7 @@ test -s INSTALAR.md
 test -s installer/windows/ErnestoNet.Setup.csproj
 test -s installer/windows/Program.cs
 test -s installer/windows/README.md
+test -s docs/PHYSICAL-PREFLIGHT-TEST.md
 
 python3 - <<'PY'
 from pathlib import Path
@@ -51,12 +52,17 @@ if "executar um único comando de instalação" in installer:
 
 # The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
 app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
-for token in ("https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "disk", "container/config", "savereport", "writealltext", "unauthorizedaccessexception"):
+for token in ("https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "system/clock", "system/ntp/client", "disk", "container/config", "ip/dhcp-server", "ip/dns", "ip/firewall/nat", "ip/firewall/filter", "ip/hotspot/profile", "interface/wireguard", "savereport", "writealltext", "unauthorizedaccessexception"):
     if token not in app:
         raise SystemExit(f"FAIL: Windows setup assistant missing safety feature: {token}")
 for token in ("dangerousacceptanyservercertificatevalidator", "servercertificatecustomvalidationcallback", ".postasync(", ".putasync(", ".deleteasync("):
     if token in app:
         raise SystemExit(f"FAIL: diagnostic preview contains unsafe TLS override or write operation: {token}")
+
+preflight = Path("docs/PHYSICAL-PREFLIGHT-TEST.md").read_text(encoding="utf-8").lower()
+for phrase in ("somente de leitura", "não instala o ernestonet", "não contorne a validação"):
+    if phrase not in preflight:
+        raise SystemExit("FAIL: physical preflight safety instruction missing: " + phrase)
 
 architecture = Path("docs/ARCHITECTURE-DECISION-USB-OPTIONAL.md").read_text(encoding="utf-8").lower()
 for phrase in ("status: bloqueado", "usb/microsd apenas para backup opcional", "não migrar automaticamente o root-dir para nand", "manual.mikrotik.com/docs/containers"):
