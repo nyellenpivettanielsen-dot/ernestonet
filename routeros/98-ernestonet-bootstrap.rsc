@@ -3,7 +3,7 @@
 # Baixa o instalador da branch de integracao; nao altera WAN, firewall, HotSpot,
 # certificados, Container ou armazenamento.
 
-:local rawBase "https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/one-click-installer/routeros"
+:local rawBase "https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/resumable-install-orchestrator/routeros"
 :local installerName "ernestonet-installer-v1.rsc"
 :local installerUrl ($rawBase . "/99-ernestonet-installer.rsc")
 
