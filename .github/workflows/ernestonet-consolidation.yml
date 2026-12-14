@@ -20,6 +20,7 @@ on:
       - "README.md"
       - "scripts/test-consolidation.sh"
       - "installer/windows/**"
+      - "installer/windows.tests/**"
       - ".github/workflows/ernestonet-consolidation.yml"
   pull_request:
     branches: [main]
@@ -60,6 +61,8 @@ jobs:
           dotnet-version: 8.0.x
       - name: Build self-contained Windows GUI
         run: dotnet publish installer/windows/ErnestoNet.Setup.csproj -c Release -r win-x64 --self-contained true
+      - name: Run storage assessment tests
+        run: dotnet run --project installer/windows.tests/ErnestoNet.Setup.Tests.csproj -c Release
       - name: Upload Windows diagnostic preview
         uses: actions/upload-artifact@v4
         with:
