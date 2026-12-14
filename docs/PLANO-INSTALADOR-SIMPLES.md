@@ -1,106 +1,60 @@
-# Plano do instalador simples ErnestoNet
+# Plano do instalador automático ErnestoNet
 
-## Objetivo do produto
+## Requisito inegociável
 
-Uma pessoa que compra um MikroTik compatível para vender internet via Pix deve conseguir instalar e administrar o ErnestoNet sem precisar conhecer Docker, scripts RouterOS, certificados, firewall ou programação.
+O cliente final não deve precisar abrir o Terminal/CLI do MikroTik, digitar ou colar comandos, importar arquivos RSC, criar recursos de rede, configurar certificados ou copiar manualmente arquivos. A instalação será feita por um assistente gráfico no computador, em português, com autenticação local no MikroTik e execução automática das etapas suportadas.
 
-O GitHub é a origem oficial dos pacotes, checksums, notas de versão e atualizações. O serviço e os dados dos clientes continuam no próprio MikroTik; o GitHub não é servidor de execução nem banco de dados do negócio.
+A experiência esperada é: baixar e abrir o instalador oficial, conectar ao roteador, informar credenciais, revisar o diagnóstico, confirmar a instalação e acompanhar o progresso. Ao concluir, o assistente abre o painel ErnestoNet. A operação cotidiana será feita pelo painel, sem terminal.
 
-## Experiência de instalação desejada
+## Bloqueio atual de arquitetura
 
-1. Abrir a página principal do repositório.
-2. Escolher uma Release estável compatível com o modelo.
-3. Baixar um único pacote de instalação e conferir sua integridade.
-4. Enviar o pacote ao MikroTik pelo WinBox ou pelo método suportado.
-5. Executar um único comando de instalação.
-6. Acompanhar o progresso e receber mensagens simples, em português.
-7. Abrir o painel e concluir o assistente inicial.
+O requisito também determina que USB/microSD seja apenas backup opcional. A PR #7 usa USB ext4 como runtime; a alternativa NAND da PR #11 não está homologada; RouterOS nativo não substitui o backend HTTP dinâmico. Ainda não há runtime aprovado para o E50UG que cumpra todos os requisitos. Portanto, o instalador não pode executar implantação em produção agora. Até resolver o runtime, o assistente deve limitar-se a diagnóstico somente leitura e explicar o bloqueio.
 
-## Comportamento obrigatório do instalador
+## Fluxo do assistente gráfico
 
-### Pré-verificação, antes de alterar qualquer coisa
-- Identificar modelo, arquitetura e versão do RouterOS.
-- Verificar suporte a Container e device-mode.
-- Identificar armazenamento, sistema de arquivos, espaço livre e permissões.
-- Verificar conectividade, DNS, horário/NTP e certificados.
-- Inventariar interfaces, bridges, veth, rotas, DHCP, HotSpot, firewall, NAT e serviços.
-- Detectar instalações anteriores do ErnestoNet.
-- Exibir incompatibilidades e interromper com explicação clara.
+1. Baixar/abrir instalador Windows assinado de uma Release estável.
+2. Descobrir o MikroTik na LAN ou permitir informar o IP.
+3. Autenticar sem salvar ou registrar senha.
+4. Detectar modelo, RouterOS, arquitetura, RAM, armazenamento, device-mode, Container e configuração de rede.
+5. Inventariar recursos e instalações existentes; apresentar compatibilidade e conflitos.
+6. Criar e verificar backup externo antes de mudanças.
+7. Baixar release imutável, verificar assinatura e SHA-256.
+8. Preparar staging, transferir portal completo, certificados e serviço.
+9. Criar/reutilizar recursos idempotentemente, preservando estado anterior.
+10. Iniciar e executar health checks, HotSpot, TLS, cadastro e sandbox de pagamento.
+11. Apresentar o endereço do painel e abrir o assistente de primeira configuração.
 
-### Segurança e preservação
-- Nunca formatar USB, resetar o roteador ou apagar configurações do usuário.
-- Nunca duplicar bridge, veth, NAT, DHCP, HotSpot ou regras já existentes.
-- Nunca substituir rootfs ou estado de clientes sem backup verificado e autorização explícita.
-- Criar backup e instruir cópia externa antes de mudanças.
-- Gerar segredos localmente com fonte criptograficamente segura.
-- Não imprimir nem registrar senhas, tokens, chaves privadas ou dados de clientes.
-- Aplicar mudanças em etapas idempotentes, com validação e rollback quando possível.
-- Se detectar conflito ou estado desconhecido, parar em vez de tentar adivinhar.
+O usuário nunca deverá precisar executar comandos no terminal do MikroTik. Se o serviço de gerenciamento seguro estiver desativado, o instalador orientará uma ação gráfica mínima no WinBox; não contornará autenticação nem usará Telnet/HTTP inseguro.
 
-### Instalação e validação
-- Baixar o pacote correto para a arquitetura suportada.
-- Verificar SHA-256 antes de importar ou atualizar.
-- Preparar diretórios e mounts no armazenamento aprovado.
-- Configurar certificados e integração REST de forma restrita.
-- Configurar Container, portal, HotSpot, DNS/Walled Garden e VPN conforme o cenário detectado.
-- Iniciar o serviço somente após validar os pré-requisitos.
-- Testar health check, conectividade e acesso ao painel.
-- Apresentar o endereço local/seguro do painel e próximos passos.
+## Regras de segurança
 
-## Experiência de administração desejada
+- Nunca formatar mídia, resetar o roteador ou apagar configurações.
+- USB/microSD não pode ser requisito de runtime.
+- Não substituir Container, rootfs, bridges, VETHs, NAT, DHCP, HotSpot, certificados ou dados sem comparação, backup verificado e plano de rollback.
+- Nunca inferir que NAND suporta Container apenas pelo espaço livre.
+- Usar HTTPS com validação de certificado, releases imutáveis, assinatura/checksum e menor privilégio.
+- Segredos ficam localmente, nunca no GitHub, logs, argumentos de processo ou telemetria.
+- Operações idempotentes, com checkpoints sem segredos, staging e retomada segura.
+- Se estado desconhecido, incompatibilidade ou divergência: parar sem alterações e explicar.
 
-O painel deve concentrar as operações usuais:
-- configurar nome do serviço e identidade visual;
-- alterar preço, duração e limites de dispositivos;
-- configurar e validar Mercado Pago e InfinitePay;
-- consultar clientes, pagamentos e sessões;
-- bloquear/desbloquear clientes;
-- promover/rebaixar administradores com permissões claramente explicadas;
-- verificar saúde do MikroTik e do serviço;
-- criar e validar backups;
-- verificar e instalar atualizações com changelog e rollback;
-- configurar acesso remoto por WireGuard sem expor a administração na WAN.
+## Painel administrativo
 
-As permissões devem seguir menor privilégio. O owner mantém controle de preço, credenciais de gateways e promoção/revogação de administradores. Administradores promovidos têm acesso gratuito, mas permissões limitadas.
+Após a instalação, configurar pelo painel: nome do serviço, preço, duração, limite de dispositivos, gateways, clientes, pagamentos, administradores, saúde, backup e WireGuard. Administradores promovidos têm acesso gratuito com permissões limitadas; apenas owner controla preço, gateways e privilégios.
 
-## Distribuição e atualização pelo GitHub
+## Critérios para declarar pronto
 
-- Cada build de candidato deve gerar pacote, checksum e notas de instalação.
-- Releases candidatas devem permanecer marcadas como pré-release.
-- Somente versões homologadas em hardware podem ser marcadas estáveis.
-- O pacote deve informar modelos/arquiteturas e versões RouterOS suportadas.
-- O painel deve consultar uma fonte de atualização autenticada/HTTPS, validar assinatura ou checksum e exibir a versão antes de atualizar.
-- Atualização nunca deve apagar estado, contas, pagamentos, credenciais ou configurações do roteador.
-- Manter procedimento de rollback e backup restaurável.
-
-## Critérios mínimos para declarar pronto
-
-- Instalação limpa em um equipamento compatível.
-- Reinstalação/atualização sem duplicar recursos.
-- Detecção de equipamento incompatível sem mudanças.
-- Recuperação após interrupção durante download/instalação.
-- Persistência após reboot e falta de energia simulada.
-- Backup e restauração demonstrados.
-- HotSpot validado em Android, iOS e Windows.
-- Pagamentos de teste e confirmação server-side validados.
-- WireGuard e HTTPS validados sem exposição da administração na WAN.
-- Proprietário consegue configurar e operar o painel sem comandos após a instalação.
+- Nenhum comando digitado/importado pelo usuário no MikroTik.
+- Instalação limpa e atualização no E50UG homologado sem USB presente.
+- Detecção de incompatibilidade sem alteração.
+- Preservação de configurações e dados existentes.
+- Recuperação após interrupção, reboot, backup e restauração demonstrados.
+- Portal/HotSpot validados em Android, iOS e Windows.
+- Mercado Pago sandbox, confirmação server-side, trial, limite de dispositivos e expiração validados.
+- WireGuard e HTTPS sem administração exposta na WAN.
+- Assistente em português e painel operacional.
 
 ## Estado atual
 
-O repositório já possui:
-- build ARMv5 e publicação automática de pré-releases;
-- pacote TAR, checksum e notas de instalação;
-- scripts RouterOS de implantação e diagnóstico;
-- painel administrativo com clientes, sessões, pagamentos, configuração de gateways, preço e gestão de administradores.
+O repositório possui build ARMv5, pré-releases, pacote TAR/checksum, scripts RouterOS de implantação/diagnóstico e painel administrativo. Isso não equivale a instalador gráfico automático nem a homologação física.
 
-Ainda falta:
-- instalador completo de um único comando, seguro e idempotente;
-- matriz de compatibilidade de modelos e versões;
-- homologação física do E50UG e de cenários de rede;
-- assistente de primeira configuração;
-- controles no painel para duração e limite de dispositivos;
-- atualização pelo painel com backup, validação e rollback;
-- testes de aceitação completos antes da primeira versão estável.
-
-**Não tratar a Candidate 993 como versão de produção.**
+Pendências: decisão e homologação do runtime sem USB obrigatório; implementação do assistente gráfico; bootstrap seguro de gerenciamento; staging/transferência integral do portal; certificados; configuração automática idempotente; rollback; homologação E50UG; testes de pagamento e operação.
