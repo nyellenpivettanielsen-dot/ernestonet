@@ -11,7 +11,7 @@ grep -q 'E50UG' "$installer"
 grep -q '7.20.8' "$installer"
 grep -q 'br-pix' "$installer"
 grep -q 'veth-pix' "$installer"
-grep -q 'flash/ernestonet' "$installer"
+grep -q 'flash/ernestonet' routeros/16-create-local-directories-template.rsc
 grep -q 'free-hdd-space' "$installer"
 grep -q 'internalReady' "$installer"
 grep -q 'local appRoot "flash/ernestonet"' routeros/18-create-local-container-template.rsc
