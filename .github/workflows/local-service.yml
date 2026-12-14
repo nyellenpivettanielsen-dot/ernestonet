@@ -15,6 +15,8 @@ on:
       - "alogin.html"
       - "routeros/**"
       - "docs/UPDATES.md"
+      - "docs/IMPLEMENTATION-STATUS.md"
+      - "scripts/validate-routeros-paths.py"
       - ".github/workflows/release-container.yml"
       - ".github/workflows/promote-stable.yml"
       - ".github/workflows/local-service.yml"
@@ -31,6 +33,8 @@ on:
       - "alogin.html"
       - "routeros/**"
       - ".github/workflows/local-service.yml"
+      - "docs/IMPLEMENTATION-STATUS.md"
+      - "scripts/validate-routeros-paths.py"
 
 permissions:
   contents: write
