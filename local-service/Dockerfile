@@ -4,6 +4,7 @@ FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS build
 WORKDIR /src
 COPY go.mod ./
 COPY . .
+RUN go mod download
 ARG TARGETOS=linux
 ARG TARGETARCH=arm
 ARG TARGETARM=5
