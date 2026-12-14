@@ -2,7 +2,7 @@
 
 ## Escopo da prévia de desenvolvimento 0.2.0
 
-Aplicação WinForms/.NET 8 para Windows 10/11, com interface em português. Esta versão é exclusivamente de diagnóstico:
+Aplicação WinForms/.NET 8 para Windows 10/11, com interface em português. Esta prévia faz diagnóstico e permite export opcional da configuração, sem instalar o produto:
 
 - Conexão RouterOS REST somente por HTTPS, com validação padrão de certificado e hostname.
 - Inventário por GET, sem alterar configurações.
@@ -11,7 +11,7 @@ Aplicação WinForms/.NET 8 para Windows 10/11, com interface em português. Est
 - Credenciais solicitadas durante a execução; senha removida do campo após a consulta.
 - Preferência de armazenamento Automático / Interno / Externo registrada apenas para planejamento.
 
-**Ainda não é um instalador de produção.** Não instala nem atualiza Container, não transfere arquivos para o roteador, não configura rede/HotSpot/WireGuard, não executa backup binário nem rollback e não habilita pagamentos. O export `.rsc` é uma cópia de configuração não sensível; não é backup completo e não comprova restauração. A ação exige permissões REST de escrita/FTP/teste e deve ser executada somente por operador autorizado. A escolha de armazenamento nesta versão não mede nem provisiona mídia. Há uma primeira classe de domínio `StorageAssessment.cs`, com testes automatizados para resultados PASS/FAIL/INCONCLUSIVE, mas ela ainda não está conectada à coleta RouterOS nem à interface gráfica.
+**Ainda não é um instalador de produção.** Não instala nem atualiza Container, não transfere o pacote Container ao roteador, não configura rede/HotSpot/WireGuard, não executa backup binário nem rollback e não habilita pagamentos. O export `.rsc` é uma operação temporária que cria/lê/remove um arquivo no roteador; não é backup completo, não contém senhas/chaves privadas e não comprova restauração. O export `.rsc` é uma cópia de configuração não sensível; não é backup completo e não comprova restauração. A ação exige permissões REST de escrita/FTP/teste e deve ser executada somente por operador autorizado. A escolha de armazenamento nesta versão não mede nem provisiona mídia. Há uma primeira classe de domínio `StorageAssessment.cs`, com testes automatizados para resultados PASS/FAIL/INCONCLUSIVE, mas ela ainda não está conectada à coleta RouterOS nem à interface gráfica.
 
 ## Build local
 
