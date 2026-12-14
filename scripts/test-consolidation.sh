@@ -15,6 +15,7 @@ test -s installer/windows/ErnestoNet.Setup.csproj
 test -s installer/windows/Program.cs
 test -s installer/windows/README.md
 test -s installer/windows/StorageAssessment.cs
+test -s installer/windows/RouterOsBackupService.cs
 test -s installer/windows.tests/ErnestoNet.Setup.Tests.csproj
 test -s installer/windows.tests/Program.cs
 test -s docs/PHYSICAL-PREFLIGHT-TEST.md
@@ -70,6 +71,19 @@ for token in ("dangerousacceptanyservercertificatevalidator", "servercertificate
     if token in app:
         raise SystemExit(f"FAIL: diagnostic preview contains unsafe TLS override or write operation: {token}")
 
+# The only RouterOS write allowed in this diagnostic build is a temporary,
+# non-sensitive config export file which is read back and deleted. No settings
+# or Container state may be changed by the backup helper.
+backup_code = Path("installer/windows/RouterOsBackupService.cs").read_text(encoding="utf-8").lower()
+for token in ('https', 'new uri(restbaseuri, "export")', 'new uri(restbaseuri, "file/read")',
+              'httpmethod.delete', 'maximumbackupbytes', 'chunksize', 'show-sensitive'):
+    if token not in backup_code:
+        raise SystemExit(f"FAIL: bounded export backup guard missing: {token}")
+for token in ('httpmethod.put', 'httpmethod.patch', 'new uri(restbaseuri, "execute")',
+              '/container', '/ip/firewall', 'show-sensitive":'):
+    if token in backup_code:
+        raise SystemExit(f"FAIL: backup helper contains an unauthorized RouterOS mutation: {token}")
+
 preflight = Path("docs/PHYSICAL-PREFLIGHT-TEST.md").read_text(encoding="utf-8").lower()
 for phrase in ("somente de leitura", "não instala o ernestonet", "não contorne a validação"):
     if phrase not in preflight:
@@ -99,6 +113,6 @@ for phrase in ("publish-diagnostic-prerelease", "github.event_name == 'push'", "
     if phrase not in workflow:
         raise SystemExit(f"FAIL: diagnostic prerelease safety gate missing: {phrase}")
 
-print("PASS: consolidation assets, read-only guards, Windows diagnostic safety, vendor-neutral storage, offline roadmap, and dual storage profiles.")
+print("PASS: consolidation assets, diagnostic safety, bounded non-sensitive export backup, vendor-neutral storage, offline roadmap, and dual storage profiles.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
