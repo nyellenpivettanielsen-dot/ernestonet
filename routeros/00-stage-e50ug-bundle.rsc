@@ -15,12 +15,10 @@
 :if ([/disk get $diskID fs] != "ext4") do={ :error "Filesystem diferente de ext4. Nada foi baixado." }
 :if ([/disk get $diskID free] < 1073741824) do={ :error "Menos de 1 GiB livre. Nada foi baixado." }
 :if ([:len [/file find where name=$appRoot]] = 0) do={ :error "Diretorio ErnestoNet ausente." }
-:if ([:len [/file find where name=$scriptsDir]] > 0 || [:len [/file find where name=$portalDir]] > 0) do={ :error "Pastas de staging ja existem. Nao sobrescreva; revise manualmente." }
-
-/file add name=$scriptsDir type=directory
-/file add name=$portalDir type=directory
-/file add name=($portalDir . "/css") type=directory
-/file add name=($portalDir . "/img") type=directory
+:if ([:len [/file find where name=$scriptsDir]] = 0) do={ /file add name=$scriptsDir type=directory }
+:if ([:len [/file find where name=$portalDir]] = 0) do={ /file add name=$portalDir type=directory }
+:if ([:len [/file find where name=($portalDir . "/css")]] = 0) do={ /file add name=($portalDir . "/css") type=directory }
+:if ([:len [/file find where name=($portalDir . "/img")]] = 0) do={ /file add name=($portalDir . "/img") type=directory }
 
 :local scripts {"00-download-e50ug-scripts.rsc";"00-preflight.rsc";"01-hotspot-profile.rsc";"03-walled-garden-mercadopago.rsc";"04-admin-security-template.rsc";"06-usb-backup-template.rsc";"07-enable-required-device-mode.rsc";"08-container-network-template.rsc";"09-rest-certificate-template.rsc";"10-rest-user-template.rsc";"11-time-sync-template.rsc";"12-public-acme-certificate-template.rsc";"13-hotspot-https-profile-template.rsc";"14-export-api-cert-template.rsc";"15-schedule-cert-refresh-template.rsc";"16-create-local-directories-template.rsc";"17-hotspot-html-directory-template.rsc";"18-import-container.rsc";"18-create-local-container-template.rsc";"19-start-local-container-template.rsc";"20-hotspot-server-template.rsc";"21-trial-10min-template.rsc";"22-update-container-template.rsc";"23-usb-storage-preflight.rsc";"24-wireguard-admin-template.rsc";"25-existing-network-api-forwarding.rsc";"26-readonly-operational-diagnostics.rsc"}
 :foreach file in=$scripts do={
