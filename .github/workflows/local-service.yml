@@ -43,6 +43,8 @@ jobs:
         working-directory: local-service
     steps:
       - uses: actions/checkout@v4
+      - name: Validate RouterOS persistent path contract
+        run: python3 ../scripts/validate-routeros-paths.py
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23.x"
