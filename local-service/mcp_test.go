@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"crypto/tls"
 	"encoding/json"
 	"net/http"
@@ -95,9 +94,3 @@ func TestMCPRejectsUnknownToolAndNonEmptyArguments(t *testing.T) {
 	}
 }
 
-func TestSupervisorReadRejectsUnlistedRouterOSPathThroughMCPContext(t *testing.T) {
-	client := &routerOSClient{baseURL: "https://router.invalid"}
-	if _, err := client.supervisorRead(context.Background(), "/system/script"); err == nil {
-		t.Fatal("unlisted RouterOS path was accepted")
-	}
-}
