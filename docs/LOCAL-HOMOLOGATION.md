@@ -38,7 +38,7 @@ Para compilar a imagem ARMv5, use Docker Buildx conforme o comando de build docu
 ## Limites importantes
 
 - Esses testes usam respostas simuladas; não criam cobrança, não confirmam dinheiro recebido e não liberam acesso em roteador real.
-- O modo normal do backend continua exigindo HTTPS, certificados, chave de criptografia, credenciais REST e RouterOS configurado. Não existe um modo de produção que ignore essas verificações.
+- O modo normal do backend continua exigindo HTTPS, certificados, credenciais REST e RouterOS configurado. Se `DATA_ENCRYPTION_KEY` não for fornecida, o serviço gera uma chave aleatória e a persiste em `state.json.key` no volume de dados; esse arquivo deve ser preservado junto de `state.json`. Não existe um modo de produção que ignore essas verificações.
 - A InfinitePay Checkout não oferece sandbox documentado para esse fluxo; sua primeira validação real exige transação de baixo valor, somente depois da homologação do ambiente.
 - A homologação local não substitui os testes físicos do E50UG listados em docs/ACCEPTANCE-TESTS.md.
 
