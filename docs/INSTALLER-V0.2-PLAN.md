@@ -1,57 +1,28 @@
-# ErnestoNet Setup — plano da próxima versão
+# ErnestoNet Setup 0.2 — pacote Windows com Container ARMv5
 
-## Objetivo do produto
+## Regra de distribuição
 
-Assistente gráfico Windows em português. O cliente conecta o PC ao MikroTik, informa endereço e credenciais e acompanha diagnóstico, backup, plano de mudanças, instalação e testes. Nenhum comando manual/importação RSC será exigido no fluxo final. Se o canal seguro não estiver disponível, o assistente para e explica; não contorna autenticação.
+Toda compilação distribuída do ErnestoNet Setup deve conter o executável Windows e, dentro dele, o arquivo Docker-archive TAR do serviço correspondente à mesma versão, para `linux/arm/v5`, mais o manifesto JSON com SHA-256 e commit de origem. O usuário final recebe um único `ErnestoNet.Setup.exe`; não precisa procurar nem baixar o Container separadamente.
 
-## Estado conhecido e decisão desta versão
+O pipeline gera o TAR a partir de `local-service/Dockerfile` usando Buildx para ARMv5, converte OCI para Docker archive compatível com a importação Container do RouterOS, calcula SHA-256 e injeta o TAR e o manifesto como EmbeddedResource no EXE. A compilação falha se os arquivos não estiverem presentes. O código `ContainerBundle` confere plataforma, nome e hash antes de extrair o pacote para staging.
 
-- Alvo: hEX Refresh E50UG, RouterOS 7.20.8, arquitetura ARM32v5.
-- **Container `ernestonet` já existe.** O instalador deve validá-lo e reutilizá-lo. Não importar TAR, remover, recriar, substituir imagem, trocar root-dir ou alterar mounts/envs sem comparar o estado e obter aprovação explícita.
-- A rede `br-pix`, `veth-pix`, endereços e NAT existentes devem ser inventariados e reaproveitados quando compatíveis. Não executar template antigo que recria a rede.
-- Plano: R$ 15,00 / 30 dias por padrão, preço editável pelo owner; três dispositivos/sessões por conta; 10 minutos por MAC apenas para concluir pagamento; confirmação server-side obrigatória.
-- Mercado Pago Pix e InfinitePay; credenciais inseridas no painel owner, não no instalador nem em arquivos versionados.
-- Owner promove/revoga administradores limitados e gratuitos. Apenas owner altera preço, gateways e privilégios.
-- Gerenciamento remoto por WireGuard; nunca expor WinBox, SSH, REST ou painel administrativo diretamente na WAN.
-- Armazenamento externo é opcional. Os perfis interno e externo precisam de avaliação real. Nenhum perfil é aprovado apenas por espaço livre. Não formatar, mover ou apagar mídia automaticamente.
-- Backup independente, fora do roteador e fora da unidade usada pelo runtime, com hash e verificação antes de qualquer mudança.
+## O que o instalador completo deverá fazer
 
-## Plano de instalação
+1. Conectar ao RouterOS por HTTPS com TLS validado e credenciais fornecidas pelo proprietário.
+2. Coletar inventário allowlist de hardware, versão, armazenamento, Container, mounts, interfaces, bridges, endereços, rotas, DHCP, DNS, firewall, NAT, HotSpot, certificados e WireGuard.
+3. Detectar e preservar o Container existente. Se estiver íntegro e corresponder à versão/pacote, reutilizar. Se estiver ausente, desatualizado ou inconsistente, mostrar o plano e exigir confirmação e backup restaurável antes de qualquer substituição. Nunca sobrescrever root-dir ou dados persistentes silenciosamente.
+4. Avaliar armazenamento interno e externo. USB/SSD é opcional; nenhuma unidade será formatada/migrada automaticamente. Só continuar com um perfil aprovado por espaço, filesystem, I/O, persistência, reboot e recuperação.
+5. Fazer backup export + binário e uma cópia independente no computador; conferir hash e legibilidade.
+6. Mostrar plano CREATE/REUSE/ADJUST/PRESERVE/BLOCK e pedir confirmação.
+7. Extrair o Container embutido para staging local, verificar SHA-256 e transferi-lo por canal autenticado e seguro para o roteador. A importação do TAR só ocorre quando realmente necessária e após aprovação.
+8. Aplicar configuração RouterOS idempotente: rede apenas se ausente/compatível, usuário REST de escopo restrito, certificados, mounts, envlists, Container, DNS, HotSpot, Walled Garden, regras firewall e WireGuard.
+9. Fazer health checks, testar reinício/persistência e gerar relatório sanitizado.
+10. Abrir o painel owner para configurar credenciais de gateways e concluir homologação sandbox.
 
-Cada recurso recebe uma ação: CREATE, REUSE, ADJUST, PRESERVE ou BLOCK.
+## Container que já existe no E50UG
 
-- CREATE: ausente, não destrutivo e incluído no plano aprovado.
-- REUSE: existente e todas as propriedades requeridas correspondem.
-- ADJUST: divergência conhecida e ajustável; bloqueia até confirmação explícita.
-- PRESERVE: divergência desconhecida ou recurso de terceiros; não alterar.
-- BLOCK: conflito, duplicidade, operação destrutiva ou pré-requisito ausente.
+O Container `ernestonet` é considerado recurso preexistente. O instalador não deve importá-lo por cima, apagá-lo ou recriá-lo automaticamente. Primeiro compara versão/imagem, root-dir, interface, mounts, envlists, status e health endpoint. Se estiver correto, REUSE. Atualização exige backup independente, confirmação, staging e plano de retorno.
 
-A classe `InstallationPlan.cs` implementa a primeira versão pura/offline desse mecanismo. Não envia comandos ao RouterOS. Os testes cobrem reutilização, criação planejada, conflito, backup, arquitetura e Container existente.
+## Limite desta entrega
 
-## Etapas finais do instalador
-
-1. Conexão HTTPS com validação de certificado e autenticação.
-2. Inventário allowlist: identidade, RouterOS, arquitetura, memória, discos, Container, mounts, envlists (somente nomes), bridge/VETH, IPs, rotas, WAN/LAN, DHCP, DNS, NAT, firewall, HotSpot, certificados (metadados) e WireGuard.
-3. Validar Container existente por status, imagem, root-dir, interface, mounts, envlists, health endpoint e persistência. Reutilizar se íntegro; parar se houver divergência.
-4. Medir perfil interno e externo; aprovar somente PASS. Armazenamento externo pode estar ausente.
-5. Gerar backup binário/export e cópia independente; conferir hash e legibilidade.
-6. Gerar plano de mudanças e apresentar recursos CREATE/REUSE/ADJUST/PRESERVE/BLOCK.
-7. Obter confirmação do usuário antes de aplicar qualquer mudança.
-8. Baixar pacote de Release imutável, validar assinatura e SHA-256; staging sem sobrescrever serviço ativo.
-9. Aplicar recursos de forma idempotente, com verificação pós-operação e checkpoints sem segredos.
-10. Configurar certificados, portal, HotSpot, DNS/Walled Garden, WireGuard e serviços somente conforme a topologia detectada.
-11. Executar health checks, testes do portal, trial, limite de aparelhos, pagamentos sandbox, renovação e expiração.
-12. Gerar relatório sanitizado e abrir o painel para primeira configuração do owner.
-
-## Não fazer automaticamente
-
-- Reset de fábrica, apagar configuração, formatar ou migrar armazenamento.
-- Recriar ou substituir Container/rootfs já existente.
-- Duplicar bridge, VETH, endereços, rotas, NAT, DHCP ou HotSpot.
-- Desativar validação TLS, expor serviço administrativo na WAN ou incluir credenciais em logs/Git.
-- Ativar pagamentos reais antes da homologação física e dos provedores.
-- Aplicar ajustes com conflitos sem confirmação e backup restaurável.
-
-## Situação de implementação
-
-Esta alteração adiciona o primeiro planejador de mudanças testável. A GUI atual ainda é somente diagnóstico GET; não se deve chamar esta versão de instalador automático concluído. Continuam pendentes: coletor tipado real, avaliador de armazenamento conectado, backup/restore verificável, transporte autenticado de arquivos, execução REST idempotente, integração da GUI, checkpoints/rollback, assinatura de release e homologação física do E50UG.
+Esta alteração prepara o empacotamento: pipeline constrói o TAR ARMv5, calcula manifesto/hash e embute ambos no EXE Windows; o código de verificação/extracção foi adicionado. Isso **não significa que o EXE já instala no MikroTik**. A GUI atual continua somente GET. Ainda faltam integrar o inventário tipado, backup/restore, transferência autenticada do TAR, comandos REST/RSC controlados, checkpoints/rollback, ligação do avaliador à GUI e homologação física. O artefato só deve ser rotulado como prévia até essas etapas passarem.
