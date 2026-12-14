@@ -68,6 +68,7 @@ O script `routeros/06-usb-backup-template.rsc` é manual e precisa ser adaptado 
 - Container roda como root no ambiente Linux.
 - Compatibilidade do pacote, espaço após extração, desempenho e estabilidade do volume externo precisam ser medidos.
 - Domínio/certificados, VETH, firewall, webhook público, allowlist e backup/restore precisam de homologação no E50UG físico.
+- Para chaves PEM PKCS#8 criptografadas, configure `TLS_KEY_PASSPHRASE` somente no envlist local do RouterOS. O build anterior não reconhece essa variável; atualize a imagem/container para a versão que contém o suporte antes de iniciar.
 - Testar Mercado Pago sandbox e InfinitePay com transação real de baixo valor antes de produção.
 
 
