@@ -1,7 +1,7 @@
 package main
 
 import (
-	"crypto/rand"
+	"crypto/rand"\n\t"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -293,12 +293,28 @@ func (a *app) supervisorProposalCreate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "requisição inválida"})
 		return
 	}
-	proposal, err := a.proposals.Create(req.Operation, req.Parameters, identity.Phone, time.Now().UTC())
+	if _, _, err := normalizeProposal(req.Operation, req.Parameters); err != nil {
+		writeJSON(w, 400, map[string]string{"error": err.Error()})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	beforeServers, err := readRouterDNSServers(ctx, a.router)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "não foi possível capturar o estado DNS atual"})
+		return
+	}
+	desired, _ := canonicalDNSServers(req.Parameters["servers"], false)
+	if desired == beforeServers {
+		writeJSON(w, 400, map[string]string{"error": "os servidores DNS solicitados já estão configurados"})
+		return
+	}
+	proposal, err := a.proposals.Create(req.Operation, req.Parameters, beforeServers, identity.Phone, time.Now().UTC())
 	if err != nil {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, 201, map[string]any{"proposal": proposal, "note": "A proposta foi registrada; aprovação não executa a alteração nesta versão."})
+	writeJSON(w, 201, map[string]any{"proposal": proposal, "note": "A proposta registra o DNS anterior e o solicitado. Somente o owner pode aprovar; execução permanece desativada até homologação."})
 }
 
 func (a *app) supervisorProposalList(w http.ResponseWriter, r *http.Request) {
