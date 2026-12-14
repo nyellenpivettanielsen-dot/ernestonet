@@ -6,6 +6,8 @@
 
 ## Estado atual — importante
 
+Existe um bootstrap de um comando em `routeros/BOOTSTRAP-ONLINE.rsc`, documentado em [ONE-COMMAND-INSTALL.md](ONE-COMMAND-INSTALL.md). Ele baixa os scripts RouterOS e os arquivos estáticos do portal para o USB usando HTTPS com validação de certificado. Esse fluxo elimina o envio manual de dezenas de arquivos pelo WinBox, mas **não executa a instalação nem altera a configuração do roteador**.
+
 O arquivo `routeros/INSTALAR-ERNESTONET.rsc` ainda é diagnóstico somente leitura. O módulo `routeros/modules/01-rede-base-limpa.rsc` foi adicionado como primeiro bloco interno de configuração de rede, mas ainda não está integrado ao instalador de entrada. **Não execute o módulo manualmente como instalação completa.**
 
 O objetivo é integrar os módulos em um único arquivo de entrada e um pacote versionado, com verificações, checkpoints e relatório. O fluxo abaixo define o comportamento esperado; não é uma lista de comandos para executar manualmente.
