@@ -39,7 +39,7 @@ on:
 
 concurrency:
   group: local-service-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
