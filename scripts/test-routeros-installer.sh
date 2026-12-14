@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -euxo pipefail
 cd "$(dirname "$0")/.."
 bootstrap="routeros/98-ernestonet-bootstrap.rsc"
 installer="routeros/99-ernestonet-installer.rsc"
