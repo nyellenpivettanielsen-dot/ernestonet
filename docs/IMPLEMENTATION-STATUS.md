@@ -16,7 +16,7 @@ Atualizado em 14/12/2026.
 
 ## Simplificação da instalação
 
-- Criado `routeros/BOOTSTRAP-ONLINE.rsc` e `docs/ONE-COMMAND-INSTALL.md`: um comando no Terminal do WinBox baixa por HTTPS validado 35 arquivos RouterOS e do portal, incluindo a página alogin para o USB, sem upload manual arquivo por arquivo. O bootstrap verifica E50UG, RouterOS 7.x, USB montado e espaço livre; não aplica configurações nem apaga dados.
+- Criado `routeros/BOOTSTRAP-ONLINE.rsc` e `docs/ONE-COMMAND-INSTALL.md`: um comando no Terminal do WinBox baixa por HTTPS validado 36 arquivos RouterOS e do portal, incluindo `alogin.html` e `api.json` para descoberta captive portal para o USB, sem upload manual arquivo por arquivo. O bootstrap verifica E50UG, RouterOS 7.x, USB montado e espaço livre; não aplica configurações nem apaga dados.
 - O bootstrap baixa arquivos operacionais de um commit fixo (`01d891f25b22ddc0522a87c34f67e2145e4fa8df`) para tornar o pacote reprodutível.
 - `routeros/INSTALAR-ERNESTONET.rsc` continua sendo somente diagnóstico; ainda não é o instalador completo.
 - Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
