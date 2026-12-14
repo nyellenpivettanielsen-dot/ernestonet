@@ -474,3 +474,32 @@ func TestRecomputeExpiryIncludesAdministratorGrant(t *testing.T) {
 	expiry, last = recomputeExpiry(acct)
 	if want := base.Add(60*24*time.Hour); !expiry.Equal(want) || last != "paid-2" { t.Fatalf("paid renewal after manual grant: expiry=%s last=%s want=%s",expiry,last,want) }
 }
+
+func TestLoadOrCreateDataEncryptionKeyPersistsAndReuses(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state.json")
+	first, err := loadOrCreateDataEncryptionKey("", state)
+	if err != nil { t.Fatal(err) }
+	if _, err := newPasswordVault(first); err != nil { t.Fatal(err) }
+	info, err := os.Stat(state + ".key")
+	if err != nil { t.Fatal(err) }
+	if info.Mode().Perm() != 0600 { t.Fatalf("key permissions = %o, want 600", info.Mode().Perm()) }
+	second, err := loadOrCreateDataEncryptionKey("", state)
+	if err != nil { t.Fatal(err) }
+	if first != second { t.Fatal("encryption key changed between starts") }
+}
+
+func TestLoadOrCreateDataEncryptionKeyRefusesExistingStateWithoutKey(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state.json")
+	if err := os.WriteFile(state, []byte("existing state"), 0600); err != nil { t.Fatal(err) }
+	if _, err := loadOrCreateDataEncryptionKey("", state); err == nil {
+		t.Fatal("expected refusal to generate a new key for existing state")
+	}
+}
+
+func TestLoadOrCreateDataEncryptionKeyValidatesProvidedKey(t *testing.T) {
+	if _, err := loadOrCreateDataEncryptionKey("not-base64", filepath.Join(t.TempDir(), "state.json")); err == nil {
+		t.Fatal("invalid supplied key was accepted")
+	}
+}
