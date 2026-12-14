@@ -1,0 +1,92 @@
+# Automação supervisionada do MikroTik
+
+## Objetivo
+
+Adicionar ao ErnestoNet uma camada de automação supervisionada para o RouterOS 7.20.8 do E50UG. O agente poderá executar diagnósticos e operações estritamente allowlisted; mudanças de configuração exigem aprovação explícita do owner.
+
+**Estado desta especificação:** arquitetura inicial. Não habilita acesso remoto, não executa comandos no roteador e não altera a instalação atual.
+
+## Limite de conectividade
+
+O serviço ErnestoNet roda dentro do Container do MikroTik e consegue acessar o RouterOS pela REST HTTPS privada já prevista. Isso, sozinho, não permite que uma conversa do ChatGPT alcance a rede local: o E50UG está atrás de NAT e o endereço WAN observado é privado.
+
+Para controle a partir do ChatGPT será necessário, numa fase posterior, conectar um servidor MCP/connector autenticado a um endpoint alcançável. A opção preferida é um túnel de saída iniciado pelo próprio Container até um relay HTTPS; não publicar WinBox, SSH, REST RouterOS ou o painel administrativo diretamente na WAN. A integração MCP deverá ser conectada e autorizada pelo usuário no ChatGPT. Sem essa conexão, o painel local continua sendo a interface de supervisão.
+
+## Modelo de segurança
+
+### Níveis de operação
+
+1. **Leitura automática:** consultas fixas e somente leitura. Podem rodar sem aprovação, com rate limit e registro de auditoria.
+2. **Alteração supervisionada:** catálogo fechado de operações, parâmetros tipados, pré-condições, plano de reversão e impacto apresentados antes da aprovação. Somente owner pode aprovar.
+3. **Operações proibidas pelo agente:** comandos arbitrários, scripts livres, acesso ao terminal genérico, alteração de usuários administrativos, desligamento de firewall, exposição de serviços na WAN, reset de fábrica, formatação ou remoção de volumes/rootfs. A aprovação não libera essas operações.
+
+### Regras obrigatórias
+
+- Nunca aceitar texto de comando RouterOS ou caminho REST arbitrário vindo do modelo/cliente.
+- Cada operação deve mapear para uma função Go específica e endpoints RouterOS fixos.
+- Revalidar permissões, origem, sessão owner, pré-condições e estado atual imediatamente antes da execução.
+- A aprovação deve estar vinculada ao hash do payload exato; qualquer alteração de parâmetro invalida a aprovação.
+- Aprovações expiram em 5 minutos e são de uso único.
+- Toda ação tem identificador idempotente, timeout, limite de tentativas e auditoria de solicitante/aprovador/resultado.
+- Falha de pré-condição cancela a execução; não tentar "corrigir" o roteador por conta própria.
+- Não retornar senhas, tokens, chaves privadas, CPF, dados de pagamento ou conteúdo sensível dos arquivos.
+- A conta RouterOS REST continua restrita ao IP /32 do Container, HTTPS e firewall privado. Sua política `write` é ampla no RouterOS; por isso o serviço Go deve ser a única camada de comando e manter o catálogo fechado.
+- A chave de conexão do relay/MCP deve ser independente das credenciais RouterOS e rotacionável.
+
+## Catálogo inicial
+
+### Leitura automática (primeira entrega)
+
+- Estado do sistema, versão, board, memória e armazenamento.
+- Estado de Container, mounts e VETH.
+- Interfaces, endereços e rota padrão.
+- Estado do Hotspot, perfis, clientes ativos e DHCP.
+- Resumo de firewall/NAT com campos sensíveis omitidos.
+- Estado de certificados (nome, validade e status; nunca exportar chave).
+- Diagnóstico consolidado e recomendações, sem aplicar correções.
+
+### Alterações que sempre exigem aprovação do owner
+
+- Criar/alterar perfil Hotspot, trial e limites de dispositivos.
+- Criar bridge/VETH, endereços, rotas, DHCP, DNS e regras de firewall/NAT.
+- Criar/alterar conta REST, certificados, serviços administrativos ou VPN.
+- Importar, configurar, iniciar, parar ou atualizar Container.
+- Alterar portal ativo, plano comercial ou parâmetros de pagamento.
+- Reiniciar o serviço ou o roteador.
+
+A aprovação deve mostrar a mudança exata, os objetos afetados, o risco, as pré-condições e a estratégia de reversão. A primeira versão não deve oferecer reboot, reset, format, remoção de rootfs ou comandos livres como ações aprováveis.
+
+## Fluxo
+
+1. ChatGPT/connector solicita uma ação pelo nome do catálogo e argumentos tipados.
+2. O serviço valida identidade, papel, limites e pré-condições.
+3. Leitura segura pode ser executada imediatamente.
+4. Alteração gera uma proposta imutável com diff/impacto e estado `pending_approval`.
+5. Owner revisa e aprova ou rejeita no painel ErnestoNet.
+6. Executor revalida o hash, expiração e pré-condições; executa uma função fixa.
+7. O resultado e o estado posterior são registrados no audit log.
+8. O solicitante recebe apenas o resultado sanitizado.
+
+## Fases de implementação
+
+- **Fase 1 — Diagnóstico local:** catálogo de leituras RouterOS fixas, testes com servidor HTTP simulado, UI local e auditoria.
+- **Fase 2 — Aprovação:** fila persistente de propostas, aprovação owner-only, expiração, hash imutável, idempotência e revalidação.
+- **Fase 3 — Executor restrito:** operações não destrutivas específicas, cada uma com pré-condições e compensação testadas.
+- **Fase 4 — Ponte ChatGPT:** servidor MCP com ferramentas de catálogo (não terminal), autenticação separada e túnel de saída. Requer escolher e configurar um relay/túnel e conectar o MCP no ChatGPT.
+- **Fase 5 — Homologação física:** testes no E50UG com backup externo verificado, primeiro em leitura, depois uma mudança de baixo risco aprovada.
+
+## Critérios de aceite
+
+- Nenhuma rota executa texto livre como comando.
+- Usuário admin promovido pode consultar, mas não aprovar alterações críticas.
+- Owner pode rejeitar/expirar propostas.
+- Payload alterado após aprovação não executa.
+- Repetição de request não duplica operação.
+- Logs não contêm segredos.
+- O serviço continua sem MCP/túnel: falha de conectividade externa não afeta Hotspot, autenticação nem pagamentos.
+- Testes unitários, race detector, go vet e cross-build ARMv5 passam.
+- A instalação física e os pagamentos só são declarados homologados após testes reais no equipamento.
+
+## Relação com o estado atual do E50UG
+
+A automação não deve ser instalada antes de concluir a conferência do estado real do roteador. No último diagnóstico fornecido pelo owner: RouterOS 7.20.8, pacote Container habilitado, USB ext4 montado, Hotspot ativo na ether3, mas sem Container cadastrado e sem `br-pix`/`veth-pix`. O diretório `rootfs-v2` e o TAR existente devem ser preservados até validar o pacote e criar backup externo independente.
