@@ -4,7 +4,7 @@
 
 :global lastErnestoNetFingerprint
 :local certName "hotspot-pix-public"
-:local appRoot "usb1-part1/ernestonet"
+:local appRoot "flash/ernestonet"
 :local certDir ($appRoot . "/certs")
 :local containerName "hotspot-pix-service"
 :local diskIds [/disk find where mount-point="usb1-part1"]
