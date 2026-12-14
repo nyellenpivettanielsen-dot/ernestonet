@@ -25,7 +25,9 @@ while IFS= read -r name; do
   test -s "routeros/$name" || { echo "Missing referenced template: $name"; exit 1; }
 done < <(grep -oE '"[0-9]{2}-[^"]+\.rsc"' "$installer" | tr -d '"' | sort -u)
 # Certificate paths must use the approved external volume.
-grep -q 'usb1-part1/ernestonet/certs' routeros/09-rest-certificate-template.rsc
-grep -q 'usb1-part1/ernestonet/certs' routeros/14-export-api-cert-template.rsc
+grep -q 'appRoot "usb1-part1/ernestonet"' routeros/09-rest-certificate-template.rsc
+grep -q 'certDir (\$appRoot . "/certs")' routeros/09-rest-certificate-template.rsc
+grep -q 'appRoot "usb1-part1/ernestonet"' routeros/14-export-api-cert-template.rsc
+grep -q 'certDir (\$appRoot . "/certs")' routeros/14-export-api-cert-template.rsc
 grep -q 'usb1-part1/ernestonet/refresh-api-cert.rsc' routeros/15-schedule-cert-refresh-template.rsc
 echo "RouterOS installer safety checks passed."
