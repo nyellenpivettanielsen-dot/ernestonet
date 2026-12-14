@@ -153,7 +153,7 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           TAG="setup-preview-0.2.0-${GITHUB_RUN_NUMBER}"
-          NOTES="Preview Windows installer with embedded linux/arm/v5 Container archive and SHA-256 manifest. The archive is bundled inside the EXE; installer transfer/configuration workflow is still under development and this is NOT production-ready. Do not run against a production router."
+          NOTES="Preview Windows installer with embedded linux/arm/v5 Container archive and SHA-256 manifest. The archive is bundled inside the EXE; this is not a production installer because router transfer/configuration workflow is still under development. Do not run against a production router."
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           else
