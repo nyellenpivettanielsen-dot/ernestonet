@@ -6,14 +6,17 @@
 
 ## Fluxo único
 
+Para quem instala, o ponto de entrada é um único arquivo: `routeros/INSTALAR-ERNESTONET.rsc`. Envie-o pelo WinBox e execute `/import file-name=INSTALAR-ERNESTONET.rsc`. Ele coleta o diagnóstico e não altera configurações. Os demais arquivos `.rsc` são módulos internos de implantação, não uma lista de comandos para copiar manualmente.
+
+
 A implantação deve seguir estas fases. Os scripts numerados continuam separados para facilitar revisão e recuperação, mas a pessoa que instala não precisa decorar sua ordem: use esta lista como roteiro oficial.
 
 ### 1. Diagnosticar sem alterar
 
-No WinBox, envie `routeros/00-preflight.rsc` para Files e execute:
+No WinBox, envie somente `routeros/INSTALAR-ERNESTONET.rsc` para Files e execute:
 
 ```routeros
-/import file-name=00-preflight.rsc
+/import file-name=INSTALAR-ERNESTONET.rsc
 ```
 
 Salve o resultado. Não compartilhe MACs, números de série, IP público ou dados de clientes sem ocultá-los.
