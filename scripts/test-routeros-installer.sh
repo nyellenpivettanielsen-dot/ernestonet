@@ -52,3 +52,14 @@ grep -q 'appRoot "flash/ernestonet"' routeros/14-export-api-cert-template.rsc
 grep -q 'certDir (\$appRoot . "/certs")' routeros/14-export-api-cert-template.rsc
 grep -q 'flash/ernestonet/refresh-api-cert.rsc' routeros/15-schedule-cert-refresh-template.rsc
 echo "RouterOS installer safety checks passed."
+
+# Retired documentation must not retain executable legacy procedures.
+grep -q '^# Documento substituído' docs/INTERNAL-NAND-DEPLOYMENT.md
+! grep -Eq '/container/mounts add name=|mounts=|usb1-part1/hotspot-pix' docs/INTERNAL-NAND-DEPLOYMENT.md
+# Terminal bootstrap instructions must point to the active integration branch.
+grep -q 'feat/resumable-install-orchestrator/routeros/98-ernestonet-bootstrap.rsc' docs/ONE-CLICK-INSTALLER.md
+! grep -q 'feat/one-click-installer' docs/ONE-CLICK-INSTALLER.md
+grep -q 'não transfere automaticamente todos os arquivos do portal' docs/ONE-CLICK-INSTALLER.md
+# Plan duration in comments must match the 30-day product.
+grep -q 'vencimento absoluto de 30 dias' routeros/11-time-sync-template.rsc
+echo "Documentation regression checks passed."
