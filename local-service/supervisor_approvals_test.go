@@ -61,3 +61,18 @@ func TestSupervisorProposalRejectsUnknownOrInvalidOperation(t *testing.T) {
 		}
 	}
 }
+
+func TestSupervisorProposalExecutionIsOneShot(t *testing.T) {
+	store, err := newSupervisorProposalStore(filepath.Join(t.TempDir(), "proposals.json"))
+	if err != nil { t.Fatal(err) }
+	now := time.Now().UTC()
+	p, err := store.Create("set_dns_servers", map[string]string{"servers":"1.1.1.1"}, "8.8.8.8", "requester", now)
+	if err != nil { t.Fatal(err) }
+	if _, err := store.Review(p.ID, "owner", true, now.Add(time.Second)); err != nil { t.Fatal(err) }
+	claimed, err := store.ClaimExecution(p.ID, now.Add(2*time.Second))
+	if err != nil || claimed.Status != "executing" { t.Fatalf("claim failed: %#v %v", claimed, err) }
+	if _, err := store.ClaimExecution(p.ID, now.Add(3*time.Second)); err == nil { t.Fatal("second execution claim accepted") }
+	finished, err := store.FinishExecution(p.ID, "executed", "verified", now.Add(4*time.Second))
+	if err != nil || finished.Status != "executed" || finished.ExecutedAt.IsZero() { t.Fatalf("finish failed: %#v %v", finished, err) }
+	if _, err := store.ClaimExecution(p.ID, now.Add(5*time.Second)); err == nil { t.Fatal("executed proposal was replayed") }
+}
