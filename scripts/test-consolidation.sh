@@ -15,6 +15,7 @@ test -s installer/windows/ErnestoNet.Setup.csproj
 test -s installer/windows/Program.cs
 test -s installer/windows/README.md
 test -s docs/PHYSICAL-PREFLIGHT-TEST.md
+test -s docs/STORAGE-PROFILES.md
 
 python3 - <<'PY'
 from pathlib import Path
@@ -44,7 +45,7 @@ for token in (":serialize", ":deserialize", "check-certificate=yes", "https://ap
 installer = Path("INSTALAR.md").read_text(encoding="utf-8").lower()
 requirements = Path("docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md").read_text(encoding="utf-8").lower()
 combined = installer + "\\n" + requirements
-for phrase in ("assistente gráfico", "usb/microsd seja apenas backup opcional"):
+for phrase in ("assistente gráfico", "armazenamento externo é opcional"):
     if phrase not in combined:
         raise SystemExit(f"FAIL: installer requirement missing: {phrase}")
 if "um único comando bootstrap" not in requirements:
@@ -54,7 +55,7 @@ if "executar um único comando de instalação" in installer:
 
 # The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
 app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
-for token in ("https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "system/clock", "system/ntp/client", "disk", "container/config", "ip/dhcp-server", "ip/dns", "ip/firewall/nat", "ip/firewall/filter", "ip/hotspot/profile", "interface/wireguard", "savereport", "writealltext", "unauthorizedaccessexception"):
+for token in ("automático — escolher após medir o roteador", "somente armazenamento interno — sem usb", "armazenamento externo — usb/ssd", "preferência de armazenamento", "https", "getasync(" "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "system/clock", "system/ntp/client", "disk", "container/config", "ip/dhcp-server", "ip/dns", "ip/firewall/nat", "ip/firewall/filter", "ip/hotspot/profile", "interface/wireguard", "savereport", "writealltext", "unauthorizedaccessexception"):
     if token not in app:
         raise SystemExit(f"FAIL: Windows setup assistant missing safety feature: {token}")
 for token in ("dangerousacceptanyservercertificatevalidator", "servercertificatecustomvalidationcallback", ".postasync(", ".putasync(", ".deleteasync("):
@@ -67,10 +68,14 @@ for phrase in ("somente de leitura", "não instala o ernestonet", "não contorne
         raise SystemExit("FAIL: physical preflight safety instruction missing: " + phrase)
 
 architecture = Path("docs/ARCHITECTURE-DECISION-USB-OPTIONAL.md").read_text(encoding="utf-8").lower()
-for phrase in ("status: bloqueado", "usb/microsd apenas para backup opcional", "não migrar automaticamente o root-dir para nand", "manual.mikrotik.com/docs/containers"):
+storage = Path("docs/STORAGE-PROFILES.md").read_text(encoding="utf-8").lower()
+for phrase in ("status: diretriz de produto aprovada", "interno (sem usb)", "externo (usb/ssd)", "não formatar automaticamente"):
     if phrase not in architecture:
-        raise SystemExit("FAIL: architecture blocker decision missing: " + phrase)
+        raise SystemExit("FAIL: dual storage architecture decision missing: " + phrase)
+for phrase in ("auto", "internal", "external", "reboot", "restauração"):
+    if phrase not in storage:
+        raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
-print("PASS: consolidation assets, read-only guards, zero-CLI requirements, Windows diagnostic safety, and USB-optional architecture gate.")
+print("PASS: consolidation assets, read-only guards, one-command requirements, Windows diagnostic safety, and dual storage profiles.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
