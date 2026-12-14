@@ -15,6 +15,10 @@ grep -q 'flash/ernestonet' routeros/16-create-local-directories-template.rsc
 grep -q 'free-hdd-space' "$installer"
 grep -q 'internalReady' "$installer"
 grep -q 'local appRoot "flash/ernestonet"' routeros/18-create-local-container-template.rsc
+grep -q 'mountlists=' routeros/18-create-local-container-template.rsc
+grep -q '/container mounts add list=' routeros/18-create-local-container-template.rsc
+grep -q 'restart-policy=always' routeros/18-create-local-container-template.rsc
+! grep -q 'auto-restart-interval' routeros/18-create-local-container-template.rsc
 grep -q 'Nenhuma midia removivel detectada' routeros/23-usb-storage-preflight.rsc
 ! grep -q 'usb1-part1' routeros/16-create-local-directories-template.rsc
 ! grep -q 'usb1-part1' routeros/18-create-local-container-template.rsc
