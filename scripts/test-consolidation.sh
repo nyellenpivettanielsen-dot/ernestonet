@@ -74,6 +74,7 @@ for phrase in ("status: diretriz de produto aprovada", "interno (sem usb)", "ext
     if phrase not in architecture:
         raise SystemExit("FAIL: dual storage architecture decision missing: " + phrase)
 for phrase in ("automático", "interno", "externo", "reboot", "restauração"):
+    if phrase not in storage:
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
 print("PASS: consolidation assets, read-only guards, one-command requirements, Windows diagnostic safety, and dual storage profiles.")
