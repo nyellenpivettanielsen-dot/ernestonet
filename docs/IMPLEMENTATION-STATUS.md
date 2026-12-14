@@ -19,6 +19,7 @@ Atualizado em 14/12/2026.
 - `routeros/INSTALAR-ERNESTONET.rsc` continua sendo somente diagnóstico; ainda não é o instalador completo.
 - Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
 - O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
+- Corrigida a divergência de diretórios: os templates 09, 14, 15, 16, 17 e 18 agora apontam para `usb1-part1/ernestonet` e suas subpastas persistentes. Isso corrige a inconsistência anterior entre NAND e USB; ainda requer validação de sintaxe e execução no RouterOS.
 - README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
 - **Instalação automática completa em um único arquivo ainda não implementada.**
 
@@ -28,7 +29,7 @@ Atualizado em 14/12/2026.
 2. Automatizar Device Mode com pausa e instrução para confirmação física.
 3. Selecionar/baixar pacote Container correto para RouterOS e arquitetura.
 4. Validar armazenamento e preparar diretórios sem formatar ou apagar dados.
-5. Consolidar certificados, REST, imagem ARMv5, variáveis e volumes persistentes.
+5. Validar a sequência de certificados, REST, imagem ARMv5, variáveis e volumes persistentes (os caminhos foram alinhados, mas a execução ainda não foi homologada).
 6. Instalar portal, Hotspot, trial, Walled Garden e WireGuard.
 7. Criar fluxo seguro para inserir credenciais e dados do proprietário.
 8. Implementar testes por fase, recuperação e relatório final.
