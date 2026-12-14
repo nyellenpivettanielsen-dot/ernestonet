@@ -22,7 +22,9 @@
 :local enableExternalRuntime "NO"
 
 # Segredos preenchidos localmente; nunca commitar ou enviar ao chat.
-:local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
+:local dnsName [/ip cloud get dns-name]
+:if ([:len $dnsName] = 0) do={ :error "IP Cloud sem dns-name; configure DDNS antes de criar o Container." }
+:local portalOrigin ("https://" . $dnsName)
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
@@ -36,7 +38,6 @@
 :if ([/disk get $diskId free] < 1073741824) do={ :error "Menos de 1 GiB livre; pull bloqueado para preservar margem." }
 
 :if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina uma tag versionada ja publicada no GHCR; nao use stable." }
-:if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
 :if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }

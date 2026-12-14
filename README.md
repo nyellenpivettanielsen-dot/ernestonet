@@ -55,6 +55,10 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 - `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
 - `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do Kingston, requisitos de filesystem, separação de runtime e backup e sequência segura.
 
+## Instalador assistido
+
+O primeiro estágio do instalador de uma importação está em `routeros/98-ernestonet-bootstrap.rsc` e `routeros/99-ernestonet-installer.rsc`. Ele valida o E50UG/RouterOS, identifica recursos existentes, preserva rede/Container, aplica perfil e NTP e só cria diretórios quando o volume é ext4 com espaço suficiente. Consulte [docs/ONE-CLICK-INSTALLER.md](docs/ONE-CLICK-INSTALLER.md). Ele ainda não é um instalador ponta a ponta: segredos, topologia WAN/LAN, imagem GHCR, device-mode e homologação exigem etapas assistidas.
+
 ## Antes de executar
 
 1. Não resetar o MikroTik.

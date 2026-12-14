@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bootstrap="routeros/98-ernestonet-bootstrap.rsc"
+installer="routeros/99-ernestonet-installer.rsc"
+test -s "$bootstrap"
+test -s "$installer"
+grep -q 'check-certificate=yes' "$bootstrap"
+grep -q 'check-certificate=yes' "$installer"
+grep -q 'E50UG' "$installer"
+grep -q '7.20.8' "$installer"
+grep -q 'br-pix' "$installer"
+grep -q 'veth-pix' "$installer"
+grep -q 'ext4' "$installer"
+grep -q '01-hotspot-profile.rsc' "$installer"
+grep -q '11-time-sync-template.rsc' "$installer"
+grep -q '16-create-local-directories-template.rsc' "$installer"
+# The first-stage installer must never perform destructive or network-exposure actions.
+if grep -Eiq '/disk[[:space:]]+(format|partition|eject)|/container[[:space:]]+(add|remove|import)|/interface[[:space:]]+(bridge|veth)[[:space:]]+add|/ip firewall[[:space:]]+(filter|nat)[[:space:]]+add|/ip service[[:space:]]+set|/file[[:space:]]+remove' "$bootstrap" "$installer"; then
+  echo "Unsafe command found in first-stage installer."
+  exit 1
+fi
+# All templates referenced by the installer must exist in the repository.
+while IFS= read -r name; do
+  test -s "routeros/$name" || { echo "Missing referenced template: $name"; exit 1; }
+done < <(grep -oE '"[0-9]{2}-[^"]+\.rsc"' "$installer" | tr -d '"' | sort -u)
+# Certificate paths must use the approved external volume.
+grep -q 'appRoot "usb1-part1/ernestonet"' routeros/09-rest-certificate-template.rsc
+grep -q 'certDir (\$appRoot . "/certs")' routeros/09-rest-certificate-template.rsc
+grep -q 'appRoot "usb1-part1/ernestonet"' routeros/14-export-api-cert-template.rsc
+grep -q 'certDir (\$appRoot . "/certs")' routeros/14-export-api-cert-template.rsc
+grep -q 'usb1-part1/ernestonet/refresh-api-cert.rsc' routeros/15-schedule-cert-refresh-template.rsc
+echo "RouterOS installer safety checks passed."

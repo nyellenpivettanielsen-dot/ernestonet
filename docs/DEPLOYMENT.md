@@ -23,6 +23,8 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 
 ## Etapa 0 — preservar e diagnosticar
 
+Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.md](ONE-CLICK-INSTALLER.md). O bootstrap automatiza apenas diagnóstico e tarefas seguras; não substitui as etapas de homologação descritas abaixo.
+
 1. Não resetar o MikroTik.
 2. Preservar o conteúdo atual do Kingston e obter uma cópia externa verificada antes de qualquer operação destrutiva. Consultar `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 3. Executar somente routeros/00-preflight.rsc.
@@ -60,10 +62,10 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 ## Etapa 4 — rede privada e REST
 
 1. Conferir LAN, WAN e endereços antes do template 08. Ele cria VETH/bridge privada 172.31.255.0/29, NAT, encaminhamento da API local 8443 e encaminhamento WAN isolado da porta 8444 para o webhook InfinitePay.
-2. Executar routeros/09-rest-certificate-template.rsc. Cria CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para usb1-part1/ernestonet/certs/router-ca.crt.
+2. Executar routeros/09-rest-certificate-template.rsc. Cria ou reutiliza CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para usb1-part1/ernestonet/certs/router-ca.crt. O template exige volume ext4 e diretório existente.
 3. Executar routeros/10-rest-user-template.rsc. Usuário dedicado e serviço www-ssl limitado ao VETH; API, API-SSL, FTP, Telnet e WWW desativados.
-4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs e reinicia Container somente quando fingerprint mudar.
-5. Salvar esse script no RouterOS como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
+4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs. Só reinicia hotspot-pix-service se ele já estiver running e o fingerprint mudar; se o Container ainda não existir ou estiver parado, apenas exporta os arquivos.
+5. Salvar uma cópia de routeros/14-export-api-cert-template.rsc como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. O scheduler é atualizado sem duplicar entradas e requer scheduler=yes.
 
 ## Etapa 5 — VPN administrativa WireGuard
 
