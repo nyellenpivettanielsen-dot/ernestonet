@@ -2,12 +2,13 @@
 
 ## Plataforma e armazenamento
 
-- MikroTik E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
+- MikroTik E50UG / hEX Refresh, RouterOS 7.20.8.
 - CPU EN7562CT; imagem Container linux/arm/v5.
 - Portal, backend Go e dados de aplicação ficam no MikroTik; não há VPS nem banco externo de aplicação.
-- **Arquitetura vigente: runtime, root-dir, tmpdir, estado e certificados em volume externo ext4 aprovado.** A NAND observada tinha aproximadamente 104 MiB livres, insuficientes para assumir com segurança o pull/extract e a margem operacional.
-- Kingston atual: USB 2.0, FAT32. Não aprovado para root-dir/tmpdir; não formatar nem apagar. USB 2.0 fica abaixo da recomendação sequencial de armazenamento da MikroTik. Preferir SSD externo com ext4 e desempenho medido.
+- Runtime, root-dir, tmpdir, estado e certificados devem ficar em volume externo ext4 aprovado. A NAND observada tinha aproximadamente 104 MiB livres, insuficientes para assumir com segurança pull/extract e margem operacional.
+- Kingston atual: USB 2.0, filesystem ext4, cerca de 3,51 GiB livres. Documentos antigos que diziam FAT32 estavam incorretos. O desempenho/estabilidade do USB 2.0 ainda não foi homologado; preferir SSD externo adequado para produção.
 - Backups devem ter segunda cópia em outro dispositivo físico. Backup na mesma unidade não protege contra falha física da unidade.
+- Container local ernestonet já importado do TAR hotspot-pix-armv5.tar, parado, root-dir rootfs-v2; rede br-pix/veth-pix e NAT de saída já existem. Não executar template 08, que duplicaria a rede.
 
 ## Produto
 
@@ -42,11 +43,11 @@ O backend consulta sessões Hotspot ativas e correlaciona IP, MAC, usuário e DH
 
 ## Bloqueios para produção
 
-- Aprovar volume externo ext4 e desempenho/estabilidade; copiar e verificar o Kingston antes de qualquer operação destrutiva.
-- Instalar pacote Container compatível e confirmar device-mode.
-- Confirmar WAN/LAN, DHCP/PPPoE/VLAN, bridge, firewall e DNS.
+- Aprovar desempenho/estabilidade do volume externo ext4/USB 2.0; confirmar backup externo e cópia independente.
+- Confirmar pacote Container/device-mode e configuração do Container local existente.
+- Confirmar WAN/LAN, DHCP/PPPoE/VLAN, firewall e DNS.
 - Emitir e testar certificados HTTPS e comunicação REST/VETH.
-- Confirmar porta 8444 ou caminho alternativo sob CGNAT.
+- Configurar encaminhamentos 8443/8444 sem duplicar a rede existente; confirmar IP público/CGNAT.
 - Testar cadastro, três MACs, trial, pagamentos, renovação, expiração, bloqueio, reboot, queda de energia, backup e restauração.
 - Validar permissões de owner e administradores limitados.
 

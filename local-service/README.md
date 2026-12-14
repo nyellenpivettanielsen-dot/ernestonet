@@ -38,6 +38,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `DATA_ENCRYPTION_KEY`: Base64 de exatamente 32 bytes aleatórios para AES-256-GCM. Sem essa chave, senhas e tokens cifrados não podem ser recuperados.
 - `PORTAL_ORIGIN`: origem HTTPS exata do portal, sem barra final.
 - `TLS_CERT_FILE` / `TLS_KEY_FILE`: certificado e chave TLS do serviço.
+- `TLS_KEY_PASSPHRASE`: senha usada pelo RouterOS para exportar a chave PKCS#8 cifrada; o serviço a decifra somente em memória na inicialização. Nunca grave essa senha no GitHub público.
 - `ROUTEROS_REST_URL`, `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`, `ROUTEROS_CA_FILE`: acesso REST HTTPS dedicado ao RouterOS.
 - `HOTSPOT_PROFILE`: perfil Hotspot existente, padrão `plano-30d`.
 - `PRICE_CENTS`: preço inicial usado somente na primeira inicialização (padrão 1500 centavos); depois, o preço persistido no `state.json` é a fonte de verdade.
@@ -70,7 +71,7 @@ docker buildx build --platform linux/arm/v5 -t ernestonet:dev --load .
 A imagem é `scratch`, binário estático e CA bundle; sem shell ou gerenciador de pacotes. O CI verifica sintaxe JS, testes Go, race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
 
 - E50UG/EN7562CT aceita imagens arm32v5.
-- A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston FAT32/USB 2.0 atual não está aprovado.
+- A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston ext4/USB 2.0 atual ainda precisa de testes de desempenho e estabilidade.
 - O serviço Container usa REST com permissões amplas de escrita; restringir por IP, firewall e certificado.
 - `ADMIN_OWNER_PHONE` deve estar configurado e corresponder à conta principal cadastrada. Sem essa variável o serviço encerra na inicialização.
 - O JSON local usa gravação atômica, mas não é banco transacional multi-arquivo.

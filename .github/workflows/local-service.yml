@@ -2,7 +2,7 @@ name: local-service-ci
 
 on:
   push:
-    branches: [main, feature/routeros-native-pix-foundation, feature/ernestonet-device-registry, feature/admin-roles-remote-access]
+    branches: [main, fix/e50ug-local-tar-routeros-7208]
     paths:
       - "local-service/**"
       - "hotspot/login.html"
@@ -56,6 +56,26 @@ jobs:
           node --check ../hotspot/account-portal.js
           node -e 'const fs=require("fs"); const h=fs.readFileSync("../alogin.html","utf8"); const p=fs.readFileSync("../hotspot/login.html","utf8"); if(!h.includes("register-session") || !h.includes("username-esc") || !h.includes("link-logout") || !h.includes("T-") || !h.includes("trial.html")) throw new Error("paid-session device registration, trial bypass, or fail-closed guard missing"); if(!p.includes("$(trial)") || !p.includes("10 minutos para concluir o pagamento") || !p.includes("register-panel")) throw new Error("customer registration or ten-minute trial link missing"); if(!h.includes("status.html")) throw new Error("post-login dashboard redirect missing");'
           node -e 'const fs=require("fs"); const h=fs.readFileSync("admin.html","utf8"); const s=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim()); if(!s.length) throw new Error("admin inline script missing"); for(const x of s) new Function(x);'
+      - name: Guard RouterOS 7.20.8 CLI compatibility
+        run: |
+          grep -q 'www-ssl certificate=hotspot-pix-rest-tls address=172.31.255.2/32' ../routeros/18-create-local-container-template.rsc
+          if grep -q 'www-ssl .*available-from=' ../routeros/18-create-local-container-template.rsc; then
+            echo "available-from is not compatible with the target RouterOS 7.20.8; use address="
+            exit 1
+          fi
+          grep -q 'trial-uptime=10m/3650d' ../routeros/21-trial-10min-template.rsc
+          grep -q 'add-mac-cookie=yes mac-cookie-timeout=30d' ../routeros/01-hotspot-profile.rsc
+          grep -Fq ':if ([:find $loginBy "mac-cookie"] = nil)' ../routeros/13-hotspot-https-profile-template.rsc
+          if grep -q 'add-mac-cookie=no' ../routeros/01-hotspot-profile.rsc; then exit 1; fi
+          grep -q 'add-mac-cookie=no' ../routeros/21-trial-10min-template.rsc
+          test -f ../routeros/26-readonly-operational-diagnostics.rsc
+          grep -q 'DIAGNOSTICO SOMENTE LEITURA' ../routeros/26-readonly-operational-diagnostics.rsc
+          if grep -E '^[[:space:]]*(:global|:set|/[^[:space:]]+[[:space:]]+(add|remove|set|enable|disable|reset|run|start|stop))([[:space:]]|$)' ../routeros/26-readonly-operational-diagnostics.rsc; then
+            echo "Operational diagnostics must remain read-only."
+            exit 1
+          fi
+      - name: Resolve and lock Go dependencies
+        run: go mod tidy
       - name: Format Go source
         run: gofmt -w .
       - name: Unit tests
@@ -84,15 +104,68 @@ jobs:
           echo "$docker_archive_manifest" | grep -q 'ernestonet'
           du -h dist/hotspot-pix-armv5.tar
           rm -f dist/hotspot-pix-armv5.oci.tar
+      - name: Prepare release notes and checksum
+        run: |
+          cd dist
+          sha256sum hotspot-pix-armv5.tar > SHA256SUMS.txt
+          cat > INSTALL-RELEASE.md <<'EOF'
+          # ErnestoNet ARMv5 candidate package
+
+          This is a Docker-archive TAR for MikroTik RouterOS 7.20.8 / ARMv5.
+          It is a PRE-RELEASE candidate, not production-approved firmware.
+
+          ## Verify
+          Download hotspot-pix-armv5.tar and SHA256SUMS.txt, then verify:
+          `sha256sum -c SHA256SUMS.txt`
+
+          ## Install caution
+          Do not overwrite an existing Container or root directory. Back up the
+          router configuration and the external USB data first. Follow the exact
+          sequence in docs/DEPLOYMENT.md on the matching source branch. The
+          current E50UG already has an imported Container named ernestonet,
+          stopped, using root-dir usb1-part1/ernestonet/rootfs-v2; do not import
+          over it or replace that root directory. Physical acceptance tests are
+          still required before real payments or production use.
+
+          ## Package
+          Docker archive: hotspot-pix-armv5.tar
+          Architecture: linux/arm/v5
+          EOF
       - uses: actions/upload-artifact@v4
         with:
           name: hotspot-pix-armv5-docker-archive
           path: |
-            local-service/dist/payment-service
             local-service/dist/hotspot-pix-armv5.tar
+            local-service/dist/SHA256SUMS.txt
+            local-service/dist/INSTALL-RELEASE.md
           retention-days: 30
-      - name: Update ErnestoNetARMv5 release asset
+
+  publish-candidate-release:
+    name: Publish GitHub pre-release
+    needs: test-and-cross-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/e50ug-local-tar-routeros-7208'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hotspot-pix-armv5-docker-archive
+          path: release-assets
+      - name: Create immutable candidate release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          gh release upload ErnestoNetARMv5 dist/hotspot-pix-armv5.tar --clobber
+          SHORT_SHA="${SOURCE_SHA:0:7}"
+          TAG="candidate-${RUN_NUMBER}-${SHORT_SHA}"
+          test -s release-assets/hotspot-pix-armv5.tar
+          test -s release-assets/SHA256SUMS.txt
+          test -s release-assets/INSTALL-RELEASE.md
+          gh release create "$TAG" release-assets/hotspot-pix-armv5.tar release-assets/SHA256SUMS.txt release-assets/INSTALL-RELEASE.md \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --title "ErnestoNet Candidate ${RUN_NUMBER} (${SHORT_SHA})" \
+            --notes "Automated ARMv5 candidate build. CI passed. PRE-RELEASE only: physical MikroTik acceptance and payment gateway validation are still required. Verify SHA-256 using SHA256SUMS.txt. Installation cautions are in INSTALL-RELEASE.md." \
+            --prerelease

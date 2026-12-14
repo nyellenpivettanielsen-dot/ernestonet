@@ -1,86 +1,57 @@
-# Preparação antes da instalação — ErnestoNet / E50UG
+# Preparação de implantação — ErnestoNet / E50UG
 
-## Objetivo
+## Estado real confirmado em 13/12/2026
 
-Preparar o E50UG para receber a internet do provedor, controlar o Hotspot e distribuir a rede por um roteador Wi-Fi em modo AP/Bridge. O portal e o backend ficam no MikroTik; não há VPS nem banco de aplicação externo. Provedores de pagamento, DNS, NTP e emissão de certificado continuam sendo serviços externos.
+- E50UG / hEX Refresh, RouterOS 7.20.8 Long-term, ARM, 512 MB RAM.
+- WAN ether1: 192.168.1.178/24, gateway upstream 192.168.1.1. IP Cloud DDNS está atualizado, mas RouterOS informa que está atrás de NAT.
+- LAN bridge: 192.168.88.1/24; pool DHCP previamente observado 192.168.88.10–192.168.88.254.
+- USB usb1-part1: ext4, USB 2.0, aproximadamente 3,51 GiB livres; não formatar. Desempenho/estabilidade ainda não homologados.
+- Container local ernestonet importado do TAR hotspot-pix-armv5.tar, parado, root-dir usb1-part1/ernestonet/rootfs-v2.
+- br-pix, veth-pix, rede 172.31.255.0/29 e NAT de saída já existem.
+- /container mounts e /container envs vazios.
+- Certificados Let's Encrypt com chave privada e common-name do IP Cloud já existem: Lets encrypt1797172845 e Lets encrypt1797173035.
+- Diretório certs sem arquivos listados; portal sem arquivos listados.
+- Hotspot server ainda não existe; perfil default existe. Perfil plano-30d e usuário REST ainda não existem.
+- NAT não tem DNAT 8443/8444. API, API-SSL e WWW-SSL desativados; WWW HTTP limitado à LAN.
+- WinBox limitado à LAN. FTP/SSH/Telnet desativados.
 
-**Estado: código integrado e CI aprovado; ainda não instalado nem homologado no aparelho físico. Não aceitar pagamentos reais.**
+## O que o GitHub prepara
 
-## Topologia desejada
+- Portal de cadastro/login, painel do cliente, QR Pix e checkout.
+- Backend Go ARMv5; Mercado Pago e InfinitePay com confirmação server-side.
+- Plano inicial R$ 15,00 / 30 dias, preço editável pelo owner.
+- Três MACs persistentes e três sessões simultâneas por conta.
+- Trial de 10 minutos por MAC.
+- Painel administrativo, promoção/rebaixamento de admins e acesso gratuito de admins promovidos com permissões limitadas.
+- Script 00 baixa os scripts de instalação para o USB; script 17 baixa automaticamente páginas, CSS e JS do portal.
+- Script 18 configura o Container local existente, cria usuário REST e configura envlist/mounts sem trocar TAR/rootfs.
+- Script 25 configura DNS/DHCP, API local e regras necessárias sem recriar br-pix/veth-pix.
 
-```
-Internet do provedor
-        |
-        v
-MikroTik E50UG — WAN, LAN, DHCP/DNS, firewall, Hotspot e Container
-        |
-        v
-Roteador Wi-Fi em Access Point / Bridge
-        |
-        v
-Celulares e notebooks dos clientes
-```
+## Ordem de implantação
 
-Não presumir WAN/LAN. Confirmar DHCP, PPPoE, IP estático, VLAN ou vínculo MAC com o provedor. O Wi-Fi deve ter DHCP/NAT próprios desligados.
+Seguir exclusivamente docs/DEPLOYMENT.md. Não executar template 08. Não enviar tokens, senhas, chaves privadas, CPF ou dados de clientes para GitHub/chat.
 
-## Diagnóstico conhecido
+## Acesso remoto
 
-- E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
-- 512 MB RAM; 128 MB NAND; cerca de 104,4 MB livres no preflight anterior.
-- CPU EN7562CT; imagem Container linux/arm/v5.
-- Container ainda não instalado; device-mode e NTP precisam ser configurados.
-- Kingston DataTraveler G3: USB 2.0 e FAT32; não aprovado para runtime.
-- Preservar os arquivos Hotspot e backups existentes antes de qualquer mudança.
-
-## Arquitetura de armazenamento vigente
-
-**Usar armazenamento externo ext4 com desempenho e estabilidade aprovados para root-dir, tmpdir, estado e certificados.** Não usar a NAND observada como root-dir: a margem livre de aproximadamente 104 MiB não foi considerada segura. O Kingston FAT32 não é compatível como rootfs Linux e sua interface USB 2.0 fica abaixo da recomendação sequencial do fabricante. Para produção, preferir SSD externo adequado. Não formatar o Kingston sem cópia externa verificada e autorização explícita.
-
-Manter uma segunda cópia de backup em outro dispositivo físico, desconectado após a verificação. Runtime e backup na mesma unidade não constituem redundância física.
-
-## O que já está no GitHub
-
-- Portal de cadastro/login e painel do cliente.
-- Backend Go compilável para ARMv5.
-- Mercado Pago Pix e InfinitePay Checkout, com confirmação server-side.
-- Plano inicial R$ 15,00 por 30 dias, preço editável e persistido.
-- Até três dispositivos por conta e três sessões simultâneas.
-- Janela temporária de 10 minutos por MAC para concluir pagamento.
-- Painel administrativo com clientes, sessões, pagamentos, bloqueio/liberação e preço.
-- Owner e administradores promovidos; administradores promovidos têm permissões limitadas e acesso gratuito.
-- Scripts RouterOS de preflight, Hotspot, VETH/NAT, REST/TLS, NTP, certificados, Container externo, backup e atualização.
-- CI para JavaScript, testes Go, go vet, cross-build ARMv5 e construção da imagem.
-
-## O que ainda depende do aparelho e de serviços externos
-
-1. Inspecionar portas, bridge, interface lists, DHCP, rotas, DNS, firewall, serviços, discos e arquivos.
-2. Confirmar WAN, IP LAN, prefixo de armazenamento persistente e topologia real do provedor.
-3. Validar armazenamento externo ext4, desempenho, integridade, backup externo e restauração.
-4. Confirmar pacote Container exato para RouterOS 7.20.8 e device-mode com confirmação física.
-5. Emitir certificado público IP Cloud/ACME e testar renovação.
-6. Configurar VETH/NAT, REST TLS, usuário REST e allowlist administrativa.
-7. Confirmar alcance público da porta TCP/8444; CGNAT impede webhook de entrada.
-8. Homologar Hotspot, MAC/IP/hostname, três aparelhos, janela de 10 minutos, pagamentos, renovação, expiração, reboot, energia e restauração.
+A WAN do MikroTik é privada. Para WireGuard inbound direto, o modem upstream precisa encaminhar UDP 13231 para 192.168.1.178. Se houver CGNAT, usar endpoint VPN público externo. Nunca publicar TCP 8443, REST, WinBox ou SSH na WAN.
 
 ## Pagamentos
 
-- Mercado Pago: configurar Access Token no painel /admin e validar primeiro com credenciais de teste.
-- InfinitePay: configurar InfiniteTag e API Key no painel /admin. Não há sandbox; teste real baixo somente após homologação e autorização.
-- O webhook InfinitePay é isolado em HTTPS TCP/8444. Sob CGNAT, depender do retorno do comprador ao portal para confirmação server-side.
-- Outros gateways exigem adaptador específico.
+- Mercado Pago: começar com credenciais de teste.
+- InfinitePay: Checkout Integrado sem sandbox; teste real baixo somente após autorização e homologação.
+- Webhook TCP 8444 fica fechado por padrão; só habilitar se houver IP público e encaminhamento no modem upstream.
+- Nunca liberar acesso por retorno do navegador, QR ou webhook sem confirmação server-side.
 
-## Teste por cabo antes do Wi-Fi
+## Critérios de aceite
 
-1. Confirmar IP, gateway e DNS recebidos do MikroTik.
-2. Testar certificado, portal HTTPS e login CHAP.
-3. Criar servidor Hotspot somente depois de confirmar IP e DHCP na LAN.
-4. Validar a janela temporária de pagamento de 10 minutos por MAC.
-5. Testar cadastro, login, nome/MAC/IP/hostname e associação à conta.
-6. Testar três aparelhos e rejeição do quarto.
-7. Testar Mercado Pago sandbox; InfinitePay somente com compra real baixa autorizada.
-8. Confirmar que somente confirmação server-side libera 30 dias.
-9. Testar renovação, vencimento, bloqueio, reboot, falha de energia, backup e restauração.
+1. /healthz e TLS válidos.
+2. DNS local, DHCP, portal e login CHAP funcionais.
+3. Trial de 10 minutos por MAC.
+4. Cadastro, login, recuperação de cobrança e confirmação server-side.
+5. Três dispositivos aceitos; quarto rejeitado.
+6. Alteração de preço, renovação, expiração, bloqueio e reativação.
+7. Administrador promovido com acesso gratuito; somente owner altera preço e gateways.
+8. WireGuard, reboot, perda de energia, backup e restauração.
+9. Testes Android, iOS e Windows; AP em Bridge somente depois do teste cabeado.
 
-O roteador Wi-Fi entra somente depois desses testes por cabo.
-
-**Não executar instalação, formatação ou alteração de firewall antes de revisar o preflight do aparelho físico. Não aceitar pagamentos reais antes da homologação completa.**
+CI verde valida testes e build de código; não homologa RouterOS físico, USB, NAT/CGNAT, WireGuard, webhook ou pagamentos reais. Não aceitar clientes até concluir todos os testes.

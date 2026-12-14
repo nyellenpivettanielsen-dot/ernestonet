@@ -1,103 +1,80 @@
-# Plano de armazenamento USB para o ErnestoNet
+# Armazenamento e backup — ErnestoNet / E50UG
 
-## Estado desta proposta
+> **Decisão atual:** o USB descrito abaixo é somente o estado físico histórico da instalação anterior. Ele não está aprovado como runtime e não pode ser obrigatório no produto final. O root-dir atual no USB é uma dependência que precisa ser removida por uma arquitetura aprovada, não por migração automática para NAND. Consulte [ARCHITECTURE-DECISION-USB-OPTIONAL.md](ARCHITECTURE-DECISION-USB-OPTIONAL.md).
 
-Esta documentação registra a reavaliação autorizada do Kingston DataTraveler G3 atualmente conectado ao hEX Refresh. **Não autoriza formatar, particionar, apagar, mover ou gravar arquivos no dispositivo.** Nenhum comando de implantação deve ser executado com base apenas neste plano.
+## Diagnóstico físico mais recente
 
-## Diagnóstico físico já observado
+- Kingston DataTraveler G3, USB 2.0.
+- Partição usb1-part1, filesystem **ext4** (documentos antigos que diziam FAT32 estavam incorretos).
+- Aproximadamente 3,51 GiB livres no último diagnóstico; montada em leitura/escrita.
+- Bad blocks reportados: 0,1%.
+- Diretórios existentes: usb1-part1/ernestonet/{certs,portal,rootfs-v2,tmp,data}.
+- TAR local usb1-part1/ernestonet/hotspot-pix-armv5.tar, aproximadamente 6,4 MiB.
+- Container ernestonet já importado, parado, root-dir rootfs-v2, sem mounts/envlists.
+- Backups preexistentes no USB devem ser preservados; não apagar nem sobrescrever.
 
-- Modelo: Kingston DataTraveler G3.
-- Interface: USB 2.0 (480 Mbps teóricos).
-- Capacidade: aproximadamente 3,65 GiB.
-- Partição: `usb1-part1`, FAT32, montada e com aproximadamente 3,64 GiB livres.
-- A partição está com leitura/escrita habilitadas.
-- O RouterOS reportou `smb-sharing=yes` e `media-sharing=yes` na partição.
-- O hEX Refresh usa CPU EN7562CT e aceita somente imagens Container linux/arm/v5.
+## Avaliação
 
-## Bloqueio principal: FAT32
+O filesystem ext4 é compatível com os requisitos Linux de rootfs melhor que FAT32. Contudo, o barramento USB 2.0 limita a velocidade teórica a 480 Mbit/s (60 MB/s, antes de overhead), abaixo da recomendação de desempenho da MikroTik para armazenamento de Containers. O estado atual é **ext4 reconhecido, mas desempenho/estabilidade ainda não homologados**. Não classificar a unidade como aprovada para produção sem medir leitura/escrita, IOPS, estabilidade sob carga, reboot e recuperação.
 
-A partição atual é FAT32. Embora o RouterOS consiga montar e ler/escrever nela, isso **não comprova** que seja apropriada para `root-dir` de Container. O root filesystem de uma imagem Linux depende de atributos e recursos de filesystem (por exemplo, links simbólicos, permissões e ownership) que não devem ser presumidos em FAT32.
+A NAND de 128 MB tem cerca de 104 MiB livres no diagnóstico; não usar NAND como root-dir, tmpdir ou volume de dados.
 
-A documentação de Containers da MikroTik exige filesystem suportado e recomenda disco externo com pelo menos 100 MB/s sequenciais de leitura/escrita e 10.000 IOPS aleatórios. A interface USB 2.0 do Kingston tem teto teórico de 60 MB/s, abaixo da recomendação sequencial, antes de considerar as limitações reais do pendrive.
+## Layout já existente / esperado
 
-Fontes oficiais:
-- https://manual.mikrotik.com/docs/containers/
-- https://manual.mikrotik.com/docs/hardware/disks/
-- https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh
-
-**Conclusão:** o Kingston atual não pode ser usado como `root-dir`, `tmpdir` ou volume persistente enquanto estiver em FAT32. Além disso, seu barramento USB 2.0 não alcança a recomendação sequencial oficial de 100 MB/s. Mesmo após conversão para ext4, ele só deve ser considerado para homologação experimental, não para produção, salvo medição real que demonstre desempenho e estabilidade adequados.
-
-## Layout pretendido no volume externo ext4 aprovado
-
-Os templates RouterOS adaptados usam `usb1-part1/ernestonet` como raiz configurável. O valor `usb1-part1` deve corresponder exatamente ao `mount-point` mostrado por `/disk print detail`. A estrutura só pode ser criada depois de o preflight confirmar ext4 e espaço. O Kingston atual continua FAT32 e, portanto, bloqueado.
-
-Em um volume ext4 compatível e com desempenho suficiente, a estrutura proposta é:
-
-```text
-<mount-point>/
+~~~text
+usb1-part1/
   ernestonet/
-    rootfs/             # root-dir da imagem OCI
-    tmp/                # download e extração
-    data/               # state.json e dados persistentes
-    certs/              # certificados e chaves TLS
-    portal/             # arquivos do Hotspot do projeto
-    scripts/            # scripts operacionais sem segredos
+    certs/
+    portal/
+    rootfs-v2/                # root-dir existente; preservar
+    tmp/
+    data/
+    hotspot-pix-armv5.tar     # imagem local já importada
+    refresh-api-cert.rsc      # script de renovação após configurar
   backups/
-    YYYY-MM-DD/
+    <data>/
       router-config.backup
       data/
       certs/
       portal/
-      hotspot-original/
-      refresh-api-cert.rsc
-      login.html
-```
+      hotspot-pix-armv5.tar
+~~~
 
-Os caminhos reais devem usar o mount-point retornado por `/disk print detail`, não presumir que seja `usb1`. No equipamento observado, o mount-point é `usb1-part1`.
+Não criar um novo diretório rootfs nem substituir rootfs-v2. Os templates 16/18 foram adaptados para a estrutura existente.
 
-## Regra de backup e recuperação
+## Backup
 
-Se runtime e backups ficarem na mesma unidade física, a cópia em `backups/` protege contra alguns erros lógicos e permite recuperação após falhas de configuração, mas **não protege contra perda, defeito, roubo ou corrupção física do próprio pendrive**.
+Backup na mesma unidade protege contra alguns erros lógicos, mas não contra perda/defeito físico do próprio USB. Portanto:
+1. manter cópia local se houver espaço;
+2. copiar backup completo para outro dispositivo físico/computador;
+3. verificar tamanhos e hashes fora do MikroTik;
+4. guardar DATA_ENCRYPTION_KEY, senha do backup e credenciais de recuperação em gerenciador seguro separado;
+5. testar restauração em procedimento controlado;
+6. nunca versionar state.json, certificados privados, tokens, senha REST ou export sensível.
 
-Portanto:
-1. manter cópia local de backup no volume, se houver espaço;
-2. exportar uma segunda cópia para outro dispositivo físico ou computador, desconectado após a cópia;
-3. proteger o backup RouterOS com senha forte;
-4. tratar `state.json`, certificados/chaves privadas, `DATA_ENCRYPTION_KEY` e credenciais de recuperação como dados sensíveis;
-5. nunca gravar tokens, senhas reais ou chaves no GitHub;
-6. testar restauração em procedimento controlado antes de produção;
-7. não agendar backup automático até comprovar gravação, integridade e restauração.
+O script routeros/06-usb-backup-template.rsc inclui estado, certificados, portal, TAR local e backup binário RouterOS protegido. Não copia rootfs-v2; a imagem pode ser reimportada a partir do TAR preservado. Confirmar restauração antes de produção.
 
-O backup binário RouterOS é específico do equipamento. Para migração a outro roteador, restaurar apenas os arquivos de aplicação após reconfigurar e validar a topologia; não carregar cegamente o backup binário de outro aparelho.
+## Scripts
 
-## Templates adicionados ao repositório
+- routeros/23-usb-storage-preflight.rsc: leitura somente; verifica filesystem/espaço, não mede desempenho.
+- routeros/16-create-local-directories-template.rsc: preserva rootfs-v2/TAR e cria somente diretórios de dados ausentes.
+- routeros/18-create-local-container-template.rsc: configura o Container local existente; não faz pull, não recria root-dir.
+- routeros/06-usb-backup-template.rsc: backup local e instrução de cópia externa.
 
-- `routeros/23-usb-storage-preflight.rsc`: somente leitura; verifica mount-point, filesystem e espaço livre. Não mede desempenho.
-- `routeros/16-create-local-directories-template.rsc`: cria `ernestonet/rootfs`, `tmp`, `data`, `certs` e `portal` no volume ext4 e copia o Hotspot original sem modificar a origem.
-- `routeros/18-create-local-container-template.rsc`: configura `tmpdir`, `root-dir` e mounts persistentes no volume externo. Bloqueado por padrão com `enableExternalRuntime=NO`; exige volume ext4 e pelo menos 1 GiB livre. Kingston FAT32/USB 2.0 permanece não aprovado.
-- `routeros/06-usb-backup-template.rsc`: grava backup binário protegido e cópias recursivas de `data`, `certs`, `portal` e Hotspot original em `backups/`. Não copia `rootfs`, pois a imagem deve ser recuperada do GHCR por tag versionada. Exige ext4 e nomes exclusivos.
+## Restrições
 
-Os templates são código versionado, não comandos já homologados. Devem ser revisados/importados em laboratório RouterOS 7.20.8 antes de uso. O script de backup requer política `sensitive` e permissões de arquivos adequadas.
+- Não formatar, particionar, limpar ou apagar o USB.
+- Não executar teste de escrita destrutivo sem cópia externa verificada e autorização explícita.
+- Não puxar outra imagem nem substituir rootfs-v2.
+- Não tratar backup na mesma unidade como redundância.
+- Se o pendrive falhar em desempenho/estabilidade, usar SSD externo adequado e migrar com backup/rollback testados.
 
-## Sequência segura para o Kingston atual
+**Status: ext4 e TAR/container local confirmados; unidade ainda sem homologação de desempenho/estabilidade e sem cópia independente confirmada.**
 
-1. Concluir inventário somente leitura do disco e do conteúdo existente.
-2. Copiar os arquivos existentes do Kingston para um computador e verificar a cópia por tamanho/hash.
-3. Confirmar que a cópia externa inclui os arquivos de backup preexistentes.
-4. Avaliar a condição física e o desempenho do pendrive. Os testes que escrevem dados ficam proibidos até haver cópia externa verificada e autorização específica.
-5. Avaliar se é possível obter filesystem Linux adequado. A conversão de FAT32 para ext4 é destrutiva para os dados existentes; não há conversão in-place presumida. Os templates não formatam automaticamente o disco.
-6. Só após autorização explícita para uma operação destrutiva, considerar formatar/recriar o volume em ext4 e restaurar os arquivos necessários.
-7. Antes de usar em produção, medir desempenho com método que não coloque em risco a única cópia dos dados e confirmar estabilidade após reboot.
-8. Se o Kingston não cumprir os requisitos, mantê-lo como mídia de backup e usar SSD/armazenamento externo adequado para runtime.
+## Atualização da política de produto — dois perfis
 
-## Requisitos de segurança no RouterOS
+O armazenamento externo é **opcional**, não obrigatório. O ErnestoNet terá os perfis:
+- Interno (sem USB): runtime e dados persistentes no armazenamento interno, se o perfil passar dimensionamento, margem de atualização, I/O, persistência, reboot e restauração.
+- Externo (USB/SSD): runtime e dados na unidade escolhida, se filesystem, espaço, throughput/IOPS, estabilidade e montagem no boot forem aprovados.
 
-- Desativar SMB guest e media sharing antes de produção, após planejar e validar o acesso administrativo.
-- Não expor SMB à WAN.
-- Não deixar o pendrive conectado como única cópia de backup.
-- Não executar `/disk format`, `/disk partition`, `/disk test`, `/disk eject` ou comandos de limpeza durante a fase de diagnóstico.
-- Não instalar/puxar a imagem Container até filesystem, desempenho, espaço, backup externo e restauração estarem aprovados.
-
-## Status
-
-**Planejamento e templates no GitHub apenas.** O Kingston segue intacto, FAT32, montado em `usb1-part1`. O preflight vai bloquear o uso como runtime. Nenhuma mudança foi aplicada ao MikroTik.
+O estado físico listado acima é histórico e não deve ser usado como requisito para todos os clientes. Não usar automaticamente o Kingston existente nem presumir que NAND está aprovada. O assistente detecta as duas opções, mostra medições e permite escolher. Nunca formata ou move root-dir automaticamente. Consulte [STORAGE-PROFILES.md](STORAGE-PROFILES.md).
