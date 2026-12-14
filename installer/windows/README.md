@@ -34,7 +34,7 @@ O serviço REST do RouterOS precisa estar previamente habilitado em HTTPS e aces
 - Retenção informada pelo GitHub: até 28/12/2026.
 - SHA-256 do ZIP do artefato: `0edf1706b1df5a45966f8be96fe850071cffcce4252afd0e7411484a5e43c253`.
 
-O arquivo é uma prévia sem assinatura digital. Baixe somente do workflow oficial e confira o hash após obter o ZIP. Não use em ambiente de produção nem informe credenciais em computador não confiável. Quando uma compilação for explicitamente marcada para publicação, o CI poderá criar uma GitHub prerelease com o executável e o manifesto SHA-256; a publicação continuará rotulada como diagnóstico, nunca como versão de produção.
+O arquivo é uma prévia sem assinatura digital. Baixe somente do workflow oficial e confira o hash após obter o ZIP. Não use em ambiente de produção nem informe credenciais em computador não confiável. A publicação da prévia em GitHub Releases é controlada por uma etapa específica do CI, habilitada apenas enquanto a PR #12 recebe explicitamente a etiqueta de revisão `enhancement`; após publicar, o CI remove essa etiqueta para evitar novas publicações automáticas. A release inclui o executável e o manifesto SHA-256 e permanece marcada como diagnóstico, nunca como versão de produção.
 
 ## Meta do instalador completo
 
