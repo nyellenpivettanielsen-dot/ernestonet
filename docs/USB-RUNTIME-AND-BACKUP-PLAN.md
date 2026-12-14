@@ -24,7 +24,7 @@ flash/ernestonet/
 
 ## Mídia removível opcional
 
-O script `routeros/23-usb-storage-preflight.rsc` apenas detecta discos montados e informa filesystem/espaço. Não grava, formata ou altera nada. O script `routeros/06-usb-backup-template.rsc` copia backup RouterOS protegido e diretórios de dados/certificados/portal para uma mídia detectada. A mídia deve estar gravável e ter espaço suficiente; FAT32 pode servir para arquivos de backup pequenos, mas o tamanho máximo por arquivo e as características do filesystem devem ser respeitados. O script não escolhe ou formata mídia automaticamente.
+O script `routeros/23-usb-storage-preflight.rsc` apenas detecta discos montados e informa filesystem/espaço. Não grava, formata ou altera nada. O template `routeros/06-usb-backup-template.rsc` está bloqueado até que a cópia recursiva e a restauração sejam implementadas e testadas no E50UG; não presumir que o backup automático funciona. A mídia não é escolhida nem formatada automaticamente.
 
 Sem USB/microSD, nenhuma funcionalidade do portal ou Pix deve ser desativada. Backup local na mesma NAND não substitui cópia externa desconectada.
 
@@ -39,4 +39,4 @@ Sem USB/microSD, nenhuma funcionalidade do portal ou Pix deve ser desativada. Ba
 
 ## Status
 
-Templates e documentação atualizados para o modelo interno + backup opcional. A execução do Container na NAND ainda depende de homologação física do E50UG; a recomendação oficial da MikroTik é evitar Container na memória interna.
+A arquitetura interna está representada nos templates, mas a execução do Container na NAND depende de homologação física. O backup automático opcional não está implementado de forma validada. A recomendação oficial da MikroTik é evitar Container na memória interna.
