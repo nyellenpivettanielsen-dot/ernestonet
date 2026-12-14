@@ -34,7 +34,7 @@ A pasta contém os scripts e arquivos estáticos necessários para as próximas 
 
 ## Limites importantes
 
-**Este comando é um instalador de arquivos (staging), não aplica a configuração completa.** Ele não altera WAN/LAN, DHCP, firewall, Hotspot, Container, certificados, usuários, Device Mode ou discos. Não reinicia o roteador nem formata/apaga o USB.
+**Este comando é um instalador de arquivos (staging), não aplica a configuração completa.** Ele não altera WAN/LAN, DHCP, firewall, Hotspot, Container, certificados, usuários ou Device Mode. Não particiona, formata nem apaga o USB; grava somente a pasta de staging identificada e os arquivos listados nela.
 
 A instalação efetiva ainda precisa de um orquestrador por fases. Algumas etapas exigem confirmação física no Device Mode, pacote Container compatível com a versão exata do RouterOS, certificados e dados do proprietário. Não é seguro importar todos os scripts em lote.
 
