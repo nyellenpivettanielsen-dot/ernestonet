@@ -19,7 +19,7 @@ Roteador Wi-Fi em AP/Bridge — sem DHCP/NAT próprios
 Clientes
 ```
 
-Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. A unidade externa é opcional: avaliar o perfil interno mesmo sem mídia conectada e avaliar o perfil externo se USB/SSD estiver presente. O perfil interno só passa após comprovação de espaço, margem operacional, I/O, persistência e recuperação. O perfil externo exige ext4 e aprovação por medições. O Kingston atualmente observado está em FAT32/USB 2.0 e não está aprovado para runtime nesse estado; isso não torna mídia externa obrigatória. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
+Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. A unidade externa é opcional: avaliar o perfil interno mesmo sem mídia conectada e avaliar o perfil externo se USB/SSD estiver presente. O perfil interno só passa após comprovação de espaço, margem operacional, I/O, persistência e recuperação. O perfil externo exige ext4 e aprovação por medições. Diagnóstico físico de 2026-12-14: Kingston DataTraveler G3 montado em `usb1-part1`, EXT4, USB 2.0 e aproximadamente 3,77 GB livres. EXT4 e espaço são pré-requisitos iniciais, não aprovação de runtime: faltam medição de desempenho/IOPS, estabilidade, persistência após reboot e restauração independente. Mídia externa não é obrigatória se outro perfil de armazenamento for comprovadamente aprovado. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
 
 ## Etapa 0 — preservar e diagnosticar
 
@@ -34,7 +34,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 
 1. Não presumir que a NAND interna seja suficiente nem impossível. O diagnóstico encontrou aproximadamente 104 MiB livres; comparar com rootfs extraído, dados, logs, temporários, staging e reserva RouterOS.
 2. Se não houver unidade externa, avaliar o perfil interno com testes de espaço, I/O, escrita, persistência, reboot e recuperação. Prosseguir somente com PASS.
-3. Se houver unidade externa, avaliar filesystem ext4, capacidade, desempenho, estabilidade e persistência. O Kingston atualmente observado é FAT32/USB 2.0 e deve ser bloqueado nesse estado.
+3. Se houver unidade externa, avaliar filesystem ext4, capacidade, desempenho, estabilidade e persistência. O Kingston atualmente observado está em EXT4/USB 2.0. Não liberar runtime até medir desempenho/IOPS, validar estabilidade e persistência após reboot e testar restauração a partir de backup independente.
 4. Qualquer conversão FAT32 → ext4 é destrutiva, exige cópia externa verificada e autorização explícita. O instalador nunca formata automaticamente.
 5. Se nenhum perfil passar, interromper antes de alterar o roteador e explicar o requisito pendente. Não fazer fallback silencioso.
 6. Depois de um perfil aprovado, revisar o template de diretórios e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
@@ -76,7 +76,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 
 1. Ainda não há release/imagem GHCR publicada para instalação no roteador. Primeiro auditar e validar o código; depois publicar uma versão criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
-3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston FAT32 atual não está aprovado; a interface USB 2.0 também fica abaixo da velocidade sequencial recomendada pelo fabricante.
+3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston EXT4 atual ainda não está aprovado: a interface USB 2.0 tem limite teórico de 60 MB/s, abaixo da referência de 100 MB/s sequenciais da documentação MikroTik; também faltam medições de IOPS, estabilidade, persistência e restauração.
 4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExternalRuntime=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
 5. O template usa a sintaxe de mounts adotada para RouterOS 7.20.8 (`/container/mounts`, `mounts=` e `envlists=`); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
