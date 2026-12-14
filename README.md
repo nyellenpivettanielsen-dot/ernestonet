@@ -1,62 +1,111 @@
 # ErnestoNet
 
-Portal cativo com cadastro, cobrança e controle de acesso para MikroTik hEX Refresh E50UG (RouterOS v7).
+Portal cativo com cadastro, cobrança e controle de acesso para MikroTik hEX Refresh E50UG (RouterOS 7.x).
 
-O portal e o serviço de pagamento são executados localmente no MikroTik. Não exige VPS ou banco de dados externo. Mercado Pago/InfinitePay, DNS, NTP e emissão de certificado continuam sendo serviços externos.
+O objetivo do projeto é oferecer uma instalação assistida por **um único comando**, com configuração automática por etapas, checkpoints e retomada após reinicialização. O portal e o serviço local são projetados para executar no próprio MikroTik, sem VPS ou banco de dados externo.
 
-## Recursos
+> **Estado atual — importante:** o comando abaixo já automatiza o download e a preparação dos arquivos no USB. Ele **ainda não instala sozinho toda a rede, Hotspot, Container, certificados, VPN e pagamentos**. O orquestrador completo está em desenvolvimento. Não considere o equipamento pronto para produção apenas porque o download terminou.
+
+## Recursos do sistema
 
 - Cadastro, login e painel do cliente.
 - Mercado Pago Pix e InfinitePay Checkout.
-- Confirmação de pagamento no servidor; retorno do navegador ou webhook isolado nunca libera acesso sozinho.
-- Plano padrão de R$ 15,00 por 30 dias, preço editável pelo proprietário.
+- Confirmação de pagamento no servidor; retorno do navegador ou webhook isolado não libera acesso.
+- Plano padrão de R$ 15,00 por 30 dias, com preço editável pelo proprietário.
 - Até três aparelhos por conta.
 - Janela temporária de 10 minutos por MAC para concluir o pagamento.
 - Painel administrativo, bloqueio/liberação e promoção de administradores com permissões limitadas.
-- Acesso remoto administrativo por WireGuard e HTTPS.
+- Acesso remoto administrativo planejado por WireGuard e HTTPS.
 - Backup e restauração documentados.
 
-## Instalação
+## Instalação no MikroTik
 
-**Agora existe um comando único para baixar os arquivos diretamente no MikroTik**, sem enviar scripts individualmente pelo WinBox. Consulte [Instalação com um único comando](docs/ONE-COMMAND-INSTALL.md).
+### Equipamento e pré-requisitos
 
-Esse comando baixa o bootstrap e 34 scripts/arquivos estáticos do portal para o USB por HTTPS com validação de certificado. **Ele apenas prepara os arquivos; ainda não aplica a configuração completa.** O arquivo `routeros/INSTALAR-ERNESTONET.rsc` continua sendo diagnóstico somente leitura.
+- MikroTik hEX Refresh **E50UG**.
+- RouterOS **7.x**.
+- Acesso local ao equipamento pelo WinBox.
+- USB conectado e montado como `usb1-part1`, com pelo menos 10 MiB livres.
+- Internet funcionando pela WAN.
+- Data/hora corretas, DNS funcionando e certificados públicos confiáveis instalados no RouterOS.
 
-O alvo da próxima etapa é transformar essa preparação em um instalador orquestrado, com checkpoints, retomada e confirmação física, para uma instalação limpa no E50UG:
-- WAN em `ether1`, cliente DHCP;
-- LAN em `ether2`–`ether5`, bridge `bridge`;
-- gateway LAN `192.168.88.1/24`, DHCP e NAT;
-- Access Point externo em modo bridge ligado a uma porta LAN;
-- Hotspot e Container adicionados somente depois de validar Device Mode, pacote, armazenamento e certificados.
+Não execute em outro modelo ou versão sem adaptar e validar o instalador.
 
-O módulo interno inicial de rede está em `routeros/modules/01-rede-base-limpa.rsc`. Ele ainda não está integrado ao arquivo de entrada e **não deve ser executado isoladamente como se fosse o instalador completo**. Ele exige uma configuração realmente limpa e foi preparado para o E50UG.
+### Etapa 1 — iniciar pelo WinBox
 
-### Reset e instalação limpa
+1. Conecte-se ao MikroTik pelo WinBox.
+2. Abra **New Terminal**.
+3. Copie e cole a linha inteira abaixo e pressione Enter:
 
-Se optar por resetar:
-1. Salve qualquer arquivo ou configuração que ainda queira conservar. O reset apaga a configuração do RouterOS.
-2. Selecione **No Default Configuration** somente se estiver preparada para reconstruir WAN, LAN, DHCP, firewall e acesso administrativo.
-3. Acesse localmente pelo WinBox/MAC WinBox e confirme as credenciais de acesso.
-4. Não conecte clientes nem o Access Point até validar primeiro a WAN e a LAN.
-5. Não formate o USB automaticamente. O instalador deve verificar filesystem, espaço, desempenho e persistência antes de usar o disco como armazenamento de Container.
+```routeros
+/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
+```
 
-O RouterOS pode exigir confirmação física para habilitar Container/Hotspot no Device Mode; o instalador deverá pausar nessa etapa e explicar como confirmar com segurança.
+O RouterOS baixa o bootstrap por HTTPS com validação de certificado. O bootstrap verifica o modelo, a versão, o USB e o espaço livre; depois baixa os arquivos de instalação e do portal para:
 
-## Plataforma e armazenamento
+```text
+usb1-part1/ernestonet-installer-01d891f/
+```
 
-- Alvo de compilação: `linux/arm/v5` (EN7562CT).
-- Use pacote Container compatível com a versão instalada do RouterOS.
-- Não presumir que a NAND interna ou qualquer pendrive/SSD seja adequado.
-- Para o perfil externo, exigir filesystem ext4, espaço, desempenho, estabilidade, persistência após reboot e restauração a partir de cópia independente.
-- Nunca formatar ou apagar mídias automaticamente. Faça cópia externa verificada e obtenha autorização explícita antes de qualquer operação destrutiva.
+Não é necessário enviar os arquivos individualmente pelo WinBox.
 
-## Segurança
+### O que essa etapa faz automaticamente
 
-- Nunca armazene tokens, senhas, chaves privadas, CPF ou dados reais no Git.
-- Configure as credenciais do gateway no painel protegido, não em HTML/JavaScript.
-- Mantenha REST/WinBox/SSH fora da WAN. Use HTTPS e VPN para administração.
+- Confere se o equipamento é E50UG e se está usando RouterOS 7.x.
+- Confere se o volume USB está montado e possui espaço mínimo.
+- Baixa por HTTPS validado os scripts RouterOS e os arquivos estáticos do portal, incluindo `alogin.html` e `api.json`.
+- Organiza os arquivos em uma pasta de preparação própria.
+- Protege arquivos fora dessa pasta e interrompe se encontrar uma pasta preexistente sem o marcador de propriedade do instalador.
+
+### O que ainda NÃO é automático nesta versão
+
+O bootstrap atual é somente a fase de preparação (staging). Ele **não aplica** as configurações abaixo:
+
+- WAN DHCP em `ether1`, bridge LAN em `ether2`–`ether5`, DHCP, DNS, NAT e firewall.
+- Device Mode e confirmação física exigida pelo RouterOS.
+- Validação e preparação do armazenamento ext4 para o Container.
+- Certificados, usuário REST e comunicação TLS entre RouterOS e serviço local.
+- Pull e inicialização da imagem Container ARMv5.
+- Instalação e ativação do Hotspot, portal, Walled Garden e teste de 10 minutos.
+- WireGuard e acesso remoto administrativo.
+- Cadastro/configuração das credenciais dos provedores de pagamento e testes de confirmação.
+
+Essas etapas precisam ser integradas em um **instalador orquestrado e retomável**. Não importe todos os arquivos `.rsc` em lote: existem dependências, pré-condições e riscos de perda de acesso. O módulo de rede `routeros/modules/01-rede-base-limpa.rsc` exige uma configuração realmente limpa e ainda não é o instalador completo.
+
+### Configuração de rede planejada
+
+| Função | Configuração |
+|---|---|
+| WAN | `ether1`, cliente DHCP |
+| LAN | `ether2` a `ether5`, bridge `bridge` |
+| Gateway LAN | `192.168.88.1/24` |
+| DHCP LAN | `192.168.88.10-192.168.88.254` |
+| Access Point externo | Modo bridge, DHCP próprio desligado, conectado a uma porta LAN |
+
+A configuração de rede só deve ser aplicada depois de verificar a configuração existente e confirmar que o endereço recebido na WAN não conflita com a sub-rede LAN.
+
+### Etapa futura — instalação completa
+
+A experiência final pretendida é manter **o mesmo comando de entrada**. Depois que o orquestrador estiver concluído e homologado, ele deverá executar automaticamente as etapas seguras, verificar cada resultado, registrar o checkpoint e retomar após reboot. Deve pausar apenas quando houver uma ação que dependa da pessoa, como confirmação física do Device Mode, decisão sobre reset/armazenamento ou fornecimento de credenciais privadas.
+
+**Não faça reset agora apenas para testar o bootstrap.** Ele não reconstrói a configuração de rede e não conclui a instalação.
+
+## Armazenamento e Container
+
+- Arquitetura alvo: `linux/arm/v5` (EN7562CT).
+- O pacote Container precisa ser compatível com a versão instalada do RouterOS.
+- A NAND interna não deve ser presumida adequada para rootfs, temporários ou dados.
+- O perfil de armazenamento externo para runtime exige ext4, espaço, desempenho, estabilidade, persistência após reboot e restauração a partir de cópia independente.
+- O USB observado anteriormente como FAT32 pode servir para staging de arquivos, mas **não está aprovado como armazenamento de runtime do Container**.
+- O instalador nunca deve formatar, particionar ou apagar mídia automaticamente.
+
+## Pagamentos e segurança
+
+- Não coloque tokens, senhas, chaves privadas, CPF ou dados reais no Git, no README ou em mensagens.
+- Credenciais de Mercado Pago e InfinitePay devem ser configuradas localmente em área protegida.
+- Não exponha REST, WinBox ou SSH na WAN. Administração remota deve ocorrer por VPN e HTTPS.
 - Preserve juntos `state.json` e `state.json.key`; ambos são necessários para recuperar os dados cifrados.
-- Não aceite pagamentos reais até concluir os testes físicos e de aceitação.
+- Não aceite pagamentos reais antes da homologação física e dos testes de aceitação.
 
 ## Desenvolvimento e testes
 
@@ -68,13 +117,11 @@ go vet ./...
 CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -o /tmp/ernestonet .
 ```
 
-Valide também os scripts JS do portal com Node.js, conforme `docs/LOCAL-HOMOLOGATION.md`.
-
-O CI publica/verifica build ARMv5, mas CI verde não equivale a homologação no E50UG físico.
+Os workflows também verificam os scripts, compilam para ARMv5 e preparam o arquivo Docker de distribuição. CI verde não comprova funcionamento no E50UG físico.
 
 ## Documentação
 
-- [Instalação com um único comando](docs/ONE-COMMAND-INSTALL.md)
+- [Guia de instalação com um comando](docs/ONE-COMMAND-INSTALL.md)
 - [Instalação controlada](docs/DEPLOYMENT.md)
 - [Estado de implementação](docs/IMPLEMENTATION-STATUS.md)
 - [Matriz de requisitos](docs/REQUIREMENTS-MATRIX.md)
@@ -86,4 +133,4 @@ O CI publica/verifica build ARMv5, mas CI verde não equivale a homologação no
 
 ## Situação de produção
 
-**Ainda não homologado no E50UG físico.** CI verde não comprova WAN/ISP, Device Mode, certificados reais, Hotspot, persistência após queda de energia, gateway de pagamento ou restauração real. Mantenha o serviço fora de produção até aprovar todos os itens de `docs/ACCEPTANCE-TESTS.md`.
+**Ainda não homologado no E50UG físico e ainda não é uma instalação completa de um comando.** Antes de produção, é obrigatório aprovar WAN/ISP, Device Mode, armazenamento, certificados, Hotspot em Android/iOS/Windows, persistência após reboot/queda de energia, VPN, pagamentos e restauração. Consulte [Testes de aceitação](docs/ACCEPTANCE-TESTS.md).
