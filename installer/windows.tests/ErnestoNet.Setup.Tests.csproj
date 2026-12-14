@@ -9,5 +9,6 @@
     <Compile Include="../windows/StorageAssessment.cs" Link="StorageAssessment.cs" />
     <Compile Include="../windows/InstallationPlan.cs" Link="InstallationPlan.cs" />
     <Compile Include="../windows/ContainerBundle.cs" Link="ContainerBundle.cs" />
+    <Compile Include="../windows/RouterOsBackupService.cs" Link="RouterOsBackupService.cs" />
   </ItemGroup>
 </Project>
