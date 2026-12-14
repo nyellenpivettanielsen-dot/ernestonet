@@ -26,7 +26,7 @@ Cole esta linha inteira no Terminal do WinBox:
 
 1. Baixa o bootstrap por HTTPS com validação de certificado.
 2. Confere modelo E50UG, RouterOS 7.x, USB montado e espaço livre.
-3. Baixa 34 arquivos de RouterOS e do portal, de um commit fixo do repositório.
+3. Baixa 35 arquivos RouterOS e do portal, incluindo `alogin.html`, de um commit fixo do repositório.
 4. Organiza os arquivos em `usb1-part1/ernestonet-installer-64df55f/`.
 5. Mostra a quantidade baixada e o caminho da pasta.
 
