@@ -1,4 +1,4 @@
-# Exporta o certificado publico IP Cloud para o volume externo ext4.
+# Exporta o certificado publico IP Cloud para a flash interna.
 # O Container so e reiniciado se existir e estiver running; Container parado permanece parado.
 # Exporta para arquivo temporario e valida ambos os arquivos antes de substituir os atuais.
 
@@ -7,10 +7,6 @@
 :local appRoot "flash/ernestonet"
 :local certDir ($appRoot . "/certs")
 :local containerName "hotspot-pix-service"
-:local diskIds [/disk find where mount-point="usb1-part1"]
-:if ([:len $diskIds] = 0) do={ :error "Volume usb1-part1 ausente." }
-:local diskId [:pick $diskIds 0]
-:if ([/disk get $diskId fs] != "ext4") do={ :error "api.crt/api.key exigem volume ext4 aprovado." }
 :if ([:len [/file find where name=$certDir]] = 0) do={ :error ("Diretorio ausente: " . $certDir) }
 :local certIDs [/certificate find where name=$certName]
 :if ([:len $certIDs] = 0) do={ :error "Certificado hotspot-pix-public ausente; aguarde ACME." }
@@ -44,7 +40,7 @@
         }
     }
     :set lastErnestoNetFingerprint $fingerprint
-    :put "api.crt/api.key exportados para o volume externo."
+    :put "api.crt/api.key exportados para a flash interna."
 } else={
     :put "Fingerprint sem alteracao e certificados presentes; nenhum restart necessario."
 }
