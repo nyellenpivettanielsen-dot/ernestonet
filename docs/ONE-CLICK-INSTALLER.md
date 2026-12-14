@@ -2,68 +2,50 @@
 
 ## Objetivo
 
-Reduzir a implantação a uma única importação inicial no RouterOS e automatizar verificações e tarefas que podem ser executadas com segurança. O alvo inicial é E50UG / RouterOS 7.20.8. O fluxo identifica instalação nova e equipamento parcialmente preparado.
+Reduzir a implantação a uma única importação inicial no Terminal do RouterOS e automatizar verificações e tarefas idempotentes que podem ser executadas com segurança. Alvo inicial: E50UG / RouterOS 7.20.8 / ARM.
 
-## Como iniciar
+**Estado real:** este é um bootstrap assistido, não uma instalação comercial ponta a ponta. Ele prepara templates, diagnóstico, perfil HotSpot, NTP e diretórios internos. Ainda não transfere automaticamente todos os arquivos do portal nem conclui rede, certificados, Container, WireGuard e pagamentos.
 
-Com o MikroTik conectado à internet e uma sessão administrativa aberta, execute a linha abaixo no Terminal do RouterOS:
+## Como iniciar pelo Terminal
 
-    /tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/one-click-installer/routeros/98-ernestonet-bootstrap.rsc" dst-path=ernestonet-bootstrap.rsc check-certificate=yes; /import file-name=ernestonet-bootstrap.rsc
+Com o MikroTik conectado à internet e uma sessão administrativa aberta, execute no Terminal:
 
-O bootstrap baixa e importa routeros/99-ernestonet-installer.rsc. Os scripts são públicos e não contêm segredos. Para distribuição comercial, substituir a referência de branch por tag imutável depois da revisão e publicação.
+    /tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/resumable-install-orchestrator/routeros/98-ernestonet-bootstrap.rsc" dst-path=ernestonet-bootstrap.rsc check-certificate=yes
+    /import file-name=ernestonet-bootstrap.rsc
 
-Se a verificação TLS falhar, não desabilite a validação. Importe os arquivos manualmente pelo WinBox ou corrija a cadeia de CA confiáveis.
+O bootstrap baixa e importa `routeros/99-ernestonet-installer.rsc`. Os scripts públicos não devem conter segredos. Antes de distribuir comercialmente, substituir a branch por uma tag imutável após revisão e publicação.
+
+Se o download HTTPS falhar, **não desative `check-certificate`**. Confira pelo Terminal a data/hora, DNS, conectividade HTTPS e a cadeia de certificados confiáveis do RouterOS; corrija a causa e repita. Não há fallback por WinBox/SFTP neste fluxo, pois a meta de implantação é pelo Terminal.
 
 ## Retomada por checkpoints
 
-O instalador grava `ernestonet-installer-v1/state.txt` com o estado não secreto das etapas de perfil, NTP e diretórios. Ao reexecutar após interrupção, ignora as etapas marcadas como concluídas e tenta novamente as pendentes. O registro não contém senhas, tokens, chaves ou dados de pagamento. Ele não é rollback transacional nem prova de homologação. A etapa de armazenamento só é marcada como concluída após o template 16 terminar sem erro e continua bloqueada para FAT32. Containers existentes `ernestonet` e `hotspot-pix-service` são preservados.
+O instalador grava `ernestonet-installer-v1/state.txt` com estado não secreto das etapas de perfil, NTP e diretórios. Ao reexecutar, ignora etapas marcadas como concluídas e tenta novamente as pendentes. O registro não contém senhas, tokens, chaves ou dados de pagamento. Não é rollback transacional nem prova de homologação. Containers existentes `ernestonet` e `hotspot-pix-service` são preservados.
 
-## O que é automatizado
+## O que é automatizado hoje
 
 1. Valida modelo E50UG, RouterOS 7.20.8 e arquitetura ARM.
-2. Baixa os templates de apoio para uma pasta pequena na memória interna.
-3. Identifica recursos existentes: br-pix, veth-pix, Container, certificados, usuário REST, HotSpot e discos.
-4. Cria/atualiza o perfil plano-30d de forma idempotente.
-5. Configura NTP e fuso America/Sao_Paulo.
-6. Prepara diretórios em `flash/ernestonet` na NAND interna se houver pelo menos 64 MiB livres. USB/microSD não participa da execução.
+2. Baixa templates RouterOS de apoio para uma pasta interna.
+3. Identifica recursos existentes: bridge/VETH, Container, certificados, usuário REST, HotSpot e discos.
+4. Cria/atualiza o perfil `plano-30d` sem configurar servidor HotSpot nem firewall.
+5. Configura NTP e fuso `America/Sao_Paulo`.
+6. Prepara diretórios em `flash/ernestonet` se houver pelo menos 64 MiB livres. USB/microSD não participa do runtime.
 
-## O que deliberadamente não faz
+## O que ainda exige intervenção/revisão
 
-- Não formata, particiona, limpa ou move arquivos.
-- Usa a flash interna como destino pretendido do runtime, mas bloqueia abaixo de 64 MiB livres e exige homologação de desgaste/desempenho; a MikroTik recomenda disco anexado e desaconselha Containers na memória interna.
-- Não substitui, remove, importa novamente ou reinicia Container existente.
-- Não recria bridge/VETH/NAT/firewall quando já existe rede.
-- Não adivinha WAN, PPPoE, VLAN, DHCP, IP estático ou topologia LAN.
-- Não abre portas públicas nem expõe WinBox, SSH ou REST.
-- Não exporta chaves privadas sem conferir o estado existente.
-- Não cria conta REST com senha padrão nem salva credenciais no GitHub.
-- Não instala imagem sem tag GHCR versionada.
-- Não habilita device-mode sem confirmação física.
-- Não declara produção pronta.
+- A cópia de todos os arquivos do portal para `flash/ernestonet/portal` ainda não está automatizada pelo instalador.
+- WAN/LAN, DHCP/PPPoE/VLAN, bridge, NAT e firewall não são adivinhados nem alterados automaticamente.
+- Device-mode exige confirmação física no equipamento; o script não tenta contornar essa proteção.
+- Segredos, certificado público, certificado REST, usuário REST e chaves WireGuard exigem geração/configuração local protegida.
+- A imagem ARMv5 precisa estar publicada no GHCR por tag imutável.
+- O Container na NAND está bloqueado por padrão (`enableInternalRuntime=NO`) e só pode ser avaliado após backup independente verificado e homologação física.
+- Backup automático continua bloqueado até validar cópia e restauração.
 
-Esses bloqueios evitam derrubar a administração do roteador ou destruir dados do cliente.
+O instalador não formata discos, não apaga arquivos, não remove/substitui Containers existentes, não abre portas WAN nem expõe Winbox, SSH ou REST. Não declara produção pronta.
 
 ## Assistente local de segredos
 
-No Windows, execute tools/Prepare-ErnestoNet-Setup.bat (ou o .ps1 no PowerShell). O assistente solicita telefone owner, tag GHCR e CIDR WireGuard; gera DATA_ENCRYPTION_KEY e senha REST com gerador criptográfico; e cria 10-rest-user.local.rsc e 18-create-local-container.local.rsc em installer-output/. O padrão mantém `enableInternalRuntime=NO`. Só muda para YES após confirmação explícita de espaço, backup independente, desempenho e restauração na flash interna. Os arquivos contêm segredos e são ignorados pelo Git; não os envie ao GitHub/chat e apague-os com segurança depois de importar.
+O assistente Windows em `tools/Prepare-ErnestoNet-Setup.ps1` gera chave de cifragem e senha REST localmente. Os arquivos de saída contêm segredos e não podem ser enviados ao GitHub, chat ou terceiros. O padrão mantém `enableInternalRuntime=NO`; o opt-in não substitui homologação física.
 
-O assistente não configura WAN, não ativa device-mode, não cria chaves WireGuard, não publica imagem GHCR e não substitui homologação física. A tag informada precisa existir no GHCR e ser pública.
+## Critério de liberação
 
-## Etapas restantes para instalação completa
-
-WAN/LAN, confirmação de espaço interno, telefone owner, senha REST, chave de cifragem, peer público WireGuard e credenciais dos provedores precisam ser informados pelo proprietário. O Container também exige imagem GHCR linux/arm/v5 publicada, HTTPS válido, certificados, rede privada, mounts persistentes e backup independente.
-
-O Kingston DataTraveler G3 não será usado como runtime. Se conectado, será apenas mídia opcional para backup/exportação. Sem mídia removível, o sistema não depende dela. O runtime pretendido fica em `flash/ernestonet`; como a MikroTik recomenda disco anexado e desaconselha flash interna, o uso no E50UG permanece condicionado à medição real de espaço, desempenho, desgaste e estabilidade.
-
-## Segurança e recuperação
-
-- Bootstrap usa HTTPS com validação de certificado.
-- Scripts públicos não incluem tokens ou senhas.
-- Não execute 08-container-network-template.rsc se br-pix/veth-pix já existirem.
-- Não execute 18-create-local-container-template.rsc sem cumprir pré-requisitos e preencher segredos localmente.
-- Mantenha backup independente fora do roteador.
-- Se uma etapa falhar, pare e revise o diagnóstico; não repita scripts de rede/certificado cegamente.
-
-## Status
-
-Este primeiro estágio automatiza diagnóstico e tarefas idempotentes seguras. Ainda não é instalador comercial ponta a ponta. Assistente de segredos, rollback transacional e migração do Container antigo, atualização/recuperação automática e homologação física do E50UG permanecem necessários. Não aceitar pagamentos reais antes de todos os testes de aceitação.
+Não aceitar pagamentos reais antes de concluir a instalação no E50UG, validar persistência/reboot/recuperação, portal, HotSpot, REST, WireGuard e pagamentos de teste. CI aprovado não equivale a homologação física.
