@@ -159,3 +159,15 @@ Definir `MCP_BEARER_TOKEN` como segredo de ambiente gerado aleatoriamente com pe
 - Validar o transporte MCP com cliente real e testar apenas em ambiente isolado antes de conectar o roteador de produção.
 
 **Resultado desta decisão:** a implementação no GitHub prepara o servidor e os limites de segurança, mas não ativa túnel, não cria serviço no RouterOS e não altera a configuração física. O requisito "sem PC e sem VPS própria" permanece desejado; sua viabilidade depende dos testes acima e de um relay gerenciado, se necessário.
+
+
+### Atualização — fila persistente de aprovação (2026-12-14)
+
+- Adicionado armazenamento persistente separado para propostas de alteração, com arquivo JSON próprio, gravação atômica, permissões de arquivo restritas e restauração do estado em caso de falha de gravação.
+- Rotas administrativas: criar proposta, listar propostas (owner) e aprovar/rejeitar (owner-only).
+- Catálogo inicial de propostas aceita somente `set_dns_servers`, com 1 a 3 endereços IP validados. Texto de comando, caminhos REST arbitrários e operações desconhecidas são rejeitados.
+- Cada proposta recebe ID aleatório, hash SHA-256 dos parâmetros normalizados, solicitante, datas e expiração em 5 minutos.
+- Aprovação/rejeição é de uso único; conteúdo alterado invalida a proposta; propostas expiradas não podem ser aprovadas.
+- Administradores promovidos podem solicitar uma proposta, mas não podem listar, aprovar ou rejeitar. Somente owner pode revisar.
+- **Limite crítico:** aprovar registra autorização; não executa a alteração RouterOS. O executor ainda não existe e o MCP continua apenas leitura. Não há nenhuma operação de escrita disponível para o ChatGPT nesta fase.
+- Testes unitários adicionados para persistência, expiração, aprovação única, alteração de payload e rejeição de operações/parâmetros inválidos. CI do HEAD precisa concluir; não há resultado confirmado ainda.
