@@ -1,16 +1,17 @@
 # ErnestoNet Setup for Windows
 
-## Escopo da prévia 0.1.0
+## Escopo da prévia de desenvolvimento 0.2.0
 
 Aplicação WinForms/.NET 8 para Windows 10/11, com interface em português. Esta versão é exclusivamente de diagnóstico:
 
 - Conexão RouterOS REST somente por HTTPS, com validação padrão de certificado e hostname.
-- Inventário por GET, sem alterações no roteador.
+- Inventário por GET, sem alterar configurações.
 - Relatório sanitizado com allow-list de campos e exportação local em TXT.
+- Export opcional da configuração RouterOS em `.rsc` sem senhas/chaves privadas: cria arquivo temporário no roteador, lê em blocos pela REST HTTPS, calcula SHA-256, salva no PC e tenta remover o temporário.
 - Credenciais solicitadas durante a execução; senha removida do campo após a consulta.
 - Preferência de armazenamento Automático / Interno / Externo registrada apenas para planejamento.
 
-**Não é um instalador de produção.** Não gera bootstrap, não envia comandos, não transfere arquivos, não instala Container, não configura rede/HotSpot/WireGuard, não executa backup/rollback e não habilita pagamentos. A escolha de armazenamento nesta versão não mede nem provisiona mídia. Há uma primeira classe de domínio `StorageAssessment.cs`, com testes automatizados para resultados PASS/FAIL/INCONCLUSIVE, mas ela ainda não está conectada à coleta RouterOS nem à interface gráfica.
+**Ainda não é um instalador de produção.** Não instala nem atualiza Container, não transfere arquivos para o roteador, não configura rede/HotSpot/WireGuard, não executa backup binário nem rollback e não habilita pagamentos. O export `.rsc` é uma cópia de configuração não sensível; não é backup completo e não comprova restauração. A ação exige permissões REST de escrita/FTP/teste e deve ser executada somente por operador autorizado. A escolha de armazenamento nesta versão não mede nem provisiona mídia. Há uma primeira classe de domínio `StorageAssessment.cs`, com testes automatizados para resultados PASS/FAIL/INCONCLUSIVE, mas ela ainda não está conectada à coleta RouterOS nem à interface gráfica.
 
 ## Build local
 
