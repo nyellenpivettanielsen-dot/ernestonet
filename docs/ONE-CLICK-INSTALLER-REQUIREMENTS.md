@@ -2,7 +2,7 @@
 
 ## Decisão de produto (obrigatória)
 
-O cliente final NÃO deve precisar abrir Terminal/CLI do RouterOS, colar comandos, importar arquivos RSC, editar scripts, configurar Container, criar bridges/VETH/NAT, instalar certificados ou copiar manualmente os arquivos do portal.
+O cliente final não deverá precisar configurar o roteador manualmente. Será permitido, somente quando indispensável para iniciar o canal seguro, copiar e colar um único comando bootstrap no RouterOS Terminal. Não serão exigidos comandos adicionais, importações manuais de RSC, edição de scripts ou configuração manual de serviços.
 
 A instalação será conduzida por um assistente gráfico no computador (primeiro alvo: Windows 10/11), com telas em português. O usuário conecta o MikroTik à rede/computador, abre o ErnestoNet Setup, informa endereço/usuário/senha de administração do roteador e acompanha o processo. Nenhuma senha ou chave privada será enviada ao GitHub.
 
@@ -104,7 +104,7 @@ A operação normal deve ocorrer no painel web, não no terminal:
 
 ## Critérios de aceite do instalador
 
-- Usuário não precisa abrir Terminal do MikroTik nem colar/importar comandos.
+- Usuário executa no máximo um único comando bootstrap, se necessário; nenhum comando adicional ou importação manual será exigido.
 - Instalação limpa no E50UG homologado, com USB ausente.
 - Reinstalação e atualização sem duplicar recursos ou perder dados.
 - Roteador incompatível é detectado sem nenhuma alteração.
