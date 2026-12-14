@@ -1,10 +1,10 @@
 # CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.20.8.
 # Destino externo: usb1-part1/ernestonet (ext4). Nao usa NAND para rootfs/tmpdir/dados.
-# O Kingston observado e USB 2.0 e esta FAT32; NAO esta aprovado para producao.
+# O Kingston observado e EXT4/USB 2.0; filesystem correto, mas runtime NAO aprovado.
 # Este template permanece bloqueado por padrao. So habilite o opt-in local apos:
 # (1) backup externo verificado e segunda copia fisica; (2) volume ext4 aprovado;
 # (3) teste de leitura/escrita/desempenho e estabilidade; (4) homologacao do hardware.
-# Kingston FAT32/USB 2.0 observado nao esta aprovado. Nao formata nem apaga arquivos.
+# Kingston EXT4/USB 2.0 observado ainda nao esta aprovado. Nao formata nem apaga arquivos.
 
 :local mountPoint "usb1-part1"
 :local appRoot ($mountPoint . "/ernestonet")
@@ -23,7 +23,6 @@
 
 # Segredos preenchidos localmente; nunca commitar ou enviar ao chat.
 :local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
-:local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
@@ -37,7 +36,6 @@
 
 :if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina uma tag versionada ja publicada no GHCR; nao use stable." }
 :if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
-:if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
 :if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
@@ -59,7 +57,6 @@
 /container mounts add name=$certMount src=$certDir dst=/certs
 
 /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
-/container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
 /container envs add list=$envList key=ADMIN_ALLOWED_CIDRS value=$adminCIDRs
 /container envs add list=$envList key=ROUTEROS_REST_URL value="https://172.31.255.1/rest"
