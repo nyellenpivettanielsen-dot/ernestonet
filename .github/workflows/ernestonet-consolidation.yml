@@ -19,6 +19,7 @@ on:
       - "INSTALAR.md"
       - "README.md"
       - "scripts/test-consolidation.sh"
+      - "local-service/**"
       - "installer/windows/**"
       - "installer/windows.tests/**"
       - ".github/workflows/ernestonet-consolidation.yml"
@@ -36,6 +37,7 @@ on:
       - "docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md"
       - "docs/PLANO-INSTALADOR-SIMPLES.md"
       - "scripts/test-consolidation.sh"
+      - "local-service/**"
       - "installer/windows/**"
       - ".github/workflows/ernestonet-consolidation.yml"
   workflow_dispatch:
@@ -51,20 +53,78 @@ jobs:
       - name: Validate selective consolidation assets
         run: bash scripts/test-consolidation.sh
 
-  windows-installer-build:
-    runs-on: windows-latest
+  build-container-payload:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install .NET 8 SDK
-        uses: actions/setup-dotnet@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Install archive converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+      - name: Build RouterOS-compatible ARMv5 Container archive
+        working-directory: local-service
+        run: |
+          mkdir -p dist
+          docker buildx build --platform linux/arm/v5 --output type=oci,dest=dist/ernestonet-armv5.oci.tar .
+          skopeo copy oci-archive:dist/ernestonet-armv5.oci.tar docker-archive:dist/ernestonet-container-armv5.tar:ernestonet:armv5
+          tar -tf dist/ernestonet-container-armv5.tar | grep -qx 'manifest.json'
+          if tar -tf dist/ernestonet-container-armv5.tar | grep -qE '^(oci-layout|index.json)$'; then
+            echo "Expected Docker archive, found OCI archive."
+            exit 1
+          fi
+          docker_archive_manifest="$(tar -xOf dist/ernestonet-container-armv5.tar manifest.json)"
+          echo "$docker_archive_manifest" | grep -q 'ernestonet'
+          sha256sum dist/ernestonet-container-armv5.tar > dist/ernestonet-container-armv5.tar.sha256
+          HASH="$(cut -d' ' -f1 dist/ernestonet-container-armv5.tar.sha256)"
+          cat > dist/ernestonet-container.json <<EOF
+          {
+            "version": "0.2.0-preview",
+            "platform": "linux/arm/v5",
+            "archiveFile": "ernestonet-container-armv5.tar",
+            "sha256": "$HASH",
+            "sourceCommit": "${GITHUB_SHA}"
+          }
+          EOF
+          test -s dist/ernestonet-container-armv5.tar
+          test -s dist/ernestonet-container.json
+          du -h dist/ernestonet-container-armv5.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ernestonet-armv5-container-payload
+          path: |
+            local-service/dist/ernestonet-container-armv5.tar
+            local-service/dist/ernestonet-container.json
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-installer-build:
+    runs-on: windows-latest
+    needs: [safety, build-container-payload]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Build self-contained Windows GUI
+      - name: Download matching ARMv5 Container payload
+        uses: actions/download-artifact@v4
+        with:
+          name: ernestonet-armv5-container-payload
+          path: installer/windows/payload
+      - name: Verify bundled Container payload exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path "installer/windows/payload/ernestonet-container-armv5.tar")) { throw "Container ARMv5 TAR missing." }
+          if (!(Test-Path "installer/windows/payload/ernestonet-container.json")) { throw "Container manifest missing." }
+          $manifest = Get-Content "installer/windows/payload/ernestonet-container.json" | ConvertFrom-Json
+          if ($manifest.platform -ne "linux/arm/v5") { throw "Wrong Container architecture." }
+          $hash = (Get-FileHash "installer/windows/payload/ernestonet-container-armv5.tar" -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $manifest.sha256) { throw "Container SHA-256 mismatch." }
+      - name: Build self-contained Windows GUI with embedded Container
         run: dotnet publish installer/windows/ErnestoNet.Setup.csproj -c Release -r win-x64 --self-contained true
-      - name: Run storage assessment tests
+      - name: Run storage and package verification tests
         run: dotnet run --project installer/windows.tests/ErnestoNet.Setup.Tests.csproj -c Release
-      - name: Upload Windows diagnostic preview
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ErnestoNet-Setup-preview-win-x64
           path: installer/windows/bin/Release/net8.0-windows/win-x64/publish/ErnestoNet.Setup.exe
@@ -73,11 +133,10 @@ jobs:
 
   publish-diagnostic-prerelease:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')
-    needs: [safety, windows-installer-build]
+    needs: [safety, build-container-payload, windows-installer-build]
     runs-on: ubuntu-latest
     steps:
-      - name: Download the Windows diagnostic preview
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: ErnestoNet-Setup-preview-win-x64
           path: dist
@@ -86,17 +145,17 @@ jobs:
           test -s dist/ErnestoNet.Setup.exe
           cd dist
           sha256sum ErnestoNet.Setup.exe > SHA256SUMS.txt
-      - name: Publish a clearly labeled GitHub prerelease
+      - name: Publish clearly labeled bundled preview
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
-          TAG="setup-preview-0.1.0-${GITHUB_RUN_NUMBER}"
-          NOTES="Diagnostic-only Windows preview. This is NOT a production installer. It performs read-only RouterOS REST inventory over HTTPS and does not install, configure, back up, roll back, or enable payments. Unsigned preview; use only for controlled evaluation."
+          TAG="setup-preview-0.2.0-${GITHUB_RUN_NUMBER}"
+          NOTES="Preview Windows installer with embedded linux/arm/v5 Container archive and SHA-256 manifest. The archive is bundled inside the EXE; installer transfer/configuration workflow is still under development and this is NOT production-ready. Do not run against a production router."
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ErnestoNet Setup 0.1.0 — diagnóstico" --notes "$NOTES"
+            gh release create "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ErnestoNet Setup 0.2.0 — Container incluído" --notes "$NOTES"
           fi
