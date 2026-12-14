@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"\n\t"net"\n\t"time"
+	"net/http"
+	"net"
+	"time"
 	"strings"
 )
 
