@@ -40,6 +40,7 @@ type app struct {
 	adminSessions *adminSessionStore
 	ownerPhone string
 	audit *auditLogger
+	mcpToken string
 }
 
 func main() {
@@ -86,6 +87,8 @@ func main() {
 	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must contain the principal account phone, including country code") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
+	mcpToken := strings.TrimSpace(os.Getenv("MCP_BEARER_TOKEN"))
+	if mcpToken != "" && len(mcpToken) < 32 { log.Fatal("MCP_BEARER_TOKEN must contain at least 32 characters") }
 
 	if ownerAcct, ok := store.getAccount(ownerPhone); ok && ownerAcct.Role != "owner" {
 		log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment")
@@ -129,6 +132,7 @@ func main() {
 		adminSessions:newAdminSessionStore(),
 		ownerPhone:ownerPhone,
 		audit:audit,
+		mcpToken:mcpToken,
 	}
 	go a.runWorker()
 
@@ -172,6 +176,7 @@ func main() {
 	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
 	mux.Handle("GET /admin/api/audit", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminAudit))))
 	mux.Handle("GET /admin/api/supervisor/diagnostics", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorDiagnostics))))
+	mux.Handle("/mcp", http.HandlerFunc(a.mcpHTTP))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
 	mux.Handle("POST /admin/api/accounts/promote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPromoteAccount))))
