@@ -23,7 +23,7 @@
 :if ([:len $baseExists] > 0 && [:len $markerExists] = 0) do={
     :error ("A pasta " . $base . " ja existe e nao foi criada por este bootstrap. Confira manualmente; nada sera sobrescrito.")
 }
-:local dirs {"ernestonet-installer-64df55f";"ernestonet-installer-64df55f/routeros";"ernestonet-installer-64df55f/routeros/modules";"ernestonet-installer-64df55f/hotspot";"ernestonet-installer-64df55f/hotspot/css"};
+:local dirs {"usb1-part1/ernestonet-installer-64df55f";"usb1-part1/ernestonet-installer-64df55f/routeros";"usb1-part1/ernestonet-installer-64df55f/routeros/modules";"usb1-part1/ernestonet-installer-64df55f/hotspot";"usb1-part1/ernestonet-installer-64df55f/hotspot/css"};
 :foreach dir in=$dirs do={
     :if ([:len [/file find where name=$dir]] = 0) do={
         /file add name=$dir type=directory
