@@ -146,3 +146,13 @@ A instalação deve planejar e configurar todos os recursos realmente necessári
 Antes de alterar, mostrar uma tabela de mudanças (criar / reutilizar / ajustar / preservar), incluindo possíveis desconexões da rede, e exigir backup externo verificado e confirmação explícita. Nunca expor administração na WAN.
 
 O requisito de um comando não elimina o bloqueio do runtime sem USB obrigatório. Enquanto não houver runtime aprovado e homologado no E50UG, o bootstrap não poderá implantar o produto; poderá apenas executar preparação/diagnóstico seguro, ou permanecer indisponível.
+
+## Política de armazenamento — decisão aprovada
+
+O ErnestoNet terá dois perfis reais de runtime, ambos previstos na arquitetura e no instalador:
+- **Interno (sem USB):** para clientes que não conectarem armazenamento externo. O instalador deve dimensionar e validar o armazenamento interno antes de usar Container/rootfs e dados persistentes.
+- **Externo (USB/SSD):** para clientes que desejarem capacidade/desempenho adicional. Detectar, validar e configurar a unidade escolhida sem formatar ou apagar conteúdo automaticamente.
+
+A escolha será Automático / Interno / Externo. Automático recomenda com base em medições. O usuário pode escolher o externo; não é obrigatório. A recomendação MikroTik de usar disco externo para Container orienta desempenho e homologação, mas não remove o modo interno do produto. Em cada modelo, um perfil só será habilitado quando espaço, margem de atualização, I/O, persistência, reboot e restauração passarem. Se o perfil escolhido não for viável naquele equipamento, explicar e oferecer o outro; isso não transforma armazenamento externo em requisito geral.
+
+Separar rootfs, estado, dados, logs, staging e backups; limitar logs e escritas; atualização A/B e rollback; não usar RAM disk para dados persistentes. Nunca formatar mídia ou migrar root-dir automaticamente. A documentação detalhada fica em `docs/STORAGE-PROFILES.md`.
