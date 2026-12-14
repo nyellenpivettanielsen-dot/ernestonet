@@ -1,40 +1,27 @@
-# PREPARA a estrutura do ErnestoNet no armazenamento externo aprovado.
-# RouterOS 7.20.8 / hEX Refresh. Nao formata, apaga ou sobrescreve arquivos.
-# O volume precisa estar montado em usb1-part1 e formatado em ext4.
-# O Kingston atualmente observado esta em FAT32: este script DEVE PARAR nele.
-# Antes de executar: backup externo verificado e autorizacao para criar diretorios no volume.
+# PREPARA somente diretorios de dados do ErnestoNet no volume ext4 existente.
+# E50UG / RouterOS 7.20.8. Preserva rootfs-v2, TAR local e todos os arquivos existentes.
+# Nao formata, apaga, move ou copia a pasta hotspot original (login.html antigo pode estar vazio).
 
 :local mountPoint "usb1-part1"
-:local diskIds [/disk find where mount-point=$mountPoint]
-:if ([:len $diskIds] = 0) do={ :error ("Disco nao montado em " . $mountPoint) }
-:local diskId [:pick $diskIds 0]
-:local fs [/disk get $diskId fs]
-:if ($fs != "ext4") do={ :error ("Filesystem incompatível para rootfs de Container: " . $fs . ". Necessario ext4; nenhuma alteracao feita.") }
-:local freeBytes [/disk get $diskId free]
-:if ($freeBytes < 1073741824) do={ :error "Menos de 1 GiB livre. Preserve margem; nenhuma alteracao feita." }
-
 :local appRoot ($mountPoint . "/ernestonet")
-:local dirs {"rootfs";"tmp";"data";"certs"}
-:if ([:len [/file find where name=$appRoot]] = 0) do={ /file add name=$appRoot type=directory }
-:foreach sub in=$dirs do={
-    :local path ($appRoot . "/" . $sub)
-    :if ([:len [/file find where name=$path]] = 0) do={ /file add name=$path type=directory }
-}
+:local rootDir ($appRoot . "/rootfs-v2")
+:local diskIds [/disk find where mount-point=$mountPoint]
+:if ([:len $diskIds] = 0) do={ :error "usb1-part1 nao esta montado." }
+:local diskId [:pick $diskIds 0]
+:if ([/disk get $diskId fs] != "ext4") do={ :error "Filesystem diferente de ext4; nenhuma alteracao feita." }
+:if ([/disk get $diskId free] < 1073741824) do={ :error "Menos de 1 GiB livre; nenhuma alteracao feita." }
+:if ([:len [/file find where name=$rootDir]] = 0) do={ :error "rootfs-v2 existente nao encontrado. Nao crie outro root-dir automaticamente." }
+:if ([:len [/file find where name=($appRoot . "/hotspot-pix-armv5.tar")]] = 0) do={ :error "TAR local hotspot-pix-armv5.tar nao encontrado; preservando o container atual." }
 
-# Copia a pasta Hotspot existente somente se portal ainda nao existir.
-# /file copy copia diretorios recursivamente; nunca altera a origem.
-:if ([:len [/file find where name=($appRoot . "/portal")]] = 0) do={
-    :if ([:len [/file find where name="hotspot"]] > 0) do={
-        /file copy "hotspot" name=($appRoot . "/portal")
+:foreach sub in={"tmp";"data";"certs";"portal"} do={
+    :local path ($appRoot . "/" . $sub)
+    :if ([:len [/file find where name=$path]] = 0) do={
+        /file add name=$path type=directory
+        :put ("Diretorio criado: " . $path)
     } else={
-        /file add name=($appRoot . "/portal") type=directory
+        :put ("Diretorio preservado: " . $path)
     }
 }
-
-:put ("Estrutura criada/verificada em " . $appRoot)
-:put ("root-dir: " . $appRoot . "/rootfs")
-:put ("tmpdir: " . $appRoot . "/tmp")
-:put ("dados: " . $appRoot . "/data")
-:put ("certificados: " . $appRoot . "/certs")
-:put ("portal: " . $appRoot . "/portal")
-:put "Nenhum arquivo de origem foi apagado. Confira /file print detail antes de prosseguir."
+:put ("root-dir preservado: " . $rootDir)
+:put "Nenhum arquivo foi apagado, sobrescrito ou movido."
+:put "Envie os arquivos do portal para usb1-part1/ernestonet/portal antes do script 17."

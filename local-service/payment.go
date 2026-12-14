@@ -108,6 +108,7 @@ type order struct {
 	ProviderReviewRequired bool `json:"provider_review_required,omitempty"`
 	Status string `json:"status"`
 	AmountCents int64 `json:"amount_cents"`
+	DurationHours int `json:"duration_hours,omitempty"`
 	QRCode string `json:"qr_code,omitempty"`
 	QRCodeBase64 string `json:"qr_code_base64,omitempty"`
 	TicketURL string `json:"ticket_url,omitempty"`
@@ -194,7 +195,7 @@ func (p *paymentClient) create(ctx context.Context, req createPaymentRequest, pu
 	if price < 100 { return order{}, fmt.Errorf("invalid plan price") }
 	body := createPaymentBody{
 		TransactionAmount: float64(price)/100,
-		Description: "Acesso ErnestoNet — 30 dias",
+		Description: fmt.Sprintf("Acesso ErnestoNet — %d dias", func() int { if req.durationDays > 0 { return req.durationDays }; return 30 }()),
 		PaymentMethodID: "pix",
 		ExternalReference: publicID,
 		DateOfExpiration: time.Now().UTC().Add(30*time.Minute).Format(time.RFC3339),

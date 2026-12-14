@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/subtle"
-	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -25,9 +24,7 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req registerAccountRequest
-	dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096))
-	dec.DisallowUnknownFields()
-	if err:=dec.Decode(&req); err!=nil {
+	if err:=decodeJSONBody(w,r,4096,&req); err!=nil {
 		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
 	}
 	req.Name=strings.TrimSpace(req.Name)
@@ -40,6 +37,9 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 	defer a.createMu.Unlock()
 	if _,exists:=a.store.getAccount(req.Phone); exists {
 		writeJSON(w,http.StatusConflict,map[string]string{"error":"este telefone já possui cadastro; entre na sua conta"}); return
+	}
+	if a.store.hasAccountEmail(req.Email) {
+		writeJSON(w,http.StatusConflict,map[string]string{"error":"este e-mail já está vinculado a outra conta"}); return
 	}
 	ctx,cancel:=context.WithTimeout(r.Context(),8*time.Second)
 	defer cancel()
@@ -72,9 +72,7 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 		Phone string `json:"phone"`
 		Password string `json:"password"`
 	}
-	dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096))
-	dec.DisallowUnknownFields()
-	if err:=dec.Decode(&req); err!=nil {
+	if err:=decodeJSONBody(w,r,4096,&req); err!=nil {
 		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
 	}
 	req.Phone=normalizePhone(req.Phone)
@@ -105,6 +103,6 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w,http.StatusOK,map[string]any{
 		"name":acct.Name,"phone":acct.Phone,"email":acct.Email,"status":status,"expires_at":acct.ExpiresAt,
 		"remaining_seconds":remaining,"devices":acct.Devices,"device_count":len(acct.Devices),
-		"device_limit":3,"active_sessions":active,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
+		"device_limit":a.store.getDeviceLimit(),"active_sessions":active,"role":effectiveAccountRole(acct),"free_access":isPrivilegedAccount(acct),
 	})
 }

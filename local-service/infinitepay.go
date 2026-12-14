@@ -59,7 +59,7 @@ func (p *paymentClient) createInfinitePay(ctx context.Context, req createPayment
 		Description string `json:"description"`
 		Price int64 `json:"price"`
 		Quantity int `json:"quantity"`
-	}{Description:"ErnestoNet — acesso à internet por 30 dias", Price:price, Quantity:1})
+	}{Description:fmt.Sprintf("ErnestoNet — acesso à internet por %d dias", func() int { if req.durationDays > 0 { return req.durationDays }; return 30 }()), Price:price, Quantity:1})
 	body.Customer.Name = req.Name
 	body.Customer.Email = req.Email
 	if req.Phone != "" { body.Customer.PhoneNumber = "+55" + req.Phone }
