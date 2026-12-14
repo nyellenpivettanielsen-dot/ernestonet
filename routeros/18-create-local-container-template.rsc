@@ -1,12 +1,12 @@
 # Configura o Container LOCAL já importado no E50UG / RouterOS 7.20.8.
-# Preserva TAR, root-dir=rootfs-v2, br-pix e veth-pix existentes.
+# Preserva TAR e rootfs-v2 antigo; usa rootfs-v3 novo para a imagem atual, br-pix e veth-pix existentes.
 # RouterOS 7.20.8: /ip service ainda usa address= (available-from= e posterior).
 # Neste RouterOS, mounts usam name= e o Container usa mounts=.
 # Preencha somente os 4 valores locais abaixo. Nunca commite segredos.
 
 :local mountPoint "usb1-part1"
 :local appRoot ($mountPoint . "/ernestonet")
-:local rootDir ($appRoot . "/rootfs-v2")
+:local rootDir ($appRoot . "/rootfs-v3")
 :local dataDir ($appRoot . "/data")
 :local certDir ($appRoot . "/certs")
 :local tmpDir ($appRoot . "/tmp")
@@ -36,7 +36,7 @@
 :local diskID [:pick $diskIDs 0]
 :if ([/disk get $diskID fs] != "ext4") do={ :error "O volume precisa ser ext4." }
 :if ([/disk get $diskID free] < 1073741824) do={ :error "Menos de 1 GiB livre; configuração bloqueada." }
-:if ([:len [/file find where name=$rootDir]] = 0) do={ :error "rootfs-v2 ausente; não será recriado." }
+:if ([:len [/file find where name=$rootDir]] = 0) do={ :error "rootfs-v3 ausente; não será recriado." }
 :if ([:len [/file find where name=($appRoot . "/hotspot-pix-armv5.tar")]] = 0) do={ :error "TAR local ausente; não será substituído." }
 :foreach path in={$dataDir;$certDir;$tmpDir} do={
     :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretório ausente: " . $path . ". Execute 16 primeiro.") }
@@ -53,7 +53,7 @@
 :if ([:len $cids] != 1) do={ :error "Esperado exatamente um Container local ernestonet." }
 :local cid [:pick $cids 0]
 :if ([:len [/container find where name=$containerName and running]] > 0) do={ :error "Container está em execução; pare-o antes de alterar mounts/envs." }
-:if ([/container get $cid root-dir] != $rootDir) do={ :error "root-dir diferente de rootfs-v2; abortando para preservar os dados." }
+:if ([/container get $cid root-dir] != $rootDir) do={ :error "root-dir diferente de rootfs-v3; abortando para preservar os dados." }
 :if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Envlist ERNESTONET_ENV já existe; revise antes de repetir." }
 :if ([:len [/container mounts find where name=$dataMount]] > 0 || [:len [/container mounts find where name=$certMount]] > 0) do={ :error "Mounts já existem; revise antes de repetir." }
 
@@ -104,6 +104,6 @@
 /container config set tmpdir=$tmpDir
 /container set $cid interface=$vethName mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 start-on-boot=yes logging=yes
 
-:put "Container local configurado; TAR e rootfs-v2 preservados. Ainda não foi iniciado."
+:put "Container local configurado; TAR e rootfs-v3 preservados. Ainda não foi iniciado."
 :put "REST criado com HTTPS restrito a 172.31.255.2/32; WinBox permanece restrito à LAN."
 :put "Confira /container print detail, /container envs print detail (sem compartilhar valores) e /container mounts print detail."
