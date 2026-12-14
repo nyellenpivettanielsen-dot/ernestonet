@@ -5,7 +5,7 @@
 :local restIP "172.31.255.1"
 :local caName "hotspot-pix-rest-ca"
 :local serverName "hotspot-pix-rest-tls"
-:local appRoot "usb1-part1/ernestonet"
+:local appRoot "flash/ernestonet"
 :local certDir ($appRoot . "/certs")
 :local diskIds [/disk find where mount-point="usb1-part1"]
 :if ([:len $diskIds] = 0) do={ :error "Volume usb1-part1 ausente." }
