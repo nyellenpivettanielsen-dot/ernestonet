@@ -42,7 +42,7 @@ for token in (":serialize", ":deserialize", "check-certificate=yes", "https://ap
 installer = Path("INSTALAR.md").read_text(encoding="utf-8").lower()
 requirements = Path("docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md").read_text(encoding="utf-8").lower()
 combined = installer + "\\n" + requirements
-for phrase in ("terminal/cli do mikrotik", "assistente gráfico", "usb/microsd seja apenas backup opcional"):
+for phrase in ("terminal/cli do routeros", "assistente gráfico", "usb/microsd seja apenas backup opcional"):
     if phrase not in combined:
         raise SystemExit(f"FAIL: installer requirement missing: {phrase}")
 if "executar um único comando de instalação" in installer:
