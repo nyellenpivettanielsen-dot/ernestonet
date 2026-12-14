@@ -33,7 +33,7 @@ if '"alogin.html"' not in match.group(1) if match else True:
 
 if "check-certificate=yes" not in source:
     errors.append("download HTTPS sem validacao obrigatoria de certificado")
-if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/64df55f0f3916adfb3e03e8b08a6aafff4399bf7/" not in source:
+if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/01d891f25b22ddc0522a87c34f67e2145e4fa8df/" not in source:
     errors.append("origem nao esta fixada no commit esperado")
 if "/import " in source:
     errors.append("bootstrap nao pode importar/executar os modulos baixados")
@@ -44,7 +44,7 @@ for forbidden in ("/ip address add", "/ip firewall", "/interface bridge add",
     if forbidden in source:
         errors.append(f"bootstrap nao pode aplicar configuracao: {forbidden}")
 
-if '"usb1-part1/ernestonet-installer-64df55f/routeros"' not in source or '"usb1-part1/ernestonet-installer-64df55f/hotspot/css"' not in source:
+if '"usb1-part1/ernestonet-installer-01d891f/routeros"' not in source or '"usb1-part1/ernestonet-installer-01d891f/hotspot/css"' not in source:
     errors.append("diretorios de destino nao estao no USB usb1-part1")
 
 if "ernestonet-bootstrap-owned" not in source or "/file remove $previous" not in source:
