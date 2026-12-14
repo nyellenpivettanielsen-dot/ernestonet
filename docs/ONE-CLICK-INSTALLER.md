@@ -25,12 +25,12 @@ O instalador grava `ernestonet-installer-v1/state.txt` com o estado não secreto
 3. Identifica recursos existentes: br-pix, veth-pix, Container, certificados, usuário REST, HotSpot e discos.
 4. Cria/atualiza o perfil plano-30d de forma idempotente.
 5. Configura NTP e fuso America/Sao_Paulo.
-6. Cria diretórios ausentes no usb1-part1 somente se filesystem ext4 e pelo menos 1 GiB livre.
+6. Prepara diretórios em `flash/ernestonet` na NAND interna se houver pelo menos 64 MiB livres. USB/microSD não participa da execução.
 
 ## O que deliberadamente não faz
 
 - Não formata, particiona, limpa ou move arquivos.
-- Não usa NAND/FAT32 como root-dir ou tmpdir.
+- Usa a flash interna como destino pretendido do runtime, mas bloqueia abaixo de 64 MiB livres e exige homologação de desgaste/desempenho; a MikroTik recomenda disco anexado e desaconselha Containers na memória interna.
 - Não substitui, remove, importa novamente ou reinicia Container existente.
 - Não recria bridge/VETH/NAT/firewall quando já existe rede.
 - Não adivinha WAN, PPPoE, VLAN, DHCP, IP estático ou topologia LAN.
@@ -53,7 +53,7 @@ O assistente não configura WAN, não ativa device-mode, não cria chaves WireGu
 
 WAN/LAN, volume ext4, telefone owner, senha REST, chave de cifragem, peer público WireGuard e credenciais dos provedores precisam ser informados pelo proprietário. O Container também exige imagem GHCR linux/arm/v5 publicada, HTTPS válido, certificados, rede privada, mounts persistentes e backup independente.
 
-O Kingston DataTraveler G3 observado está em FAT32/USB 2.0 e não está aprovado para runtime. O instalador detecta e bloqueia root-dir/tmpdir. Conversão para ext4 é destrutiva e exige backup externo verificado e autorização explícita. Para produção, prefira SSD USB com ext4 e valide desempenho e estabilidade.
+O Kingston DataTraveler G3 não será usado como runtime. Se conectado, será apenas mídia opcional para backup/exportação. Sem mídia removível, o sistema não depende dela. O runtime pretendido fica em `flash/ernestonet`; como a MikroTik recomenda disco anexado e desaconselha flash interna, o uso no E50UG permanece condicionado à medição real de espaço, desempenho, desgaste e estabilidade.
 
 ## Segurança e recuperação
 
