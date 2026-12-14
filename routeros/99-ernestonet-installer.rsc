@@ -73,8 +73,44 @@
 /disk print detail
 
 :put "---- Etapas idempotentes ----"
-:do { /import file-name=($supportDir . "/01-hotspot-profile.rsc") } on-error={ :error "Falha ao preparar perfil plano-30d; interrompendo." }
-:do { /import file-name=($supportDir . "/11-time-sync-template.rsc") } on-error={ :put "AVISO: NTP nao aplicado. Corrija WAN/DNS e execute o template 11 depois." }
+# Checkpoint nao secreto para retomada apos interrupcao.
+:local stateFile "ernestonet-installer-v1/state.txt"
+:local stateInitial "version=1;profile=pending;ntp=pending;storage=pending;phase=preflight"
+:if ([:len [/file find where name=$stateFile]] = 0) do={
+    /file add name=$stateFile contents=$stateInitial
+}
+:local profileDone false
+:local ntpDone false
+:local storageDone false
+:local savedState [/file get [/file find where name=$stateFile] contents]
+:if ([:typeof [:find $savedState "profile=done"]] != "nil") do={ :set profileDone true }
+:if ([:typeof [:find $savedState "ntp=done"]] != "nil") do={ :set ntpDone true }
+:if ([:typeof [:find $savedState "storage=done"]] != "nil") do={ :set storageDone true }
+:local markDone do={
+    :local field $1
+    :local current [/file get [/file find where name=$stateFile] contents]
+    :local token ($field . "=pending")
+    :local pos [:find $current $token]
+    :if ([:typeof $pos] != "nil") do={
+        :local replacement ($field . "=done")
+        :set current ([:pick $current 0 $pos] . $replacement . [:pick $current ($pos + [:len $token]) [:len $current]])
+    }
+    /file set [/file find where name=$stateFile] contents=$current
+}
+:if ($profileDone = false) do={
+    :do {
+        /import file-name=($supportDir . "/01-hotspot-profile.rsc")
+        $markDone "profile"
+        :set profileDone true
+    } on-error={ :put "ERRO: perfil nao concluido; reexecute o instalador para retomar." }
+} else={ :put "Perfil: ja concluido no checkpoint." }
+:if ($ntpDone = false) do={
+    :do {
+        /import file-name=($supportDir . "/11-time-sync-template.rsc")
+        $markDone "ntp"
+        :set ntpDone true
+    } on-error={ :put "AVISO: NTP pendente; corrija WAN/DNS e reexecute." }
+} else={ :put "NTP: ja concluido no checkpoint." }
 
 :local mountPoint "usb1-part1"
 :local diskIds [/disk find where mount-point=$mountPoint]
@@ -88,9 +124,15 @@
 } else={ :put ("BLOQUEIO: volume " . $mountPoint . " nao encontrado.") }
 
 :if ($storageReady = true) do={
-    :put "Criando somente diretorios ausentes no volume ext4..."
-    :do { /import file-name=($supportDir . "/16-create-local-directories-template.rsc") } on-error={ :put "AVISO: diretorios nao preparados; revise o erro." }
-}
+    :if ($storageDone = false) do={
+        :put "Criando/verificando diretorios ausentes no volume ext4..."
+        :do {
+            /import file-name=($supportDir . "/16-create-local-directories-template.rsc")
+            $markDone "storage"
+            :set storageDone true
+        } on-error={ :put "ERRO: armazenamento pendente; checkpoint preservado para retomada." }
+    } else={ :put "Armazenamento: ja concluido no checkpoint." }
+} else={ :put "Armazenamento segue bloqueado; checkpoint nao sera alterado." }
 
 :put "---- Resultado ----"
 :if ([:len [/interface bridge find where name="br-pix"]] > 0 && [:len [/interface veth find where name="veth-pix"]] > 0) do={
@@ -107,5 +149,11 @@
 :put "4) Publicar imagem GHCR versionada e configurar segredos localmente."
 :put "5) Configurar portal/HotSpot, WireGuard e credenciais do gateway."
 :put "6) Aprovar docs/ACCEPTANCE-TESTS.md antes de receber clientes."
+:if ($profileDone = true && $ntpDone = true && $storageReady = true && $storageDone = true) do={
+    /file set [/file find where name=$stateFile] contents="version=1;profile=done;ntp=done;storage=done;phase=ready-for-manual-homologation"
+    :put "CHECKPOINT: etapas seguras concluidas; homologacao fisica continua obrigatoria."
+} else={
+    :put "CHECKPOINT: existem etapas pendentes/bloqueadas; reexecute apos corrigir pre-requisitos."
+}
 :put "PREPARACAO AUTOMATICA CONCLUIDA — NAO E HOMOLOGACAO DE PRODUCAO."
 :put "Nenhum arquivo foi apagado, disco formatado ou Container existente substituido."
