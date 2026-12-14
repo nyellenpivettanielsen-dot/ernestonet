@@ -40,7 +40,7 @@ A conta owner é identificada por `ADMIN_OWNER_PHONE`, que deve corresponder ao 
 
 ## Limites físicos
 
-O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O Kingston atual é USB 2.0/FAT32: a montagem funciona, mas isso não comprova compatibilidade com o filesystem Linux exigido pelo rootfs, nem atende à velocidade sequencial recomendada. Nenhuma formatação ou implantação foi autorizada.
+O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna. O Kingston atualmente conectado é USB 2.0/FAT32: a montagem funciona, mas isso não comprova compatibilidade com o filesystem Linux exigido pelo rootfs, nem atende à velocidade sequencial recomendada. Nenhuma formatação ou implantação foi autorizada.
 
 ## Estrutura
 
@@ -53,7 +53,7 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 - `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
 - `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
 - `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
-- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do Kingston, requisitos de filesystem, separação de runtime e backup e sequência segura.
+- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do armazenamento USB atual, requisitos de filesystem, separação de runtime e backup e sequência segura.
 
 ## Antes de executar
 
@@ -68,6 +68,8 @@ Nunca comite tokens, senhas, CPF, dados de clientes ou exports sensíveis. Não 
 
 ## Links úteis
 
+- [Decisão de arquitetura](docs/ARCHITECTURE-DECISION.md)
+- [Plano de runtime e backup USB](docs/USB-RUNTIME-AND-BACKUP-PLAN.md)
 - [Guia de implantação](docs/DEPLOYMENT.md)
 - [Estado de implementação](docs/IMPLEMENTATION-STATUS.md)
 - [Matriz de requisitos](docs/REQUIREMENTS-MATRIX.md)
@@ -77,4 +79,4 @@ Nunca comite tokens, senhas, CPF, dados de clientes ou exports sensíveis. Não 
 - [E50UG / hEX Refresh](https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh)
 - [Documentação Checkout InfinitePay](https://www.infinitepay.io/checkout-documentacao)
 
-A implementação foi integrada à branch `main` pela PR #2. O código passou no CI automatizado, mas ainda não foi instalado nem homologado no E50UG físico. Não aceitar pagamentos reais até concluir a homologação. Nenhum dado de cliente ou pagamento fictício é usado pelo backend; os dados do painel vêm do cadastro local e das sessões reais do RouterOS.
+A implementação está em integração e passou por verificações automatizadas, mas ainda não foi homologada no E50UG físico. Não aceitar pagamentos reais até concluir a homologação. O estado do painel deve refletir cadastros reais e sessões observadas no RouterOS; dados de teste não podem ser apresentados como dados reais.
