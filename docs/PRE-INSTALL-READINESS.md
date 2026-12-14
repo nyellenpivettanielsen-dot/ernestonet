@@ -48,14 +48,14 @@ Manter uma segunda cópia de backup em outro dispositivo físico, desconectado a
 - Janela temporária de 10 minutos por MAC para concluir pagamento.
 - Painel administrativo com clientes, sessões, pagamentos, bloqueio/liberação e preço.
 - Owner e administradores promovidos; administradores promovidos têm permissões limitadas e acesso gratuito.
-- Scripts RouterOS de preflight, Hotspot, VETH/NAT, REST/TLS, NTP, certificados, Container externo, backup e atualização.
+- Scripts RouterOS de preflight, HotSpot, VETH/NAT, REST/TLS, NTP, certificados, Container interno experimental, detecção de mídia opcional e atualização.
 - CI para JavaScript, testes Go, go vet, cross-build ARMv5 e construção da imagem.
 
 ## O que ainda depende do aparelho e de serviços externos
 
 1. Inspecionar portas, bridge, interface lists, DHCP, rotas, DNS, firewall, serviços, discos e arquivos.
 2. Confirmar WAN, IP LAN, prefixo de armazenamento persistente e topologia real do provedor.
-3. Validar armazenamento externo ext4, desempenho, integridade, backup externo e restauração.
+3. Medir a NAND e validar experimentalmente extração, I/O, persistência e estabilidade; manter backup independente verificado. USB/microSD não é requisito de runtime.
 4. Confirmar pacote Container exato para RouterOS 7.20.8 e device-mode com confirmação física.
 5. Emitir certificado público IP Cloud/ACME e testar renovação.
 6. Configurar VETH/NAT, REST TLS, usuário REST e allowlist administrativa.
