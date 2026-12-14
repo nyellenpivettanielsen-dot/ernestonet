@@ -11,6 +11,7 @@ FILES = {
     "16": ROOT / "routeros/16-create-local-directories-template.rsc",
     "17": ROOT / "routeros/17-hotspot-html-directory-template.rsc",
     "18": ROOT / "routeros/18-create-local-container-template.rsc",
+    "network": ROOT / "routeros/modules/01-rede-base-limpa.rsc",
 }
 errors = []
 for key, path in FILES.items():
@@ -30,11 +31,27 @@ checks = {
     "16": '"rootfs"',
     "17": '"/portal"',
     "18": '"/rootfs"',
+    "network": 'WAN recebeu',
 }
 for key, token in checks.items():
     path = FILES[key]
     if path.is_file() and token not in path.read_text(encoding="utf-8"):
         errors.append(f"{path.relative_to(ROOT)} nao contem o item esperado: {token}")
+
+# RouterOS find filters should not assume disk exposes fs as a searchable property.
+hotspot_dir = FILES["17"]
+if hotspot_dir.is_file():
+    hotspot_text = hotspot_dir.read_text(encoding="utf-8")
+    if 'find where mount-point="usb1-part1" and fs="ext4"' in hotspot_text:
+        errors.append("routeros/17-hotspot-html-directory-template.rsc filtra /disk por fs; use /disk get")
+    if ':local fs [/disk get $diskId fs]' not in hotspot_text:
+        errors.append("routeros/17-hotspot-html-directory-template.rsc nao valida filesystem via /disk get")
+
+network = FILES["network"]
+if network.is_file():
+    network_text = network.read_text(encoding="utf-8")
+    if "192.168.88." not in network_text or 'get $wanClient status' not in network_text:
+        errors.append("modulo de rede nao protege contra conflito WAN/LAN ou lease DHCP ausente")
 
 if errors:
     print("Falha na verificacao estatica de caminhos RouterOS:")
