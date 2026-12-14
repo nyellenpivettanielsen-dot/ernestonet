@@ -20,6 +20,10 @@
 - Testar JSON válido, truncado, campos desconhecidos, listas grandes e respostas de erro.
 
 ### B. Avaliação de armazenamento
+
+**Primeira implementação offline adicionada:** `installer/windows/StorageAssessment.cs` é um avaliador determinístico puro. Calcula o espaço livre exigido pelo pacote expandido, dados persistentes, orçamento de logs, temporários, staging de atualização e reserva do RouterOS. Avalia filesystem, teste de leitura/escrita, persistência, reboot, estabilidade e métricas mínimas configuráveis. Retorna PASS / FAIL / INCONCLUSIVE e só permite prosseguir em PASS. O harness `installer/windows.tests/` cobre capacidade insuficiente, evidência de reboot ausente, filesystem não suportado e métricas ausentes/abaixo do limite.
+
+**Limite atual:** o avaliador ainda não recebe medições reais do RouterOS, não está ligado à GUI e não provisiona mídia. Os limites de desempenho são parâmetros do perfil; não há seleção por marca/fabricante.
 - Definir requisitos de capacidade: pacote comprimido/descompactado, dados, logs, temporários, cópia A/B e margem de atualização.
 - Definir critérios independentes para interno e externo: filesystem, espaço, leitura/escrita controlada, I/O, persistência, reboot, montagem no boot e recuperação.
 - Tratar velocidade/IOPS como medições, não como atributo presumido da marca.
