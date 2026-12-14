@@ -1,10 +1,10 @@
 # Agenda exportacao diaria do certificado quando o IP Cloud/ACME renovar.
-# Requer device-mode scheduler=yes e o arquivo refresh-api-cert.rsc salvo no NAND.
+# Requer device-mode scheduler=yes e o arquivo refresh-api-cert.rsc salvo em usb1-part1/ernestonet.
 # O primeiro ciclo executa no startup; depois verifica uma vez por dia.
 
 :local schedulerName "hotspot-pix-cert-refresh"
-:local appRoot "hotspot-pix"
-:if ([:len [/file find where name="flash"]] > 0) do={ :set appRoot "flash/hotspot-pix" }
+:local appRoot "usb1-part1/ernestonet"
+:if ([:len [/file find where name=($appRoot . "/certs")]] = 0) do={ :error "Volume persistente de certificados ausente." }
 :local scriptPath ($appRoot . "/refresh-api-cert.rsc")
 :if ([:len [/file find where name=$scriptPath]] = 0) do={ :error ("Arquivo de refresh nao encontrado: " . $scriptPath) }
 :if ([:len [/system scheduler find where name=$schedulerName]] > 0) do={ :error "Scheduler ja existe; revise antes de executar novamente." }
