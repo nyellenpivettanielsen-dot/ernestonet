@@ -20,7 +20,7 @@ O portal e o serviço de pagamento são executados localmente no MikroTik. Não 
 
 **Não rode todos os scripts em sequência sem analisar o diagnóstico.** O MikroTik pode já ter WAN, bridge, DHCP, firewall, Hotspot e arquivos em uso.
 
-1. No WinBox, abra **Files** e envie somente `routeros/00-ernestonet-diagnostico.rsc` do repositório.
+1. No WinBox, abra **Files** e envie somente [`routeros/INSTALAR-ERNESTONET.rsc`](routeros/INSTALAR-ERNESTONET.rsc) do repositório.
 2. Abra **New Terminal** e execute:
 
    ```routeros
@@ -30,7 +30,7 @@ O portal e o serviço de pagamento são executados localmente no MikroTik. Não 
 3. Salve a saída completa. Antes de enviar para terceiros, oculte MACs, números de série, IP público, nomes de clientes e dados sensíveis.
 4. Use `docs/DEPLOYMENT.md` para seguir as etapas conforme a rede real. Não execute scripts de rede, certificados, Container ou Hotspot antes de conferir as pré-condições.
 
-O diagnóstico também está disponível no arquivo legado `routeros/00-preflight.rsc`. O novo `routeros/00-ernestonet-diagnostico.rsc` é a entrada simples recomendada. Ambos são somente leitura. Não reseta o roteador, não formata discos e não altera a configuração.
+**Esse é o único arquivo que você precisa enviar nesta primeira etapa.** Os demais scripts em `routeros/` são módulos internos/avançados usados na implantação controlada; não os execute em sequência nem os envie todos ao roteador. O instalador de entrada é somente leitura. Não reseta o roteador, não formata discos e não altera a configuração.
 
 ## Plataforma e armazenamento
 
