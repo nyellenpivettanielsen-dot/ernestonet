@@ -35,7 +35,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 1. Não presumir que a NAND interna seja suficiente nem impossível. O diagnóstico encontrou aproximadamente 104 MiB livres; comparar com rootfs extraído, dados, logs, temporários, staging e reserva RouterOS.
 2. Se não houver unidade externa, avaliar o perfil interno com testes de espaço, I/O, escrita, persistência, reboot e recuperação. Prosseguir somente com PASS.
 3. Se houver unidade externa, avaliar filesystem ext4, capacidade, desempenho, estabilidade e persistência. O Kingston atualmente observado está em EXT4/USB 2.0. Não liberar runtime até medir desempenho/IOPS, validar estabilidade e persistência após reboot e testar restauração a partir de backup independente.
-4. Qualquer conversão FAT32 → ext4 é destrutiva, exige cópia externa verificada e autorização explícita. O instalador nunca formata automaticamente.
+4. Qualquer reformatação ou conversão de filesystem é destrutiva, exige cópia externa verificada e autorização explícita. O instalador nunca formata automaticamente.
 5. Se nenhum perfil passar, interromper antes de alterar o roteador e explicar o requisito pendente. Não fazer fallback silencioso.
 6. Depois de um perfil aprovado, revisar o template de diretórios e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
 7. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode.
@@ -117,6 +117,6 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 - restauração do backup USB;
 - testes reais de queda de energia, reboot, NTP, Mercado Pago, InfinitePay, webhook público/CGNAT e chargeback.
 
-O Kingston FAT32/USB 2.0 atual não está aprovado para runtime. Use volume externo ext4 adequado e mantenha backup independente. Alimentação estável/UPS é recomendada.
+O Kingston EXT4/USB 2.0 atual ainda não está aprovado para runtime. Conclua medições de desempenho/IOPS, estabilidade, persistência após reboot e teste de restauração independente antes de considerar seu uso. Alimentação estável/UPS é recomendada.
 
 **A PR #2 foi integrada à branch `main`. Isso consolida o código, não declara produção: não aceitar pagamentos reais antes de homologar o E50UG físico e concluir todos os testes de aceitação.**
