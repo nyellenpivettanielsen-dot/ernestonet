@@ -41,7 +41,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   safety:
@@ -70,7 +69,7 @@ jobs:
           retention-days: 14
 
   publish-diagnostic-prerelease:
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 12 && github.event.pull_request.head.ref == 'integration/ernestonet-consolidation' && contains(github.event.pull_request.labels.*.name, 'enhancement')
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')
     needs: windows-installer-build
     runs-on: ubuntu-latest
     steps:
@@ -90,7 +89,6 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           TAG="setup-preview-0.1.0-${GITHUB_RUN_NUMBER}"
           NOTES="Diagnostic-only Windows preview. This is NOT a production installer. It performs read-only RouterOS REST inventory over HTTPS and does not install, configure, back up, roll back, or enable payments. Unsigned preview; use only for controlled evaluation."
@@ -99,4 +97,3 @@ jobs:
           else
             gh release create "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ErnestoNet Setup 0.1.0 — diagnóstico" --notes "$NOTES"
           fi
-          gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label enhancement
