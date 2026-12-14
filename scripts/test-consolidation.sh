@@ -81,6 +81,11 @@ for phrase in ("automático", "interno", "externo", "reboot", "restauração"):
     if phrase not in storage:
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
+workflow = Path(".github/workflows/ernestonet-consolidation.yml").read_text(encoding="utf-8").lower()
+for phrase in ("publish-diagnostic-prerelease", "github.event.pull_request.number == 12", "contains(github.event.pull_request.labels.*.name, 'enhancement')", "--prerelease", "not a production installer", "sha256sum"):
+    if phrase not in workflow:
+        raise SystemExit(f"FAIL: diagnostic prerelease safety gate missing: {phrase}")
+
 print("PASS: consolidation assets, read-only guards, Windows diagnostic safety, vendor-neutral storage, offline roadmap, and dual storage profiles.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
