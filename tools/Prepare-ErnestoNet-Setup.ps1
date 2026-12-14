@@ -51,15 +51,14 @@ if ($imageTag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
 $adminCidr = Read-Host "CIDR de administracao WireGuard [10.77.77.0/24]"
 if ([string]::IsNullOrWhiteSpace($adminCidr)) { $adminCidr = "10.77.77.0/24" }
 $cidrParts = $adminCidr.Split("/")
-$adminIp = $null
-if ($cidrParts.Count -ne 2 -or -not [System.Net.IPAddress]::TryParse($cidrParts[0], [ref]$adminIp)) {
+if ($cidrParts.Count -ne 2 -or $cidrParts[0] -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' -or $cidrParts[1] -notmatch '^[0-9]{1,2}$') {
     throw "CIDR IPv4 invalido."
 }
-$prefixLength = 0
-if (-not [int]::TryParse($cidrParts[1], [ref]$prefixLength) -or $prefixLength -lt 1 -or $prefixLength -gt 32 -or $adminIp.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork) {
-    throw "Prefixo CIDR IPv4 invalido."
+$octets = @($cidrParts[0].Split(".") | ForEach-Object { [int]$_ })
+$prefixLength = [int]$cidrParts[1]
+if ($octets.Count -ne 4 -or ($octets | Where-Object { $_ -lt 0 -or $_ -gt 255 }).Count -gt 0 -or $prefixLength -lt 1 -or $prefixLength -gt 32) {
+    throw "Endereco ou prefixo CIDR invalido."
 }
-$octets = $cidrParts[0].Split(".") | ForEach-Object { [int]$_ }
 $isPrivate = ($octets[0] -eq 10) -or
     ($octets[0] -eq 172 -and $octets[1] -ge 16 -and $octets[1] -le 31) -or
     ($octets[0] -eq 192 -and $octets[1] -eq 168)
