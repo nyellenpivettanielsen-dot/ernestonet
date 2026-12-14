@@ -41,6 +41,7 @@ type app struct {
 	ownerPhone string
 	audit *auditLogger
 	mcpToken string
+	proposals *supervisorProposalStore
 }
 
 func main() {
@@ -73,6 +74,8 @@ func main() {
 	if err != nil { log.Fatalf("open payment store: %v", err) }
 	audit, err := newAuditLogger(envOr("AUDIT_FILE", store.path+".audit.jsonl"))
 	if err != nil { log.Fatalf("open administrative audit log: %v", err) }
+	proposals, err := newSupervisorProposalStore(envOr("SUPERVISOR_PROPOSALS_FILE", store.path+".supervisor-proposals.json"))
+	if err != nil { log.Fatalf("open supervisor proposal queue: %v", err) }
 
 	token := ""
 	if encrypted := store.getMPTokenCipher(); encrypted != "" {
@@ -133,6 +136,7 @@ func main() {
 		ownerPhone:ownerPhone,
 		audit:audit,
 		mcpToken:mcpToken,
+		proposals:proposals,
 	}
 	go a.runWorker()
 
@@ -176,6 +180,10 @@ func main() {
 	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
 	mux.Handle("GET /admin/api/audit", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminAudit))))
 	mux.Handle("GET /admin/api/supervisor/diagnostics", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorDiagnostics))))
+	mux.Handle("POST /admin/api/supervisor/proposals", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorProposalCreate))))
+	mux.Handle("GET /admin/api/supervisor/proposals", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.supervisorProposalList))))
+	mux.Handle("POST /admin/api/supervisor/proposals/{id}/approve", a.adminAuthenticated(a.ownerOnly(a.supervisorProposalReview(true))))
+	mux.Handle("POST /admin/api/supervisor/proposals/{id}/reject", a.adminAuthenticated(a.ownerOnly(a.supervisorProposalReview(false))))
 	mux.Handle("/mcp", http.HandlerFunc(a.mcpHTTP))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
@@ -260,7 +268,7 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 		recorder := &auditResponseWriter{ResponseWriter:w}
 		next.ServeHTTP(recorder,r)
 		if recorder.status == 0 { recorder.status = http.StatusOK }
-		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete || (r.Method == http.MethodGet && r.URL.Path == "/admin/api/supervisor/diagnostics")) {
+		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete || (r.Method == http.MethodGet && (r.URL.Path == "/admin/api/supervisor/diagnostics" || r.URL.Path == "/admin/api/supervisor/proposals"))) {
 			if err := a.audit.Record(auditEvent{At:time.Now().UTC(), Actor:identity.Phone, Role:identity.Role, Method:r.Method, Action:r.URL.Path, Status:recorder.status, RemoteIP:clientIP(r)}); err != nil {
 				log.Printf("administrative audit write failed: %v", err)
 			}
