@@ -1,5 +1,16 @@
 # Automação supervisionada do MikroTik
 
+## Estado atual verificado — 2026-12-14
+
+- PR #13 continua em rascunho e não foi mesclada.
+- O commit `809a5ef7a5a0bc25012cfd64e65e00dd8ca17ce5` passou no GitHub Actions: testes unitários, análise estática, guarda de compatibilidade RouterOS 7.20.8, cross-build ARMv5 e construção da imagem ARMv5 concluídos com sucesso (run 49320863577).
+- O código inclui diagnóstico somente leitura, endpoint MCP opt-in somente leitura, fila persistente de aprovação owner-only e um executor fechado para `set_dns_servers`.
+- O executor permanece desativado por padrão; só pode ser habilitado por `SUPERVISOR_WRITE_ENABLED=true` e exige aprovação anterior e chamada separada do owner.
+- **Ainda não há homologação física no E50UG.** Não habilitar o executor nem instalar/atualizar o Container de produção antes dos testes REST reais e de backup externo verificado.
+- Não há túnel remoto nem conexão MCP com esta conversa. O MCP continua sem ferramentas de escrita.
+
+> O histórico de implementação abaixo registra etapas anteriores. Quando alguma frase antiga disser que fila/executor ainda não existem ou que CI está pendente, prevalece este estado atual e as atualizações datadas mais recentes.
+
 ## Objetivo
 
 Adicionar ao ErnestoNet uma camada de automação supervisionada para o RouterOS 7.20.8 do E50UG. O agente poderá executar diagnósticos e operações estritamente allowlisted; mudanças de configuração exigem aprovação explícita do owner.
@@ -7,6 +18,7 @@ Adicionar ao ErnestoNet uma camada de automação supervisionada para o RouterOS
 **Estado desta especificação:** arquitetura inicial. Não habilita acesso remoto, não executa comandos no roteador e não altera a instalação atual.
 
 ## Limite de conectividade
+
 
 O serviço ErnestoNet roda dentro do Container do MikroTik e consegue acessar o RouterOS pela REST HTTPS privada já prevista. Isso, sozinho, não permite que uma conversa do ChatGPT alcance a rede local: o E50UG está atrás de NAT e o endereço WAN observado é privado.
 
