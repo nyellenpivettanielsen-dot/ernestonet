@@ -1,72 +1,83 @@
-# ErnestoNet - INSTALADOR DE ENTRADA (FASE 1: DIAGNOSTICO SEGURO)
-# Envie SOMENTE este arquivo pelo WinBox > Files e execute:
-# /import file-name=INSTALAR-ERNESTONET.rsc
+# ErnestoNet - ORQUESTRADOR DE INSTALACAO
+# Fase atual: preflight, checkpoint e classificacao segura do equipamento.
+# Este arquivo NAO aplica rede, Hotspot, Container, certificados ou VPN.
+# A proxima fase so deve ser habilitada apos testes reais de sintaxe/execucao
+# no E50UG e validacao de backup/rollback.
 #
-# Esta primeira fase e intencionalmente somente leitura.
-# Nao altera WAN/LAN, DHCP, firewall, Hotspot, Container, certificados,
-# usuarios, discos ou arquivos. Nao formata nem reinicia o roteador.
-# A instalacao automatica completa so pode prosseguir apos analisar esta saida.
+# Executado automaticamente pelo BOOTSTRAP-ONLINE.rsc apos o download.
+# Tambem pode ser executado manualmente pelo WinBox:
+# /import file-name=usb1-part1/ernestonet-installer-01d891f/routeros/INSTALAR-ERNESTONET.rsc
+
+:local base "usb1-part1/ernestonet-installer-01d891f"
+:local marker ($base . "/.ernestonet-bootstrap-owned")
+:local statePath ($base . "/INSTALL-STATE.txt")
 
 :put "============================================================"
-:put " ERNESTONET - INSTALADOR ASSISTIDO"
-:put " FASE 1/4 - DIAGNOSTICO (SOMENTE LEITURA)"
-:put " Nenhuma configuracao sera modificada nesta fase."
+:put " ERNESTONET - ORQUESTRADOR"
+:put " FASE 1 - PREFLIGHT E CHECKPOINT"
+:put " Esta fase nao altera a configuracao do roteador."
 :put "============================================================"
 
-:put " "
-:put " [1] HARDWARE / ROUTEROS / RECURSOS"
-:do { /system identity print } on-error={ :put "Identity indisponivel" }
-/system resource print
-/system routerboard print
-/system package print
-/system device-mode print
+:if ([:len [/file find where name=$marker]] = 0) do={
+    :error "Pasta de staging nao validada. Execute primeiro o bootstrap oficial."
+}
+:local model [/system routerboard get model]
+:local rosVersion [/system resource get version]
+:local architecture [/system resource get architecture-name]
+:local boardName [/system routerboard get board-name]
+:local isTarget true
+:if ($model != "E50UG") do={ :set isTarget false }
+:if ([:pick $rosVersion 0 2] != "7.") do={ :set isTarget false }
 
-:put " "
-:put " [2] REDE EXISTENTE - NAO SERA ALTERADA"
-/interface ethernet print
-/interface list print
-/interface list member print
-/interface bridge print detail
-/interface bridge port print detail
-/interface veth print detail
-/ip dhcp-client print detail
-/ip address print detail
-/ip route print detail
-/ip dhcp-server print detail
-/ip pool print
-/ip dhcp-server network print
-/ip dns print
+:local ipCount [:len [/ip address find]]
+:local bridgeCount [:len [/interface bridge find]]
+:local dhcpServerCount [:len [/ip dhcp-server find]]
+:local filterCount [:len [/ip firewall filter find]]
+:local natCount [:len [/ip firewall nat find]]
+:local dhcpClientCount [:len [/ip dhcp-client find]]
+:local hotspotCount [:len [/ip hotspot find]]
+:local containerCount 0
+:do { :set containerCount [:len [/container find]] } on-error={ :set containerCount -1 }
 
-:put " "
-:put " [3] FIREWALL / SERVICOS - NAO SERAO ALTERADOS"
-/ip firewall filter print detail
-/ip firewall nat print detail
-/ip service print detail
+:local diskState "USB usb1-part1 ausente"
+:local diskIds [/disk find where mount-point="usb1-part1"]
+:if ([:len $diskIds] > 0) do={
+    :local diskId [:pick $diskIds 0]
+    :local fs [/disk get $diskId fs]
+    :local freeBytes [/disk get $diskId free]
+    :set diskState ("filesystem=" . $fs . "; free-bytes=" . $freeBytes)
+}
 
-:put " "
-:put " [4] HOTSPOT EXISTENTE - NAO SERA ALTERADO"
-/ip hotspot print detail
-/ip hotspot profile print detail
-/ip hotspot user profile print detail
-:put ("Quantidade de usuarios Hotspot: " . [/ip hotspot user print count-only])
-/ip hotspot active print detail
+:local networkClass "EXISTING_CONFIG_REQUIRES_REVIEW"
+:if ($ipCount = 0 && $bridgeCount = 0 && $dhcpServerCount = 0 && $filterCount = 0 && $natCount = 0) do={
+    :set networkClass "CLEAN_BASE_CANDIDATE"
+}
 
-:put " "
-:put " [5] ARMAZENAMENTO / CONTAINER - NAO SERAO ALTERADOS"
-/disk print detail
-/file print detail
-:do { /container print detail } on-error={ :put "Container nao instalado ou indisponivel" }
+:local result "PREFLIGHT_REVIEW_REQUIRED"
+:if (!$isTarget) do={ :set result "BLOCKED_UNSUPPORTED_TARGET" }
+:if ([:len $diskIds] = 0) do={ :set result "BLOCKED_USB_MISSING" }
+:if ($result = "PREFLIGHT_REVIEW_REQUIRED" && $networkClass = "CLEAN_BASE_CANDIDATE") do={
+    :set result "PREFLIGHT_CLEAN_BASE_CANDIDATE"
+}
 
-:put " "
-:put " [6] RELOGIO / NTP"
-/system clock print
-/system ntp client print
+:local report ("result=" . $result . "\r\nmodel=" . $model . "\r\nboard=" . $boardName . "\r\nrouteros=" . $rosVersion . "\r\narchitecture=" . $architecture . "\r\nnetwork=" . $networkClass . "\r\nip-addresses=" . $ipCount . "\r\nbridges=" . $bridgeCount . "\r\ndhcp-servers=" . $dhcpServerCount . "\r\ndhcp-clients=" . $dhcpClientCount . "\r\nfirewall-filter-rules=" . $filterCount . "\r\nfirewall-nat-rules=" . $natCount . "\r\nhotspot-servers=" . $hotspotCount . "\r\ncontainers=" . $containerCount . "\r\n" . $diskState)
+:local stateIds [/file find where name=$statePath]
+:if ([:len $stateIds] = 0) do={
+    /file add name=$statePath type=file
+    :set stateIds [/file find where name=$statePath]
+}
+:if ([:len $stateIds] > 0) do={ /file set [:pick $stateIds 0] contents=$report }
 
-:put " "
+:put ("Resultado: " . $result)
+:put ("Modelo: " . $model . " | RouterOS: " . $rosVersion . " | arquitetura: " . $architecture)
+:put ("Rede: " . $networkClass)
+:put ("IPs=" . $ipCount . " bridges=" . $bridgeCount . " DHCP servers=" . $dhcpServerCount)
+:put ("Firewall filter=" . $filterCount . " NAT=" . $natCount . " Hotspot=" . $hotspotCount . " Containers=" . $containerCount)
+:put ("Armazenamento: " . $diskState)
+:put ("Checkpoint salvo em: " . $statePath)
 :put "============================================================"
-:put " FASE 1 CONCLUIDA - NENHUMA ALTERACAO FOI FEITA."
-:put " Salve a saida completa e envie para analise."
-:put " O instalador so deve avancar apos validar WAN, LAN,"
-:put " armazenamento, RouterOS, Device Mode e backup."
-:put " Oculte MACs, serial, IP publico e dados de clientes."
+:put "IMPORTANTE: esta versao ainda nao aplica configuracoes."
+:put "Se a rede existente foi detectada, nao execute o modulo de rede limpa."
+:put "Nao formate o USB, nao resete o roteador e nao habilite pagamentos reais."
+:put "Envie o resultado do preflight para liberar a proxima fase com seguranca."
 :put "============================================================"
