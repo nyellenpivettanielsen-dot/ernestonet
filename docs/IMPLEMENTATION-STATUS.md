@@ -20,6 +20,13 @@ O workflow `local-service-ci` mais recente consultado em 14/12/2026 terminou com
 
 CI verde não é homologação do equipamento.
 
+## Simplificação da instalação
+
+- Criado `routeros/INSTALAR-ERNESTONET.rsc` como único ponto de entrada para o usuário.
+- Esse instalador executa apenas diagnóstico de leitura; não altera a configuração. É seguro para mapear o roteador existente antes de preparar a instalação.
+- Os scripts específicos continuam no repositório como módulos internos porque cada integração exige parâmetros e pré-condições próprias. Eles não devem ser executados manualmente em sequência.
+- **A instalação completa em um único clique ainda não foi implementada.** Para fazê-la com segurança, falta transformar a saída do diagnóstico em configuração validada e parametrizada, sem presumir WAN/LAN, armazenamento ou regras atuais.
+
 ## Ainda não comprovado no E50UG físico
 
 - Instalação do pacote Container e compatibilidade com a versão instalada do RouterOS.
