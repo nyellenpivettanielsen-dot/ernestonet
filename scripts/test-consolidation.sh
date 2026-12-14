@@ -8,6 +8,7 @@ test -s docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md
 test -s docs/CONSOLIDATION-DECISIONS.md
 test -s docs/INSTALLER-STATE-MACHINE.md
 test -s docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md
+test -s docs/ARCHITECTURE-DECISION-USB-OPTIONAL.md
 test -s docs/PLANO-INSTALADOR-SIMPLES.md
 test -s INSTALAR.md
 test -s installer/windows/ErnestoNet.Setup.csproj
@@ -50,13 +51,18 @@ if "executar um único comando de instalação" in installer:
 
 # The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
 app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
-for token in ("https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()"):
+for token in ("https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "disk", "container/config"):
     if token not in app:
         raise SystemExit(f"FAIL: Windows setup assistant missing safety feature: {token}")
 for token in ("dangerousacceptanyservercertificatevalidator", "servercertificatecustomvalidationcallback", ".postasync(", ".putasync(", ".deleteasync("):
     if token in app:
         raise SystemExit(f"FAIL: diagnostic preview contains unsafe TLS override or write operation: {token}")
 
-print("PASS: consolidation assets, read-only guards, zero-CLI requirements, and Windows diagnostic safety.")
+architecture = Path("docs/ARCHITECTURE-DECISION-USB-OPTIONAL.md").read_text(encoding="utf-8").lower()
+for phrase in ("status: bloqueado", "usb/microsd apenas para backup opcional", "não migrar automaticamente o root-dir para nand", "manual.mikrotik.com/docs/containers"):
+    if phrase not in architecture:
+        raise SystemExit("FAIL: architecture blocker decision missing: " + phrase)
+
+print("PASS: consolidation assets, read-only guards, zero-CLI requirements, Windows diagnostic safety, and USB-optional architecture gate.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
