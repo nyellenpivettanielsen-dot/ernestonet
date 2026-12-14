@@ -1,13 +1,15 @@
 package main
 
 import (
-	"crypto/rand"\n\t"context"
+	"crypto/rand"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"\n\t"net/http"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
