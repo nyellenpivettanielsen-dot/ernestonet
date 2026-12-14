@@ -14,33 +14,39 @@ Atualizado em 14/12/2026.
 - Painel administrativo, bloqueio/liberação, promoção/rebaixamento de administradores e acesso remoto planejado via WireGuard.
 - Backup/restauração e workflows GitHub Actions.
 
-## Verificação automatizada
-
-O workflow `local-service-ci` mais recente consultado em 14/12/2026 terminou com conclusão `success`. Ele executa testes Go com race detector, `go vet`, verificações de JavaScript, cross-build ARMv5 e construção de arquivo Docker.
-
-CI verde não é homologação do equipamento.
-
 ## Simplificação da instalação
 
-- Criado `routeros/INSTALAR-ERNESTONET.rsc` como único ponto de entrada para o usuário.
-- Esse instalador executa apenas diagnóstico de leitura; não altera a configuração. É seguro para mapear o roteador existente antes de preparar a instalação.
-- Os scripts específicos continuam no repositório como módulos internos porque cada integração exige parâmetros e pré-condições próprias. Eles não devem ser executados manualmente em sequência.
-- **A instalação completa em um único clique ainda não foi implementada.** Para fazê-la com segurança, falta transformar a saída do diagnóstico em configuração validada e parametrizada, sem presumir WAN/LAN, armazenamento ou regras atuais.
+- `routeros/INSTALAR-ERNESTONET.rsc` continua sendo somente diagnóstico; ainda não é o instalador completo.
+- Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
+- O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
+- README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
+- **Instalação automática completa em um único arquivo ainda não implementada.**
+
+## Próximos blocos necessários
+
+1. Integrar a rede base ao orquestrador de entrada e validar detecção de conflito WAN/LAN.
+2. Automatizar Device Mode com pausa e instrução para confirmação física.
+3. Selecionar/baixar pacote Container correto para RouterOS e arquitetura.
+4. Validar armazenamento e preparar diretórios sem formatar ou apagar dados.
+5. Consolidar certificados, REST, imagem ARMv5, variáveis e volumes persistentes.
+6. Instalar portal, Hotspot, trial, Walled Garden e WireGuard.
+7. Criar fluxo seguro para inserir credenciais e dados do proprietário.
+8. Implementar testes por fase, recuperação e relatório final.
 
 ## Ainda não comprovado no E50UG físico
 
-- Instalação do pacote Container e compatibilidade com a versão instalada do RouterOS.
+- Sintaxe de todos os comandos do módulo de rede na versão RouterOS instalada.
 - Device Mode e confirmação física.
-- Adequação de NAND ou volume externo (espaço, I/O/IOPS, estabilidade e persistência).
-- WAN, LAN, DHCP, bridge, rotas, NAT e firewall finais.
-- Certificado IP Cloud/ACME e renovação real.
+- Adequação da NAND/USB (espaço, I/O/IOPS, estabilidade e persistência).
+- WAN DHCP real, bridge, DHCP, NAT e firewall.
+- Certificado IP Cloud/ACME e renovação.
 - TLS do Container para RouterOS REST.
-- Captive portal e comportamento real em Android/iOS/Windows.
-- Identificação correta de MAC/IP e limite de três dispositivos no ambiente real.
+- Captive portal em Android/iOS/Windows.
+- Limite real de três dispositivos.
 - Pagamentos com credenciais e confirmação real.
 - Persistência após reboot/queda de energia e restauração independente.
 - VPN/CGNAT e acesso remoto.
 
 ## Condição de produção
 
-Não aceitar pagamentos reais até concluir a homologação física e todos os itens de `docs/ACCEPTANCE-TESTS.md`. Não formatar disco, apagar arquivos, resetar RouterOS ou mudar WAN/firewall sem diagnóstico, cópia verificada e autorização.
+Não aceitar pagamentos reais até concluir a homologação física e todos os itens de `docs/ACCEPTANCE-TESTS.md`. Não formatar discos nem habilitar gateways reais automaticamente.
