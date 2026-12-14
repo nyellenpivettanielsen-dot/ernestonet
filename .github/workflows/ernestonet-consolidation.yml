@@ -14,6 +14,7 @@ on:
       - "INSTALAR.md"
       - "README.md"
       - "scripts/test-consolidation.sh"
+      - "installer/windows/**"
       - ".github/workflows/ernestonet-consolidation.yml"
   pull_request:
     branches: [main]
