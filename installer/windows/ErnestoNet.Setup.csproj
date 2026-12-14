@@ -8,8 +8,20 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ErnestoNet.Setup</AssemblyName>
     <RootNamespace>ErnestoNet.Setup</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="payload/ernestonet-container-armv5.tar"
+                      LogicalName="ErnestoNet.Setup.Payload.ernestonet-container-armv5.tar" />
+    <EmbeddedResource Include="payload/ernestonet-container.json"
+                      LogicalName="ErnestoNet.Setup.Payload.ernestonet-container.json" />
+  </ItemGroup>
+  <Target Name="RequireContainerPayload" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('payload/ernestonet-container-armv5.tar')"
+           Text="Missing bundled linux/arm/v5 Container archive. Build the container-payload workflow job first." />
+    <Error Condition="!Exists('payload/ernestonet-container.json')"
+           Text="Missing bundled Container manifest." />
+  </Target>
 </Project>
