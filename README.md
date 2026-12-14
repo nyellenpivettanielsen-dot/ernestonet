@@ -1,6 +1,6 @@
 # ErnestoNet
 
-> **AVISO DA CONSOLIDAÇÃO:** esta branch é de integração e revisão, não é instalador liberado. A PR #7, usada como base, ainda assume runtime em USB ext4; isso conflita com o requisito de USB opcional apenas para backup. A alternativa NAND da PR #11 não foi homologada. **Não execute os templates de instalação nem aceite pagamentos reais até a decisão de arquitetura e a homologação física.** Consulte docs/CONSOLIDATION-DECISIONS.md.
+> **AVISO DA CONSOLIDAÇÃO:** esta branch é de integração e revisão, não é instalador liberado. A arquitetura do produto prevê dois perfis de runtime: interno (sem USB) e externo (USB/SSD opcional). Ambos exigem validação de capacidade, desempenho, persistência e recuperação no hardware. **Não execute templates de instalação nem aceite pagamentos reais antes da implementação e homologação física dos perfis.** Consulte docs/CONSOLIDATION-DECISIONS.md.
 
 **Portal cativo para venda e gestão de acesso Wi-Fi em MikroTik.** O ErnestoNet reúne cadastro de clientes, pagamentos, provisionamento HotSpot, controle de dispositivos e painel administrativo. A arquitetura-alvo mantém o serviço, o estado da aplicação, o portal e os certificados no próprio MikroTik, sem VPS nem banco de dados de aplicação externo. O runtime local ainda depende de decisão e homologação; USB/microSD deve ser apenas backup opcional.
 
