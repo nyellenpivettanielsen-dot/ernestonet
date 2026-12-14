@@ -14,20 +14,20 @@ Esta documentação descreve o perfil externo, que é opcional, e a avaliação 
 - O RouterOS reportou `smb-sharing=yes` e `media-sharing=yes` na partição.
 - O hEX Refresh usa CPU EN7562CT e aceita somente imagens Container linux/arm/v5.
 
-## Decisão: Kingston atual bloqueado para runtime
+## Avaliação da unidade atualmente conectada
 
 A partição atual é FAT32. Embora o RouterOS consiga montar e ler/escrever nela, isso **não comprova** que seja apropriada para `root-dir` de Container. O root filesystem de uma imagem Linux depende de atributos e recursos de filesystem que não devem ser presumidos em FAT32.
 
-A documentação de Containers da MikroTik recomenda armazenamento externo com filesystem Linux compatível e desempenho adequado, incluindo referência de 100 MB/s sequenciais e 10.000 IOPS aleatórios. O barramento USB 2.0 do dispositivo atual tem teto teórico inferior à recomendação sequencial. Portanto, a unidade conectada está **bloqueada para runtime** e não deve ser formatada nem usada para implantação neste estado.
+A documentação de Containers da MikroTik recomenda armazenamento externo com filesystem Linux compatível e desempenho adequado, incluindo referência de 100 MB/s sequenciais e 10.000 IOPS aleatórios. O barramento USB 2.0 do dispositivo atual tem teto teórico inferior à recomendação sequencial. Portanto, esta unidade está **bloqueada para runtime neste estado**. Isso não torna mídia externa obrigatória: sem unidade conectada, o instalador deve avaliar o perfil interno e só permitir a instalação se a NAND passar pelos mesmos critérios de capacidade, I/O, persistência, reboot e recuperação.
 
 Fontes oficiais:
 - https://manual.mikrotik.com/docs/containers/
 - https://manual.mikrotik.com/docs/hardware/disks/
 - https://help.mikrotik.com/docs/spaces/UM/pages/279052324/hEX+refresh
 
-## Requisitos do volume de runtime
+## Requisitos do perfil externo opcional
 
-Runtime Container, `root-dir`, `tmpdir` e dados persistentes devem residir em volume externo com filesystem ext4 aprovado. A aprovação é por medições e testes do dispositivo específico, não por marca:
+Quando o usuário conectar uma unidade externa, runtime Container, `root-dir`, `tmpdir` e dados persistentes poderão residir nela se o filesystem ext4 e todos os critérios forem aprovados. Sem unidade externa, o perfil interno deve ser avaliado separadamente; não presumir que a NAND seja suficiente. A aprovação é por medições e testes do dispositivo específico, não por marca:
 
 1. ext4 funcional e compatível com atributos Linux;
 2. capacidade livre suficiente para imagem extraída, estado, logs, temporários, staging de atualização e reserva operacional;
@@ -38,7 +38,7 @@ Runtime Container, `root-dir`, `tmpdir` e dados persistentes devem residir em vo
 
 Nenhum Kingston, SSD ou outra marca é automaticamente aprovada. Um dispositivo externo diferente deve passar pelo mesmo preflight e homologação.
 
-## Layout pretendido no volume externo aprovado
+## Layout pretendido quando o perfil externo for aprovado
 
 O valor de mount-point deve corresponder exatamente ao informado por `/disk print detail`. No equipamento observado, a partição atual aparece como `usb1-part1`, mas isso não a torna adequada para runtime.
 
