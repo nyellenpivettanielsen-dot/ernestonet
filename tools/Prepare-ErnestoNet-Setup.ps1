@@ -64,10 +64,10 @@ $isPrivate = ($octets[0] -eq 10) -or
     ($octets[0] -eq 192 -and $octets[1] -eq 168)
 if (-not $isPrivate) { throw "Use uma sub-rede privada para a allowlist WireGuard." }
 
-$runtimeApproval = Read-Host "Volume ext4, >=1 GiB, backup independente verificado e desempenho/restore homologados? Digite SIM somente se TODOS forem verdade"
+$runtimeApproval = Read-Host "Flash interna com >=64 MiB livres, backup externo opcional verificado e homologacao de desempenho/desgaste concluidas? Digite SIM somente se TODOS forem verdade"
 $runtimeEnabled = "NO"
 if ($runtimeApproval -ceq "SIM") {
-    $confirm = Read-Host "Confirmacao destravadora: digite HABILITAR-CONTAINER para gerar o script com opt-in YES"
+    $confirm = Read-Host "Confirmacao destravadora: digite HABILITAR-CONTAINER-INTERNO para gerar o script com opt-in YES"
     if ($confirm -ceq "HABILITAR-CONTAINER") { $runtimeEnabled = "YES" }
 }
 
@@ -83,7 +83,7 @@ $script18 = $script18.Replace("BASE64_DE_32_BYTES_ALEATORIOS", $encryptionKey)
 $script18 = $script18.Replace("TELEFONE_NORMALIZADO_DA_CONTA_OWNER", $ownerPhone)
 $script18 = $script18.Replace("SUBSTITUA_POR_SENHA_REST_FORTE", $restPassword)
 $script18 = $script18.Replace(':local adminCIDRs "10.77.77.0/24"', ':local adminCIDRs "' + $adminCidr + '"')
-$script18 = $script18.Replace(':local enableExternalRuntime "NO"', ':local enableExternalRuntime "' + $runtimeEnabled + '"')
+$script18 = $script18.Replace(':local enableInternalRuntime "NO"', ':local enableInternalRuntime "' + $runtimeEnabled + '"')
 
 if ($script10.Contains("SUBSTITUA-POR-SENHA-ALEATORIA-FORTE") -or
     $script18.Contains("BASE64_DE_32_BYTES_ALEATORIOS") -or
@@ -106,7 +106,7 @@ Write-Host "2) Envie/import 10-rest-user.local.rsc; ele contem a senha REST gera
 Write-Host "3) Importe 14-export-api-cert-template.rsc para exportar api.crt/api.key."
 Write-Host "4) Envie/import 18-create-local-container.local.rsc somente depois de revisar todos os pre-requisitos."
 if ($runtimeEnabled -ne "YES") {
-    Write-Host "BLOQUEIO mantido: enableExternalRuntime=NO. Nenhum Container sera criado por esse arquivo." -ForegroundColor Yellow
+    Write-Host "BLOQUEIO mantido: enableInternalRuntime=NO. Nenhum Container sera criado por esse arquivo." -ForegroundColor Yellow
 } else {
     Write-Host "Opt-in YES habilitado pelo operador. O script ainda valida ext4, espaco, certificados, rede e usuario REST." -ForegroundColor Yellow
 }
