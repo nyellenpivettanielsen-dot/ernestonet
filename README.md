@@ -166,3 +166,7 @@ O CI desta revisão terminou com sucesso: verificação de JavaScript, guarda de
 ### Assistente gráfico Windows
 
 Existe agora uma primeira aplicação WinForms/.NET 8 em `installer/windows/`. Ela oferece conexão REST/HTTPS com validação TLS e diagnóstico somente leitura. **Ainda não é o instalador de produção:** não faz alterações no MikroTik e não instala o ErnestoNet. A CI compila a versão Windows x64; a liberação depende dos bloqueadores arquiteturais e dos testes físicos descritos em `docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md`.
+
+### Decisão de runtime e instalador Windows
+
+O assistente gráfico Windows inicial está em `installer/windows/` e permanece em modo de diagnóstico somente leitura. A instalação de produção está bloqueada: o runtime Container existente depende de armazenamento USB, mas o requisito final exige USB apenas como backup opcional; a NAND do E50UG não foi aprovada como volume Container. A decisão e as opções estão em `docs/ARCHITECTURE-DECISION-USB-OPTIONAL.md`. A CI compila o executável Windows x64 e publica um artefato de prévia, não um instalador de produção.
