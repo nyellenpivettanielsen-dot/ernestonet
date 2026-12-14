@@ -1,0 +1,34 @@
+name: ernestonet-consolidation
+
+on:
+  push:
+    branches: [integration/ernestonet-consolidation]
+    paths:
+      - "routeros/30-native-capability-audit.rsc"
+      - "routeros/31-native-primitives-probe.rsc"
+      - "docs/CONSOLIDATION-DECISIONS.md"
+      - "docs/INSTALLER-STATE-MACHINE.md"
+      - "docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md"
+      - "scripts/test-consolidation.sh"
+      - ".github/workflows/ernestonet-consolidation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "routeros/**"
+      - "docs/CONSOLIDATION-DECISIONS.md"
+      - "docs/INSTALLER-STATE-MACHINE.md"
+      - "docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md"
+      - "scripts/test-consolidation.sh"
+      - ".github/workflows/ernestonet-consolidation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate selective consolidation assets
+        run: bash scripts/test-consolidation.sh
