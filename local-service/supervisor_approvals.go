@@ -34,6 +34,7 @@ type supervisorProposal struct {
 	ExpiresAt   time.Time         `json:"expires_at"`
 	ReviewedBy  string            `json:"reviewed_by,omitempty"`
 	ReviewedAt  time.Time         `json:"reviewed_at,omitempty"`
+	ExecutedAt  time.Time         `json:"executed_at,omitempty"`
 }
 
 type supervisorProposalStore struct {
@@ -230,7 +231,7 @@ func (s *supervisorProposalStore) FinishExecution(id, status, result string, now
 	old := p
 	p.Status = status
 	p.ExecutionResult = result
-	p.ReviewedAt = now.UTC()
+	p.ExecutedAt = now.UTC()
 	s.items[id] = p
 	if err := s.flushLocked(); err != nil { s.items[id] = old; return supervisorProposal{}, err }
 	return p, nil
