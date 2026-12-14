@@ -1,53 +1,53 @@
 # ErnestoNet Setup for Windows
 
-This folder contains the first executable Windows GUI foundation for the ErnestoNet installer.
+## Escopo da prévia 0.1.0
 
-## Current scope: diagnostic-only preview (0.1.0)
+Aplicação WinForms/.NET 8 para Windows 10/11, com interface em português. Esta versão é exclusivamente de diagnóstico:
 
-- Windows 10/11 WinForms application targeting .NET 8.
-- Portuguese interface.
-- Connects to RouterOS REST over HTTPS only.
-- Uses the operating system's normal TLS certificate and hostname validation. No insecure certificate bypass.
-- Performs GET-only inventory requests for identity, resources, routerboard, packages, device-mode, disks, container configuration, addresses, bridges, containers, HotSpot and management services.
-- Displays only allow-listed inventory fields and permits exporting the sanitized diagnostic report as a local text file.
-- Prompts for credentials locally, keeps them only in process memory for the diagnostic, and clears the password field afterward.
-- Does not save credentials, change RouterOS settings, transfer portal files, install a container, alter firewall/network configuration, or enable payment processing.
-- Explicitly reports that installation is blocked until a local runtime without mandatory USB storage is approved and physically validated on the E50UG.
+- Conexão RouterOS REST somente por HTTPS, com validação padrão de certificado e hostname.
+- Inventário por GET, sem alterações no roteador.
+- Relatório sanitizado com allow-list de campos e exportação local em TXT.
+- Credenciais solicitadas durante a execução; senha removida do campo após a consulta.
+- Preferência de armazenamento Automático / Interno / Externo registrada apenas para planejamento.
 
-## Build
+**Não é um instalador de produção.** Não gera bootstrap, não envia comandos, não transfere arquivos, não instala Container, não configura rede/HotSpot/WireGuard, não executa backup/rollback e não habilita pagamentos. A escolha de armazenamento nesta versão não mede nem provisiona mídia.
 
-On Windows with the .NET 8 SDK:
+## Build local
+
+Com .NET 8 SDK no Windows:
 
 ```powershell
 dotnet publish installer/windows/ErnestoNet.Setup.csproj -c Release -r win-x64 --self-contained true
 ```
 
-The self-contained single-file executable is emitted under:
+Executável em:
 `installer/windows/bin/Release/net8.0-windows/win-x64/publish/`
 
-## Connection requirements
+## Requisitos de conexão
 
-The RouterOS REST service must already be enabled over HTTPS and reachable from the PC. The DNS name entered in the app must match a certificate trusted by Windows. The application intentionally refuses invalid, expired, self-signed-untrusted, or hostname-mismatched certificates. If secure management is not enabled, the production installer may provide at most one authenticated bootstrap command to establish the secure channel. Preview 0.1.0 does not generate or execute that command and does not weaken router security.
+O serviço REST do RouterOS precisa estar previamente habilitado em HTTPS e acessível pelo computador. O certificado apresentado precisa ser confiável pelo Windows e corresponder ao nome DNS/IP utilizado. A prévia não ignora erros TLS. Não desative a validação de certificado nem exponha a administração do roteador na WAN para fazer o teste.
 
-## Important limitations
+## Artefato CI para avaliação
 
-This is not yet the one-click production installer. It is a GUI shell and safe read-only connection/audit implementation. Installation phases, external backup verification, immutable release download/signature verification, runtime provisioning, atomic portal staging, checkpoints, rollback, health checks, and E50UG physical acceptance tests remain unimplemented. Do not distribute this preview as a production installer.
+- Execução validada: [GitHub Actions #49273813566](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49273813566)
+- Artefato: `ErnestoNet-Setup-preview-win-x64`
+- Retenção informada pelo GitHub: até 28/12/2026.
+- SHA-256 do ZIP do artefato: `0edf1706b1df5a45966f8be96fe850071cffcce4252afd0e7411484a5e43c253`.
 
+O arquivo é uma prévia sem assinatura digital. Baixe somente do workflow oficial e confira o hash após obter o ZIP. Não use em ambiente de produção nem informe credenciais em computador não confiável.
 
-## CI artifact
+## Meta do instalador completo
 
-The `ernestonet-consolidation` workflow uploads `ErnestoNet.Setup.exe` as the short-lived artifact `ErnestoNet-Setup-preview-win-x64` (14-day retention). This is an unsigned diagnostic preview, not a production installer or stable release. Download it from the successful workflow run's Artifacts section.
+O produto final deverá minimizar a intervenção do cliente: abrir o assistente, conectar e autenticar, revisar diagnóstico/backup/plano e confirmar a instalação. No máximo um bootstrap autenticado poderá ser necessário quando o canal seguro ainda não estiver habilitado. Depois disso, as fases de instalação deverão ser automáticas, com preservação da configuração, checkpoints, validação e rollback.
 
-## Target installation experience: one-command bootstrap
+A implementação ainda precisa cobrir descoberta da topologia, plano de mudanças, backup verificável, download imutável, integridade/assinatura, runtime aprovado, staging atômico, certificados, HotSpot, portal, backend, WireGuard, health checks e recuperação. Nenhuma etapa deverá contornar autenticação ou abrir serviços administrativos na WAN.
 
-The product target permits at most one manually copied bootstrap command in RouterOS Terminal, only when needed to establish the authenticated installation channel. The command must be generated for an immutable release, validate HTTPS and bootstrap authenticity, contain no secrets, and perform no destructive or broad configuration changes itself. After it succeeds, ErnestoNet Setup must automatically inventory, back up, plan, configure the complete required MikroTik network/service stack, deploy only the minimum production package, validate, and offer rollback. No further manual commands or imports are allowed. This target is specified but not implemented in preview 0.1.0.
+## Perfis de armazenamento
 
-The installer must plan and configure required WAN/LAN, bridge, addressing, DHCP, DNS, NTP, routes, NAT, firewall, management access, approved runtime, certificates, HotSpot, Walled Garden, portal, backend, and WireGuard according to the actual router topology. It must preserve existing settings, show a create/reuse/adjust/preserve plan, and stop on ambiguous conflicts. Administrative services must never be exposed to the WAN.
+O produto terá:
+- **Interno:** sem USB, permitido apenas se capacidade, margem para atualizações, I/O, persistência, reboot e recuperação forem aprovados no modelo/versão.
+- **Externo:** USB ou SSD compatível, de qualquer fabricante/modelo que passe nos testes de filesystem, espaço, desempenho, estabilidade, montagem no boot e recuperação.
 
-## Current limitation
+Não existe exigência de marca Kingston nem de outro fabricante. Capacidade nominal ou marca não substituem medições. O instalador não deve formatar, apagar ou mover dados sem plano, backup verificado e confirmação explícita.
 
-This is not yet the one-command-assisted production installer. Bootstrap generation/execution, full router configuration, external backup verification, immutable release download/signature verification, runtime provisioning, minimal package staging, checkpoints, rollback, health checks, and E50UG physical acceptance tests remain unimplemented. Do not distribute preview 0.1.0 as a production installer.
-
-## Storage selection target
-
-The product supports two runtime storage profiles: internal storage without USB, and optional external USB/SSD. The setup assistant will detect and measure both, offer Automatic / Internal / External, and only enable a profile after validating usable capacity, update headroom, I/O, persistence, reboot and restore. External storage is not a universal prerequisite. This diagnostic preview exposes a preference selector for planning only; it does not provision or alter storage. See [STORAGE-PROFILES.md](../../docs/STORAGE-PROFILES.md).
+Consulte [Perfis de armazenamento](../../docs/STORAGE-PROFILES.md) e [roteiro de implementação sem hardware](../../docs/OFFLINE-IMPLEMENTATION-ROADMAP.md).
