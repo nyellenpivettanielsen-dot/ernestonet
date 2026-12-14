@@ -121,6 +121,9 @@ func (s *supervisorProposalStore) Create(operation string, parameters map[string
 	if len(s.items) >= 1000 {
 		return supervisorProposal{}, errors.New("fila de aprovação cheia")
 	}
+	if _, exists := s.items[p.ID]; exists {
+		return supervisorProposal{}, errors.New("colisão de identificador; tente novamente")
+	}
 	s.items[p.ID] = p
 	if err := s.flushLocked(); err != nil {
 		delete(s.items, p.ID)
@@ -143,17 +146,21 @@ func (s *supervisorProposalStore) Review(id, reviewer string, approve bool, now 
 		return p, errors.New("proposta não está pendente")
 	}
 	if !now.Before(p.ExpiresAt) {
+		old := p
 		p.Status = "expired"
 		s.items[id] = p
 		if err := s.flushLocked(); err != nil {
+			s.items[id] = old
 			return supervisorProposal{}, err
 		}
 		return p, errors.New("proposta expirada")
 	}
 	if p.PayloadHash != proposalPayloadHash(p.Operation, p.Parameters) {
+		old := p
 		p.Status = "invalidated"
 		s.items[id] = p
 		if err := s.flushLocked(); err != nil {
+			s.items[id] = old
 			return supervisorProposal{}, err
 		}
 		return p, errors.New("conteúdo da proposta foi alterado; autorização cancelada")
@@ -168,8 +175,10 @@ func (s *supervisorProposalStore) Review(id, reviewer string, approve bool, now 
 	}
 	p.ReviewedBy = reviewer
 	p.ReviewedAt = now.UTC()
+	old := s.items[id]
 	s.items[id] = p
 	if err := s.flushLocked(); err != nil {
+		s.items[id] = old
 		return supervisorProposal{}, err
 	}
 	return p, nil
