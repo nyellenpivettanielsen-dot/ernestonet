@@ -1,6 +1,6 @@
 # ErnestoNet - DOWNLOAD DE TODOS OS ARQUIVOS DO INSTALADOR
 # Alvo: MikroTik hEX Refresh E50UG / RouterOS 7.x.
-# Este bootstrap SOMENTE prepara uma pasta de staging no USB e baixa arquivos.
+# Este bootstrap prepara staging e inicia o preflight seguro ao final.
 # Nao altera rede, firewall, Hotspot, Container, certificados ou usuarios;
 # nao formata o USB nem remove arquivos fora da pasta de staging gerenciada.
 # Fonte imutavel: commit 6915ed16cfd7f67f77cefdba606027fbb21e6aab.
@@ -51,7 +51,8 @@
 :put "============================================================"
 :put ("ERNESTONET: " . $total . " arquivos baixados.")
 :put ("Pasta: " . $base)
-:put "Download concluido. NENHUMA configuracao foi aplicada."
-:put "Consulte docs/ONE-COMMAND-INSTALL.md no repositorio antes de executar qualquer modulo."
-:put "Nao importe todos os .rsc em lote: Device Mode, rede, certificados e Container exigem etapas e confirmacoes."
+:put "Download concluido. Iniciando preflight seguro."
+:put "O orquestrador nao altera rede, firewall, Hotspot ou Container nesta fase."
+/import file-name=($base . "/routeros/INSTALAR-ERNESTONET.rsc")
+:put "Preflight concluido. Confira INSTALL-STATE.txt na pasta de staging."
 :put "============================================================"
