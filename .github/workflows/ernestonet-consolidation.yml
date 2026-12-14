@@ -15,6 +15,7 @@ on:
       - "docs/USB-RUNTIME-AND-BACKUP-PLAN.md"
       - "docs/PLANO-INSTALADOR-SIMPLES.md"
       - "docs/PHYSICAL-PREFLIGHT-TEST.md"
+      - "docs/STORAGE-PROFILES.md"
       - "INSTALAR.md"
       - "README.md"
       - "scripts/test-consolidation.sh"
