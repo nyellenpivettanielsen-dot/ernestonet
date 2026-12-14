@@ -14,7 +14,7 @@ grep -q 'veth-pix' "$installer"
 grep -q 'flash/ernestonet' "$installer"
 grep -q 'free-hdd-space' "$installer"
 grep -q 'internalReady' "$installer"
-grep -q 'flash/ernestonet/rootfs' routeros/18-create-local-container-template.rsc
+grep -q 'local appRoot "flash/ernestonet"' routeros/18-create-local-container-template.rsc
 grep -q 'Nenhuma midia removivel detectada' routeros/23-usb-storage-preflight.rsc
 ! grep -q 'usb1-part1' routeros/16-create-local-directories-template.rsc
 ! grep -q 'usb1-part1' routeros/18-create-local-container-template.rsc
