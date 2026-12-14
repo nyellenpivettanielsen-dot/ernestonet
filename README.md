@@ -18,9 +18,11 @@ O portal e o serviço de pagamento são executados localmente no MikroTik. Não 
 
 ## Instalação
 
-**O instalador de entrada ainda não executa a instalação completa.** O arquivo `routeros/INSTALAR-ERNESTONET.rsc` continua sendo diagnóstico somente leitura. Não o confunda com o futuro instalador automático.
+**Agora existe um comando único para baixar os arquivos diretamente no MikroTik**, sem enviar scripts individualmente pelo WinBox. Consulte [Instalação com um único comando](docs/ONE-COMMAND-INSTALL.md).
 
-O alvo da próxima versão do instalador é uma instalação limpa no E50UG:
+Esse comando baixa o bootstrap e 34 scripts/arquivos estáticos do portal para o USB por HTTPS com validação de certificado. **Ele apenas prepara os arquivos; ainda não aplica a configuração completa.** O arquivo `routeros/INSTALAR-ERNESTONET.rsc` continua sendo diagnóstico somente leitura.
+
+O alvo da próxima etapa é transformar essa preparação em um instalador orquestrado, com checkpoints, retomada e confirmação física, para uma instalação limpa no E50UG:
 - WAN em `ether1`, cliente DHCP;
 - LAN em `ether2`–`ether5`, bridge `bridge`;
 - gateway LAN `192.168.88.1/24`, DHCP e NAT;
@@ -72,6 +74,7 @@ O CI publica/verifica build ARMv5, mas CI verde não equivale a homologação no
 
 ## Documentação
 
+- [Instalação com um único comando](docs/ONE-COMMAND-INSTALL.md)
 - [Instalação controlada](docs/DEPLOYMENT.md)
 - [Estado de implementação](docs/IMPLEMENTATION-STATUS.md)
 - [Matriz de requisitos](docs/REQUIREMENTS-MATRIX.md)
