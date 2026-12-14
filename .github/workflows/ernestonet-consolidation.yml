@@ -49,3 +49,10 @@ jobs:
           dotnet-version: 8.0.x
       - name: Build self-contained Windows GUI
         run: dotnet publish installer/windows/ErnestoNet.Setup.csproj -c Release -r win-x64 --self-contained true
+      - name: Upload Windows diagnostic preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ErnestoNet-Setup-preview-win-x64
+          path: installer/windows/bin/Release/net8.0-windows/win-x64/publish/ErnestoNet.Setup.exe
+          if-no-files-found: error
+          retention-days: 14
