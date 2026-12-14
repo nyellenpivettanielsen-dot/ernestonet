@@ -1,8 +1,8 @@
-# Plano de runtime e backup externo do ErnestoNet
+# Plano do perfil externo opcional e backup do ErnestoNet
 
 ## Estado desta proposta
 
-Esta documentação registra a avaliação do armazenamento atualmente conectado ao hEX Refresh. **Não autoriza formatar, particionar, apagar, mover ou gravar arquivos no dispositivo.** Nenhum comando de implantação deve ser executado com base apenas neste plano.
+Esta documentação descreve o perfil externo, que é opcional, e a avaliação da unidade atualmente conectada ao hEX Refresh. Se nenhuma unidade estiver conectada, o instalador deve avaliar o perfil interno separadamente. **Não autoriza formatar, particionar, apagar, mover ou gravar arquivos no dispositivo.**
 
 ## Diagnóstico físico já observado
 
