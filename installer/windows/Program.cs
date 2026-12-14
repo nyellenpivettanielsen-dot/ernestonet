@@ -137,6 +137,10 @@ internal sealed class SetupForm : Form
             ("system/identity", "Identidade"),
             ("system/resource", "Recursos e versão"),
             ("system/routerboard", "Placa / hardware"),
+            ("system/package", "Pacotes instalados"),
+            ("system/device-mode", "Modo do dispositivo"),
+            ("disk", "Discos e armazenamento"),
+            ("container/config", "Configuração global de Container"),
             ("ip/address", "Endereços IP"),
             ("interface/bridge", "Bridges"),
             ("container", "Containers"),
@@ -184,7 +188,8 @@ internal sealed class SetupForm : Form
         sb.AppendLine("DECISÃO: instalação automática BLOQUEADA nesta versão.");
         sb.AppendLine("Motivo: runtime local sem dependência obrigatória de USB ainda não foi homologado no E50UG.");
         sb.AppendLine("Nenhuma configuração foi criada, removida ou modificada.");
-        sb.AppendLine("Próxima etapa: homologar armazenamento/runtime e implementar backup, staging, instalação e rollback.");
+        sb.AppendLine("Próxima etapa: resolver a arquitetura de runtime compatível com USB opcional e homologá-la fisicamente.");
+        sb.AppendLine("Observação: o RouterOS recomenda disco externo para Containers e desaconselha volumes na memória interna.");
         return sb.ToString();
     }
 
