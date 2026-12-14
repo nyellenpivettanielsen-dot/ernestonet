@@ -8,7 +8,8 @@ This folder contains the first executable Windows GUI foundation for the Ernesto
 - Portuguese interface.
 - Connects to RouterOS REST over HTTPS only.
 - Uses the operating system's normal TLS certificate and hostname validation. No insecure certificate bypass.
-- Performs GET-only inventory requests for identity, resources, routerboard, addresses, bridges, containers, HotSpot and management services.
+- Performs GET-only inventory requests for identity, resources, routerboard, packages, device-mode, disks, container configuration, addresses, bridges, containers, HotSpot and management services.
+- Displays only allow-listed inventory fields and permits exporting the sanitized diagnostic report as a local text file.
 - Prompts for credentials locally, keeps them only in process memory for the diagnostic, and clears the password field afterward.
 - Does not save credentials, change RouterOS settings, transfer portal files, install a container, alter firewall/network configuration, or enable payment processing.
 - Explicitly reports that installation is blocked until a local runtime without mandatory USB storage is approved and physically validated on the E50UG.
