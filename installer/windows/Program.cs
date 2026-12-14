@@ -92,7 +92,7 @@ internal sealed class SetupForm : Form
         output.Text =
             "Bem-vindo ao ErnestoNet Setup.\r\n\r\n" +
             "Esta versão inicial executa somente diagnóstico de leitura pela API REST HTTPS do RouterOS.\r\n" +
-            "Ela não altera configurações, não instala arquivos e não inicia pagamentos.\r\n" +
+            "Ela não altera configurações persistentes, não instala Container e não inicia pagamentos.\r\n" +\r\n            "A exportação opcional cria e remove um arquivo temporário de configuração sem senhas.\r\n" +
             "O produto terá perfis interno e externo; a escolha nesta prévia é somente informativa.\r\n\r\n" +
             "Use o nome DNS coberto por um certificado TLS confiável no roteador. " +
             "Certificados inválidos ou nomes divergentes serão rejeitados; a validação TLS nunca é desativada.";
