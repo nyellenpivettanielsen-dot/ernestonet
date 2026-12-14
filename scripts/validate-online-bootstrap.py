@@ -37,8 +37,8 @@ if "check-certificate=yes" not in source:
     errors.append("download HTTPS sem validacao obrigatoria de certificado")
 if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/6915ed16cfd7f67f77cefdba606027fbb21e6aab/" not in source:
     errors.append("origem nao esta fixada no commit esperado")
-if "/import " in source:
-    errors.append("bootstrap nao pode importar/executar os modulos baixados")
+if ':import file-name=($base . "/routeros/INSTALAR-ERNESTONET.rsc")' not in source and '/import file-name=($base . "/routeros/INSTALAR-ERNESTONET.rsc")' not in source:
+    errors.append("bootstrap deve iniciar somente o orquestrador de preflight apos os downloads")
 
 for forbidden in ("/ip address add", "/ip firewall", "/interface bridge add",
                   "/container add", "/system device-mode update", "/certificate import",
