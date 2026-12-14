@@ -1,6 +1,6 @@
 # ErnestoNet
 
-> **Prévia de desenvolvimento — não é instalador de produção.** O projeto está sendo preparado para o MikroTik hEX Refresh E50UG / RouterOS 7.20.8. A interface Windows atualmente faz diagnóstico somente leitura por HTTPS. Ela não instala, não altera o roteador e não habilita pagamentos.
+> **Prévia de desenvolvimento — não é instalador de produção.** O projeto está sendo preparado para o MikroTik hEX Refresh E50UG / RouterOS 7.20.8. A GUI Windows ainda executa somente diagnóstico por HTTPS. Ela não instala nem altera o roteador.
 
 O ErnestoNet é um portal cativo para comercialização e gestão de acesso Wi-Fi por pagamento. A arquitetura-alvo mantém o serviço, os dados operacionais e o portal no próprio MikroTik, sem VPS ou banco de dados de aplicação externo.
 
@@ -8,16 +8,13 @@ O ErnestoNet é um portal cativo para comercialização e gestão de acesso Wi-F
 
 - Branch de integração: `integration/ernestonet-consolidation`.
 - PR #12: aberta como Draft, não mesclada em `main`.
-- Commit validado: `5db1f3dbff0fcd759c73a7f589164b3d1d9e4bdd`.
-- CI de consolidação: compilação Windows x64 e verificações estáticas concluídas com sucesso.
-- CI do serviço: testes, análise estática, cross-build ARMv5 e construção da imagem concluídos com sucesso.
-- Esses resultados validam etapas automatizadas de build; não substituem testes no E50UG físico.
+- Último commit desta atualização: `888debaba622e405c146dc10e2617a3bc6ac26bf`.
+- CI #155 (`d80cdefe25e32162216aa68f2ea39ec234a16be9)): jobs de segurança, construção do payload Container ARMv5, build Windows com o payload embutido e testes .NET concluíram com sucesso.
+- O commit seguinte adicionou `go test ./...` e `go vet ./...` ao build do serviço; essa execução precisa terminar antes de considerar essa nova verificação aprovada.
+- CI verde valida somente as etapas executadas no pipeline; não substitui teste no E50UG físico.
 
-## Funcionalidades do produto previstas/implementadas no código
+## Requisitos comerciais
 
-O repositório contém o portal e o backend para evoluir o fluxo de cadastro, autenticação, sessão HotSpot, planos, cobrança e administração. A presença de código não significa que o fluxo esteja instalado ou homologado no roteador.
-
-Requisitos comerciais:
 - Plano padrão de R$ 15,00 por 30 dias, com preço e duração configuráveis pelo owner.
 - Até três dispositivos por conta.
 - Janela inicial de 10 minutos por dispositivo para acessar o portal e concluir a compra.
@@ -26,93 +23,86 @@ Requisitos comerciais:
 - Owner pode promover administradores com permissões limitadas e acesso gratuito.
 - Gerenciamento remoto protegido por WireGuard; não expor painel ou serviços de administração diretamente na WAN.
 
-## Instalador Windows — prévia 0.1.0
+A presença de código no repositório não significa que o fluxo esteja instalado ou homologado no roteador.
+
+## Instalador Windows — estado da versão 0.2.0
 
 A aplicação em `installer/windows/` é uma GUI WinForms/.NET 8 para Windows 10/11.
 
-O que ela faz:
-- Conecta ao RouterOS REST exclusivamente por HTTPS, com validação normal de certificado e hostname.
-- Consulta inventário por operações GET, sem alterar configurações.
-- Exibe relatório sanitizado e permite salvá-lo como TXT.
-- Solicita credenciais localmente e limpa o campo de senha após o diagnóstico.
-- Permite registrar uma preferência de planejamento: Automático, Interno ou Externo.
+O CI #155 comprovou que:
+- A imagem do serviço pode ser construída para `linux/arm/v5`.
+- O TAR Docker-archive e o manifesto JSON com SHA-256 são produzidos juntos.
+- O build Windows recebe esses arquivos e os incorpora como recursos internos do EXE.
+- O build do EXE e os testes .NET do avaliador de armazenamento e planejador passaram.
 
-O que ela **não** faz:
-- Não executa bootstrap, instalação, transferência de arquivos ou configuração do RouterOS.
-- Não provisiona Container, armazenamento, rede, HotSpot, certificados ou WireGuard.
-- Não executa backup nem rollback.
-- Não ativa portal, gateways ou pagamentos.
-- A preferência de armazenamento é apenas registrada no relatório; não mede nem provisiona os dispositivos nesta prévia.
+O código `ContainerBundle` valida plataforma, nome e SHA-256 e consegue extrair o payload para staging **no computador Windows**.
 
-### Baixar a prévia de diagnóstico
+**Limite crítico:** a GUI ainda faz somente operações GET no RouterOS. Ela ainda não transfere o TAR, não importa o Container, não executa comandos de configuração, não faz backup/rollback e não ativa o HotSpot. O payload embutido não significa que o Container será instalado automaticamente no roteador.
 
-O build Windows mais recente validado pelo CI está disponível como artefato temporário do GitHub Actions:
+### Prévia de diagnóstico já publicada
 
-- [Baixar ErnestoNet.Setup.exe — Release 0.1.0 (diagnóstico)](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/setup-preview-0.1.0-122/ErnestoNet.Setup.exe)
-- [Baixar SHA256SUMS.txt](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/setup-preview-0.1.0-122/SHA256SUMS.txt)
-- [Ver release e notas](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/tag/setup-preview-0.1.0-122)
-- [Execução CI que gerou o pacote](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49276795983)
-- SHA-256 do ZIP do artefato: `0edf1706b1df5a45966f8be96fe850071cffcce4252afd0e7411484a5e43c253`
-- Validade do artefato: até 28/12/2026, conforme retenção do GitHub Actions.
+A única release publicada continua sendo a prévia 0.1.0, sem Container embutido e somente para diagnóstico:
 
-É uma prévia sem assinatura digital, apenas para avaliação do diagnóstico. Não inserir credenciais em computadores não confiáveis. O serviço REST/HTTPS do roteador precisa estar previamente habilitado e acessível; não desative a validação TLS.
+- [ErnestoNet.Setup.exe — Release 0.1.0](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/setup-preview-0.1.0-122/ErnestoNet.Setup.exe)
+- [SHA256SUMS.txt](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/setup-preview-0.1.0-122/SHA256SUMS.txt)
+- [Notas da release](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/tag/setup-preview-0.1.0-122)
+
+O EXE 0.2.0 ainda não foi publicado como release. O artefato de CI #155 é temporário e não é um instalador de produção. Não usar a release 0.1.0 para tentar instalar o ErnestoNet.
 
 ## Perfis de armazenamento
 
-O produto terá dois perfis, ambos condicionados a testes objetivos:
+O armazenamento externo é opcional. A escolha entre interno e externo depende de medições reais, não de marca.
 
-1. **Interno (sem USB):** runtime e dados persistentes no armazenamento interno, somente se capacidade, margem para atualizações, I/O, persistência e recuperação forem aprovados para o modelo/versão.
-2. **Externo (USB/SSD):** runtime e dados em unidade externa compatível, após validar filesystem, espaço, desempenho, estabilidade, montagem no boot e recuperação.
+1. **Interno (sem USB):** só aprovar se capacidade, margem para atualizações, I/O, persistência, reboot e recuperação forem demonstrados.
+2. **Externo (USB/SSD):** só aprovar após validar filesystem, espaço, desempenho, estabilidade, montagem no boot e recuperação.
 
-O armazenamento externo é opcional. **Não há exigência de marca: Kingston não é requisito.** Podem ser avaliados dispositivos USB ou SSD de diferentes fabricantes e modelos. A compatibilidade é determinada pelas características medidas e pelos testes, não pelo nome comercial. Não formatar automaticamente nem mover dados sem backup verificado e confirmação explícita.
+Não formatar, migrar ou mover dados automaticamente. Toda operação que possa sobrescrever dados exige backup independente verificado e confirmação explícita. Consulte [docs/STORAGE-PROFILES.md](docs/STORAGE-PROFILES.md).
 
-A documentação oficial da MikroTik recomenda armazenamento externo de bom desempenho para Containers. Essa recomendação é um critério técnico importante, não uma regra para exigir uma marca específica nem uma comprovação de que todo dispositivo externo será compatível. O perfil interno também não deve ser considerado aprovado antes dos testes.
+## O que ainda falta antes do teste de instalação física
 
-Consulte [docs/STORAGE-PROFILES.md](docs/STORAGE-PROFILES.md).
+### Implementação sem o MikroTik físico
+1. Integrar o inventário RouterOS a modelos tipados e ao planejador; a GUI ainda não usa o planejador para gerar/aplicar plano real.
+2. Implementar backup binário/export, cópia independente para o PC e verificação de restauração.
+3. Implementar transporte autenticado do pacote embutido até o RouterOS e importação controlada do Container, sem substituir o Container existente por padrão.
+4. Implementar máquina de estados, checkpoints, idempotência, logs sanitizados e rollback.
+5. Integrar a avaliação de armazenamento à coleta real e à GUI; hoje a avaliação é lógica/offline, não mede o dispositivo.
+6. Implementar configuração RouterOS segura e idempotente para recursos ausentes/compatíveis, com bloqueio de conflitos.
+7. Testar serviço Go, API, autenticação, pagamentos sandbox e recuperação de falhas.
+8. Publicar uma release de teste somente depois que os gates de build e segurança passarem.
 
-## O que ainda falta
-
-### Pode avançar sem o MikroTik físico
-1. **Primeira base implementada:** `installer/windows/StorageAssessment.cs` calcula espaço requerido e classifica medições como PASS / FAIL / INCONCLUSIVE, incluindo filesystem, leitura/escrita, persistência, reboot, estabilidade e limites de desempenho configuráveis. O teste automatizado está em `installer/windows.tests/`. Ainda não está conectado ao coletor RouterOS nem à interface; portanto, não mede o roteador nem libera instalação.
-2. Implementar planejamento de instalação, inventário tipado, validação de pré-requisitos e relatórios de conflito.
-3. Implementar download imutável, verificação de hash/assinatura e staging local do pacote.
-4. Implementar máquina de estados, checkpoints, idempotência, logs sanitizados e recuperação de falhas.
-5. Desenvolver backup/restore e rollback com testes automatizados em ambiente simulado.
-6. Ampliar testes unitários, integração, segurança, build Windows e cross-build ARMv5.
-7. Corrigir documentação, instruções de teste e processo de release.
-
-### Exige o MikroTik E50UG físico
-1. Medir e homologar os perfis interno e externo, incluindo reboot, power-cycle, espaço e I/O.
-2. Validar Container ARMv5, rede, TLS e comunicação REST.
-3. Instalar e testar HotSpot, DNS/DHCP, portal e sessões.
-4. Testar backup e restauração em situação real, incluindo interrupção durante atualização.
-5. Homologar WireGuard e acesso remoto seguro.
-6. Testar Mercado Pago em sandbox e InfinitePay conforme as condições do provedor.
-7. Fazer testes prolongados de CPU, RAM, armazenamento, sessões e reconciliação de pagamentos.
+### Homologação obrigatória no E50UG físico
+1. Validar acesso HTTPS/REST com TLS normal.
+2. Medir NAND e USB/SSD sem formatar nem mover dados.
+3. Confirmar estado/saúde do Container existente e provar a estratégia de reutilização.
+4. Testar backup e restauração, inclusive interrupção durante atualização.
+5. Testar rede, HotSpot, DNS/DHCP, portal, sessões e reinicialização.
+6. Homologar WireGuard e acesso remoto seguro.
+7. Testar gateways em sandbox e fazer testes prolongados de CPU, RAM, armazenamento e sessões.
 
 ## Alvo inicial e limites
 
 - Hardware inicial: MikroTik hEX Refresh E50UG.
 - RouterOS alvo: 7.20.8 Long-term.
 - CPU EN7562CT: usar imagem ARM32v5 para Container.
-- O suporte a outros modelos e versões não deve ser presumido.
-- Não executar scripts antigos nem substituir Container/rootfs, bridges, VETH, NAT, certificados ou dados existentes sem diagnóstico, backup verificado e plano aprovado.
+- Não presumir suporte a outros modelos/versões.
+- O Container `ernestonet` já existente deve ser inspecionado e reutilizado se íntegro/compatível. Não recriar, sobrescrever ou apagar automaticamente.
+- Não alterar bridges, VETH, NAT, certificados, serviços ou dados existentes sem diagnóstico, backup verificado e plano aprovado.
 
 ## Documentação
 
 - [Instalação e estado atual](INSTALAR.md)
 - [Perfis de armazenamento](docs/STORAGE-PROFILES.md)
-- [Plano de execução sem hardware e critérios de homologação](docs/OFFLINE-IMPLEMENTATION-ROADMAP.md)
-- [Requisitos do instalador gráfico](docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md)
-- [Máquina de estados do instalador](docs/INSTALLER-STATE-MACHINE.md)
+- [Plano de execução sem hardware](docs/OFFLINE-IMPLEMENTATION-ROADMAP.md)
+- [Requisitos do instalador](docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md)
+- [Máquina de estados](docs/INSTALLER-STATE-MACHINE.md)
 - [Pré-diagnóstico físico](docs/PHYSICAL-PREFLIGHT-TEST.md)
-- [Decisões de consolidação](docs/CONSOLIDATION-DECISIONS.md)
+- [Plano do pacote 0.2](docs/INSTALLER-V0.2-PLAN.md)
 - [PR #12](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/pull/12)
 
 ## Política de segurança
 
 - Nunca commitar senhas, tokens, chaves privadas, exports sensíveis ou dados de clientes.
-- Não desativar validação TLS para facilitar conexão.
+- Não desativar validação TLS.
 - Não expor RouterOS REST, WinBox, SSH ou painel administrativo diretamente na WAN.
 - Não formatar unidades nem sobrescrever dados automaticamente.
 - Não aceitar pagamentos reais antes da homologação física e dos provedores.
