@@ -27,7 +27,7 @@ Cole esta linha inteira no Terminal do WinBox:
 1. Baixa o bootstrap por HTTPS com validação de certificado.
 2. Confere modelo E50UG, RouterOS 7.x, USB montado e espaço livre.
 3. Baixa 35 arquivos RouterOS e do portal, incluindo `alogin.html`, de um commit fixo do repositório.
-4. Organiza os arquivos em `usb1-part1/ernestonet-installer-64df55f/`.
+4. Organiza os arquivos em `usb1-part1/ernestonet-installer-01d891f/`.
 5. Mostra a quantidade baixada e o caminho da pasta.
 
 A pasta contém os scripts e arquivos estáticos necessários para as próximas fases. O computador não precisa fazer upload individual pelo WinBox.
@@ -45,11 +45,11 @@ O serviço Container ARMv5 também não é baixado por este bootstrap: o RouterO
 - **USB não montado:** confira `/disk print detail`; não formate o disco.
 - **Pouco espaço:** libere espaço manualmente após conferir o conteúdo; o bootstrap não apaga arquivos.
 - **Falha TLS/certificado:** confira `/system clock print`, NTP, DNS e certificados confiáveis. Não desative a validação TLS.
-- **Download interrompido:** veja a pasta `ernestonet-installer-64df55f` no WinBox > Files e a mensagem de erro. Não execute módulos incompletos.
+- **Download interrompido:** veja a pasta `ernestonet-installer-01d891f` no WinBox > Files e a mensagem de erro. Não execute módulos incompletos.
 - **Modelo/RouterOS diferente:** pare; não tente forçar a instalação.
 
 ## Fonte e reprodutibilidade
 
-O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `64df55f0f3916adfb3e03e8b08a6aafff4399bf7`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
+O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `01d891f25b22ddc0522a87c34f67e2145e4fa8df`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
 
 Consulte também [Estado de implementação](IMPLEMENTATION-STATUS.md) e [Testes de aceitação](ACCEPTANCE-TESTS.md). CI verde não substitui teste físico no E50UG.
