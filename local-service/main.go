@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
+	"crypto/x509"
+	"encoding/pem"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/youmark/pkcs8"
 )
 
 type app struct {
@@ -55,6 +59,9 @@ func main() {
 	certFile := strings.TrimSpace(os.Getenv("TLS_CERT_FILE"))
 	keyFile := strings.TrimSpace(os.Getenv("TLS_KEY_FILE"))
 	if certFile == "" || keyFile == "" { log.Fatal("TLS_CERT_FILE and TLS_KEY_FILE are required") }
+	if err := prepareTLSKey(keyFile, os.Getenv("TLS_KEY_PASSPHRASE")); err != nil {
+		log.Fatalf("TLS private key: %v", err)
+	}
 
 	vault, err := newPasswordVault(strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY")))
 	if err != nil { log.Fatal(err) }
@@ -968,4 +975,44 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+
+// prepareTLSKey accepts both ordinary PEM private keys and MikroTik's
+// encrypted PKCS#8 PEM export. The decrypted key is kept only in process
+// memory; the original file on disk is never modified.
+func prepareTLSKey(keyFile, passphrase string) error {
+	keyPEM, err := os.ReadFile(keyFile)
+	if err != nil { return fmt.Errorf("read key file: %w", err) }
+	block, rest := pem.Decode(keyPEM)
+	if block == nil { return fmt.Errorf("invalid PEM private key") }
+	if len(strings.TrimSpace(string(rest))) != 0 { return fmt.Errorf("unexpected data after PEM private key") }
+	if block.Type != "ENCRYPTED PRIVATE KEY" {
+		return nil
+	}
+	if strings.TrimSpace(passphrase) == "" {
+		return fmt.Errorf("TLS_KEY_PASSPHRASE is required for encrypted PKCS#8 key")
+	}
+	parsed, err := pkcs8.ParsePKCS8PrivateKey(block.Bytes, []byte(passphrase))
+	if err != nil { return fmt.Errorf("cannot decrypt PKCS#8 key (check passphrase): %w", err) }
+	der, err := x509.MarshalPKCS8PrivateKey(parsed)
+	if err != nil { return fmt.Errorf("encode decrypted private key: %w", err) }
+	clearPEM := pem.EncodeToMemory(&pem.Block{Type:"PRIVATE KEY", Bytes:der})
+	pair, err := tls.X509KeyPair(mustReadCert(os.Getenv("TLS_CERT_FILE")), clearPEM)
+	if err != nil { return fmt.Errorf("certificate and private key do not match: %w", err) }
+	_ = pair
+	// Write the decrypted key to a private temporary file for net/http's
+	// ListenAndServeTLS loader, then point TLS_KEY_FILE to that file.
+	tmp, err := os.CreateTemp("", "ernestonet-tls-*.key")
+	if err != nil { return fmt.Errorf("create temporary TLS key: %w", err) }
+	if err := tmp.Chmod(0600); err != nil { tmp.Close(); os.Remove(tmp.Name()); return err }
+	if _, err := tmp.Write(clearPEM); err != nil { tmp.Close(); os.Remove(tmp.Name()); return err }
+	if err := tmp.Close(); err != nil { os.Remove(tmp.Name()); return err }
+	if err := os.Setenv("TLS_KEY_FILE", tmp.Name()); err != nil { os.Remove(tmp.Name()); return err }
+	return nil
+}
+
+func mustReadCert(path string) []byte {
+	b, _ := os.ReadFile(path)
+	return b
 }
