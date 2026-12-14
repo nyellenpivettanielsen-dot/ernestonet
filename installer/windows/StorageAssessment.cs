@@ -81,6 +81,26 @@ public static class StorageAssessment
             failed = true;
         }
 
+        if ((requirements.MinimumSequentialReadMBps ?? 0) < 0 ||
+            (requirements.MinimumSequentialWriteMBps ?? 0) < 0 ||
+            (requirements.MinimumIops ?? 0) < 0)
+        {
+            findings.Add("Limites mínimos de desempenho inválidos: valores negativos não são aceitos.");
+            failed = true;
+        }
+
+        if (!Enum.IsDefined(probe.Profile))
+        {
+            findings.Add("Perfil de armazenamento desconhecido.");
+            failed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(probe.FileSystem))
+        {
+            findings.Add("Identificação do filesystem ausente.");
+            inconclusive = true;
+        }
+
         long requiredBytes;
         try
         {
