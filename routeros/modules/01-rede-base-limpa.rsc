@@ -35,6 +35,21 @@
     /interface list member add list=WAN interface=ether1
 }
 
+# Aguarda a concessao DHCP e impede conflito entre a WAN e a LAN fixa.
+# Se o modem/ONT entregar 192.168.88.0/24, a configuracao para antes de criar a LAN.
+:delay 10s
+:local wanClient [/ip dhcp-client find where interface="ether1"]
+:if ([:len $wanClient] = 0) do={ :error "Cliente DHCP da WAN nao foi criado; nenhuma LAN foi configurada." }
+:local wanStatus [/ip dhcp-client get $wanClient status]
+:if ($wanStatus = "bound") do={
+    :local wanAddress [/ip dhcp-client get $wanClient address]
+    :if ([:pick $wanAddress 0 11] = "192.168.88.") do={
+        :error ("Conflito: WAN recebeu " . $wanAddress . ", dentro da LAN 192.168.88.0/24. Altere o endereco LAN antes de continuar.")
+    }
+} else={
+    :error ("WAN ainda nao recebeu lease DHCP (status: " . $wanStatus . "). Modulo interrompido antes de configurar a LAN; verifique modem/cabo e execute novamente.")
+}
+
 # LAN: ether2-ether5 agrupadas em uma bridge.
 :if ([:len [/interface bridge find where name="bridge"]] = 0) do={
     /interface bridge add name=bridge protocol-mode=rstp comment="ErnestoNet LAN bridge"
