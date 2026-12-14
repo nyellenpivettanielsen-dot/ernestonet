@@ -40,6 +40,9 @@ type app struct {
 	adminSessions *adminSessionStore
 	ownerPhone string
 	audit *auditLogger
+	mcpToken string
+	proposals *supervisorProposalStore
+	supervisorWriteEnabled bool
 }
 
 func main() {
@@ -72,6 +75,8 @@ func main() {
 	if err != nil { log.Fatalf("open payment store: %v", err) }
 	audit, err := newAuditLogger(envOr("AUDIT_FILE", store.path+".audit.jsonl"))
 	if err != nil { log.Fatalf("open administrative audit log: %v", err) }
+	proposals, err := newSupervisorProposalStore(envOr("SUPERVISOR_PROPOSALS_FILE", store.path+".supervisor-proposals.json"))
+	if err != nil { log.Fatalf("open supervisor proposal queue: %v", err) }
 
 	token := ""
 	if encrypted := store.getMPTokenCipher(); encrypted != "" {
@@ -86,6 +91,8 @@ func main() {
 	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must contain the principal account phone, including country code") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
+	mcpToken := strings.TrimSpace(os.Getenv("MCP_BEARER_TOKEN"))
+	if mcpToken != "" && len(mcpToken) < 32 { log.Fatal("MCP_BEARER_TOKEN must contain at least 32 characters") }
 
 	if ownerAcct, ok := store.getAccount(ownerPhone); ok && ownerAcct.Role != "owner" {
 		log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment")
@@ -129,6 +136,9 @@ func main() {
 		adminSessions:newAdminSessionStore(),
 		ownerPhone:ownerPhone,
 		audit:audit,
+		mcpToken:mcpToken,
+		proposals:proposals,
+		supervisorWriteEnabled: strings.EqualFold(strings.TrimSpace(os.Getenv("SUPERVISOR_WRITE_ENABLED")), "true"),
 	}
 	go a.runWorker()
 
@@ -171,6 +181,13 @@ func main() {
 	mux.Handle("GET /admin/api/me", a.adminAuthenticated(http.HandlerFunc(a.adminMe)))
 	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
 	mux.Handle("GET /admin/api/audit", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminAudit))))
+	mux.Handle("GET /admin/api/supervisor/diagnostics", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorDiagnostics))))
+	mux.Handle("POST /admin/api/supervisor/proposals", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorProposalCreate))))
+	mux.Handle("GET /admin/api/supervisor/proposals", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.supervisorProposalList))))
+	mux.Handle("POST /admin/api/supervisor/proposals/{id}/approve", a.adminAuthenticated(a.ownerOnly(a.supervisorProposalReview(true))))
+	mux.Handle("POST /admin/api/supervisor/proposals/{id}/reject", a.adminAuthenticated(a.ownerOnly(a.supervisorProposalReview(false))))
+	mux.Handle("POST /admin/api/supervisor/proposals/{id}/execute", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.supervisorProposalExecute))))
+	mux.Handle("/mcp", http.HandlerFunc(a.mcpHTTP))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
 	mux.Handle("POST /admin/api/accounts/promote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPromoteAccount))))
@@ -254,7 +271,7 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 		recorder := &auditResponseWriter{ResponseWriter:w}
 		next.ServeHTTP(recorder,r)
 		if recorder.status == 0 { recorder.status = http.StatusOK }
-		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete) {
+		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete || (r.Method == http.MethodGet && (r.URL.Path == "/admin/api/supervisor/diagnostics" || r.URL.Path == "/admin/api/supervisor/proposals"))) {
 			if err := a.audit.Record(auditEvent{At:time.Now().UTC(), Actor:identity.Phone, Role:identity.Role, Method:r.Method, Action:r.URL.Path, Status:recorder.status, RemoteIP:clientIP(r)}); err != nil {
 				log.Printf("administrative audit write failed: %v", err)
 			}
