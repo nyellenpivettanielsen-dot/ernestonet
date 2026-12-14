@@ -18,7 +18,9 @@ Atualizado em 14/12/2026.
 
 - `routeros/INSTALAR-ERNESTONET.rsc` continua sendo somente diagnóstico; ainda não é o instalador completo.
 - Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
-- O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
+- O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Foi acrescentado preflight: aguarda lease DHCP da WAN e aborta antes de criar a LAN se não houver lease ou se a WAN estiver em `192.168.88.0/24`. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
+- O template 17 agora consulta o filesystem do disco com `/disk get ... fs`, em vez de presumir que `fs` pode ser usado como filtro em `/disk find`; interrompe antes de alterar o perfil se o volume não for ext4.
+- O validador estático de paths foi ampliado para verificar esses dois contratos de segurança; ele não é um parser RouterOS.
 - Corrigida a divergência de diretórios: os templates 09, 14, 15, 16, 17 e 18 agora apontam para `usb1-part1/ernestonet` e suas subpastas persistentes. Isso corrige a inconsistência anterior entre NAND e USB; ainda requer validação de sintaxe e execução no RouterOS.
 - README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
 - **Instalação automática completa em um único arquivo ainda não implementada.**
