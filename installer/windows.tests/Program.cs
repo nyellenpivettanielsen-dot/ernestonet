@@ -1,4 +1,7 @@
 using System.Security.Cryptography;
+using System.Net;
+using System.Text;
+using System.Text.Json;
 using ErnestoNet.Setup;
 
 static void Assert(bool condition, string message)
@@ -46,4 +49,49 @@ Assert(!InstallationPlanner.Build(inventory with { BackupVerified = false }, req
 Assert(!InstallationPlanner.Build(inventory with { ContainerHealthy = false }, requirements).CanApply, "Unhealthy Container must block.");
 Assert(!InstallationPlanner.Build(inventory with { Architecture = "arm64" }, requirements).CanApply, "Wrong architecture must block.");
 
-Console.WriteLine("PASS: storage assessment, safe planner and Container payload hash fixtures.");
+var fakeRouter = new FakeRouterOsHandler();
+using (var http = new HttpClient(fakeRouter))
+{
+    var backup = await RouterOsBackupService.CreateExportAsync(http, new Uri("https://router.example/rest/"));
+    Assert(Encoding.UTF8.GetString(backup.Content) == "# test export\\n", "RouterOS export content was not reconstructed.");
+    Assert(backup.Sha256 == Convert.ToHexString(SHA256.HashData(backup.Content)).ToLowerInvariant(), "RouterOS export SHA-256 mismatch.");
+    Assert(fakeRouter.DeleteSeen, "Temporary RouterOS export file must be deleted.");
+}
+var rejectedHttp = false;
+try
+{
+    using var http = new HttpClient(new FakeRouterOsHandler());
+    await RouterOsBackupService.CreateExportAsync(http, new Uri("http://router.example/rest/"));
+}
+catch (InvalidOperationException) { rejectedHttp = true; }
+Assert(rejectedHttp, "Backup service must reject non-HTTPS endpoints.");
+
+Console.WriteLine("PASS: storage assessment, safe planner, Container payload hash and RouterOS export backup fixtures.");
+
+sealed class FakeRouterOsHandler : HttpMessageHandler
+{
+    private int readCount;
+    public bool DeleteSeen { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var path = request.RequestUri!.AbsolutePath;
+        if (request.Method == HttpMethod.Post && path.EndsWith("/export", StringComparison.Ordinal))
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") };
+        if (request.Method == HttpMethod.Post && path.EndsWith("/file/read", StringComparison.Ordinal))
+        {
+            readCount++;
+            var data = readCount == 1 ? "# test export\\n" : "";
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new[] { new { data } }), Encoding.UTF8, "application/json")
+            };
+        }
+        if (request.Method == HttpMethod.Delete && path.Contains("/file/", StringComparison.Ordinal))
+        {
+            DeleteSeen = true;
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+        return new HttpResponseMessage(HttpStatusCode.NotFound);
+    }
+}
