@@ -11,7 +11,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar Hotspot HTTPS, API local 8443 e listener webhook isolado 8444.
 - [ ] Confirmar anúncio captive-portal via DHCP e https-redirect=no.
 - [ ] Confirmar login CHAP sem POST de credenciais em HTTP.
-- [ ] Confirmar persistência do root-dir após reboot e backup/restauração do JSON junto da chave AES.
+- [ ] Confirmar persistência do root-dir e dos dados em `flash/ernestonet` após reboot; testar backup/restauração somente com procedimento previamente homologado.
 - [ ] Confirmar NTP, relógio e fuso de São Paulo.
 
 ## B. Portal, cadastro e autenticação
@@ -109,10 +109,10 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que WAN:8444 só alcança o handler webhook; WAN não alcança /admin nem as APIs de clientes.
 - [ ] Confirmar que REST/Winbox/SSH não são acessíveis pela rede de clientes nem pela WAN.
 - [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e DATA_ENCRYPTION_KEY não aparecem em logs, HTML, JS ou Git.
-- [ ] Testar backup USB e restauração integral.
+- [ ] Testar backup removível opcional e restauração integral depois que o script for homologado; até lá, manter backup manual independente verificado.
 - [ ] Testar reboot, queda de energia, falha de internet, DNS, Mercado Pago, InfinitePay e REST.
 - [ ] Testar reembolso/chargeback Mercado Pago e revisão manual de estorno InfinitePay.
-- [ ] Confirmar root-dir/tmpdir/state/certificados no volume externo ext4 aprovado, espaço livre, estabilidade e ausência de gravação do runtime na NAND.
+- [ ] Confirmar root-dir/tmpdir/state/certificados em `flash/ernestonet`, espaço livre antes/depois do pull, estabilidade e ausência de dependência de USB/microSD. Se NAND não suportar, reprojetar o backend antes de produção.
 - [ ] Documentar rollback.
 
 ## Critério de liberação
