@@ -25,6 +25,7 @@ internal sealed class SetupForm : Form
     private readonly Label storageNote = new() { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.DimGray };
     private readonly Button diagnose = new() { Text = "Conectar e diagnosticar", AutoSize = true };
     private readonly Button saveReport = new() { Text = "Salvar relatório", AutoSize = true, Enabled = false };
+    private readonly Button createBackup = new() { Text = "Exportar configuração (sem senhas)", AutoSize = true };
     private readonly Label status = new() { AutoSize = true, ForeColor = Color.DarkSlateGray, Text = "Aguardando conexão. Nenhuma alteração será feita no roteador." };
     private readonly TextBox output = new()
     {
@@ -41,6 +42,7 @@ internal sealed class SetupForm : Form
         BuildLayout();
         diagnose.Click += async (_, _) => await DiagnoseAsync();
         saveReport.Click += (_, _) => SaveReport();
+        createBackup.Click += async (_, _) => await CreateBackupAsync();
     }
 
     private void BuildLayout()
@@ -82,6 +84,7 @@ internal sealed class SetupForm : Form
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 12, 0, 12) };
         actions.Controls.Add(diagnose);
         actions.Controls.Add(saveReport);
+        actions.Controls.Add(createBackup);
         actions.Controls.Add(status);
         root.Controls.Add(actions, 0, 3);
         root.Controls.Add(output, 0, 4);
@@ -142,6 +145,64 @@ internal sealed class SetupForm : Form
         {
             password.Clear();
             diagnose.Enabled = true;
+        }
+    }
+
+
+    private async Task CreateBackupAsync()
+    {
+        var address = host.Text.Trim();
+        var user = username.Text.Trim();
+        var secret = password.Text;
+        if (string.IsNullOrWhiteSpace(address) || string.IsNullOrWhiteSpace(user) || string.IsNullOrEmpty(secret))
+        {
+            MessageBox.Show(this, "Informe endereço, usuário e senha. O usuário precisa de permissões REST de leitura, escrita, FTP e teste para exportar e ler o arquivo temporário.", "Dados necessários", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        if (address.Contains("://", StringComparison.Ordinal) || address.Contains('/') || address.Contains('@'))
+        {
+            MessageBox.Show(this, "Informe somente o nome DNS ou IP. O assistente usa HTTPS obrigatoriamente.", "Endereço inválido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Salvar export de configuração do MikroTik",
+            Filter = "Export RouterOS (*.rsc)|*.rsc",
+            FileName = "ErnestoNet-router-export-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".rsc",
+            AddExtension = true,
+            DefaultExt = "rsc"
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+        createBackup.Enabled = false;
+        status.Text = "Gerando export de configuração não sensível…";
+        try
+        {
+            var baseUri = new UriBuilder(Uri.UriSchemeHttps, address, 443, "rest/").Uri;
+            using var handler = new HttpClientHandler();
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(45) };
+            var token = Convert.ToBase64String(Encoding.UTF8.GetBytes(user + ":" + secret));
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", token);
+            var backup = await RouterOsBackupService.CreateExportAsync(client, baseUri);
+            backup.SaveTo(dialog.FileName);
+            output.AppendText(Environment.NewLine + Environment.NewLine +
+                "EXPORT DE CONFIGURAÇÃO SALVO: " + Path.GetFileName(dialog.FileName) + Environment.NewLine +
+                "SHA-256: " + backup.Sha256 + Environment.NewLine +
+                "Atenção: este arquivo .rsc não é backup binário e não contém senhas/chaves privadas.");
+            status.Text = "Export salvo e arquivo temporário removido do roteador.";
+        }
+        catch (Exception ex)
+        {
+            status.Text = "Falha ao exportar configuração.";
+            MessageBox.Show(this, SafeMessage(ex) + Environment.NewLine +
+                "Se o arquivo temporário não pôde ser removido, confira a pasta Files do MikroTik e remova somente o arquivo ernestonet-export-*.rsc correspondente a esta tentativa.",
+                "Falha no export", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            password.Clear();
+            createBackup.Enabled = true;
         }
     }
 
