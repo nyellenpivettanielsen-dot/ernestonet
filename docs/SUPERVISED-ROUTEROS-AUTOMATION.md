@@ -90,3 +90,21 @@ A aprovação deve mostrar a mudança exata, os objetos afetados, o risco, as pr
 ## Relação com o estado atual do E50UG
 
 A automação não deve ser instalada antes de concluir a conferência do estado real do roteador. No último diagnóstico fornecido pelo owner: RouterOS 7.20.8, pacote Container habilitado, USB ext4 montado, Hotspot ativo na ether3, mas sem Container cadastrado e sem `br-pix`/`veth-pix`. O diretório `rootfs-v2` e o TAR existente devem ser preservados até validar o pacote e criar backup externo independente.
+
+
+## Atualização de implementação — 2026-12-14
+
+- A primeira camada de diagnóstico está implementada em `GET /admin/api/supervisor/diagnostics`, protegida pela autenticação administrativa existente.
+- O endpoint consulta somente caminhos REST fixos e usa exclusivamente HTTP GET: recursos do sistema, interfaces, endereços, rotas, DHCP, HotSpot, sessões (retorna apenas a contagem), firewall filter, NAT, serviços, metadados públicos dos certificados, Containers, VETH e discos.
+- A resposta usa lista explícita de campos permitidos. Não devolve nomes de clientes, MACs, credenciais, chaves privadas, números de série, envlists ou regras arbitrárias completas.
+- A leitura de diagnóstico também gera evento na auditoria administrativa.
+- Testes simulam respostas REST e verificam GET-only, allowlist e redação de dados sensíveis.
+- GitHub Actions do commit `607acc62823f9f31f2fb6bf1dcfa632e0a422c4d` concluiu com sucesso: testes Go, análise estática, guarda RouterOS e cross-build ARMv5. Essa execução antecede a ampliação de campos registrada nesta atualização; é necessário aguardar CI do novo HEAD para validar os commits mais recentes.
+
+### Limites ainda ativos
+
+- O endpoint de diagnóstico ainda não foi exercitado contra o E50UG físico; caminhos REST como `/certificate` e `/disk` precisam de confirmação na versão instalada.
+- Ainda não há fila persistente de aprovação, executor de mutações, servidor MCP, túnel, nem conexão ChatGPT.
+- Nenhuma alteração RouterOS é executada pelo supervisor nesta fase.
+- O Container e a rede interna continuam ausentes no estado físico mais recente informado; não executar scripts antigos que presumem `br-pix`/`veth-pix` existentes.
+- O PR continua em rascunho e não deve ser mesclado como versão de produção.
