@@ -120,3 +120,7 @@ A operação normal deve ocorrer no painel web, não no terminal:
 ## Situação
 
 Este documento fixa o requisito de produto e a arquitetura do fluxo. Não é um instalador executável. A implementação fica bloqueada até ser resolvido e homologado o runtime local no E50UG sem USB obrigatório. Não anunciar instalação automática pronta antes de todos os critérios acima serem aprovados.
+
+## Implementação inicial (2026-12)
+
+Foi adicionada a aplicação gráfica Windows em `installer/windows/` (WinForms/.NET 8). A versão 0.1.0 é deliberadamente somente de diagnóstico: conecta via RouterOS REST sobre HTTPS com validação TLS padrão, executa apenas requisições GET de inventário e informa o bloqueio arquitetural. Ela não altera o roteador, não transfere arquivos e não instala o produto. O workflow de CI publica/builda o executável self-contained para Windows x64. A instalação de produção continua bloqueada até homologação do runtime local sem USB obrigatório e implementação/teste das fases de backup, staging, instalação e rollback.
