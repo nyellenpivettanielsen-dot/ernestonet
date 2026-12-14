@@ -171,6 +171,7 @@ func main() {
 	mux.Handle("GET /admin/api/me", a.adminAuthenticated(http.HandlerFunc(a.adminMe)))
 	mux.Handle("GET /admin/api/overview", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminOverview))))
 	mux.Handle("GET /admin/api/audit", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminAudit))))
+	mux.Handle("GET /admin/api/supervisor/diagnostics", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorDiagnostics))))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
 	mux.Handle("POST /admin/api/accounts/promote", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminPromoteAccount))))
