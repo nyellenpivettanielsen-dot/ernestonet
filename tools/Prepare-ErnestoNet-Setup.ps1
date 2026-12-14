@@ -64,7 +64,7 @@ $isPrivate = ($octets[0] -eq 10) -or
     ($octets[0] -eq 192 -and $octets[1] -eq 168)
 if (-not $isPrivate) { throw "Use uma sub-rede privada para a allowlist WireGuard." }
 
-$runtimeApproval = Read-Host "Flash interna com >=64 MiB livres, backup externo opcional verificado e homologacao de desempenho/desgaste concluidas? Digite SIM somente se TODOS forem verdade"
+$runtimeApproval = Read-Host "Flash interna com >=64 MiB livres, backup independente verificado e homologacao de desempenho/desgaste concluidas? Digite SIM somente se TODOS forem verdade"
 $runtimeEnabled = "NO"
 if ($runtimeApproval -ceq "SIM") {
     $confirm = Read-Host "Confirmacao destravadora: digite HABILITAR-CONTAINER-INTERNO para gerar o script com opt-in YES"
@@ -101,14 +101,14 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 Write-Host ""
 Write-Host "Arquivos locais criados em: $fullOutput" -ForegroundColor Green
-Write-Host "1) Importe 09-rest-certificate-template.rsc somente apos confirmar a rede REST e o volume ext4."
+Write-Host "1) Importe 09-rest-certificate-template.rsc somente apos confirmar a rede REST e os diretorios na flash interna."
 Write-Host "2) Envie/import 10-rest-user.local.rsc; ele contem a senha REST gerada."
 Write-Host "3) Importe 14-export-api-cert-template.rsc para exportar api.crt/api.key."
 Write-Host "4) Envie/import 18-create-local-container.local.rsc somente depois de revisar todos os pre-requisitos."
 if ($runtimeEnabled -ne "YES") {
     Write-Host "BLOQUEIO mantido: enableInternalRuntime=NO. Nenhum Container sera criado por esse arquivo." -ForegroundColor Yellow
 } else {
-    Write-Host "Opt-in YES habilitado pelo operador. O script ainda valida ext4, espaco, certificados, rede e usuario REST." -ForegroundColor Yellow
+    Write-Host "Opt-in YES habilitado pelo operador. O script ainda valida espaco, certificados, rede e usuario REST; homologacao fisica continua obrigatoria." -ForegroundColor Yellow
 }
 Write-Host "Apague os dois arquivos locais com seguranca depois de importados e mantenha os segredos no backup protegido."
 Write-Host "A imagem/tag GHCR deve existir e estar publica antes da importacao do script 18."
