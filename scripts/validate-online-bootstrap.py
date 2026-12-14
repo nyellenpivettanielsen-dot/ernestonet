@@ -19,8 +19,8 @@ if not match:
 else:
     paths = re.findall(r'"([^"]+)"', match.group(1))
 
-if len(paths) != 35:
-    errors.append(f"esperados 35 arquivos, encontrados {len(paths)}")
+if len(paths) != 36:
+    errors.append(f"esperados 36 arquivos, encontrados {len(paths)}")
 if len(paths) != len(set(paths)):
     errors.append("lista contem caminhos duplicados")
 
@@ -28,8 +28,10 @@ for relative in paths:
     if not (ROOT / relative).is_file():
         errors.append(f"arquivo listado nao existe no repositorio: {relative}")
 
-if '"alogin.html"' not in match.group(1) if match else True:
+if not match or '"alogin.html"' not in match.group(1):
     errors.append("pagina alogin de registro de sessao paga nao esta incluida")
+if not match or '"api.json"' not in match.group(1):
+    errors.append("api.json de descoberta captive portal nao esta incluido")
 
 if "check-certificate=yes" not in source:
     errors.append("download HTTPS sem validacao obrigatoria de certificado")
