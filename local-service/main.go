@@ -62,6 +62,7 @@ func main() {
 	if err := prepareTLSKey(keyFile, os.Getenv("TLS_KEY_PASSPHRASE")); err != nil {
 		log.Fatalf("TLS private key: %v", err)
 	}
+	keyFile = os.Getenv("TLS_KEY_FILE") // may point to an in-memory decrypted temporary key
 
 	vault, err := newPasswordVault(strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY")))
 	if err != nil { log.Fatal(err) }
