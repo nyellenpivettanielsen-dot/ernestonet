@@ -20,17 +20,17 @@ O portal e o serviço de pagamento são executados localmente no MikroTik. Não 
 
 **Não rode todos os scripts em sequência sem analisar o diagnóstico.** O MikroTik pode já ter WAN, bridge, DHCP, firewall, Hotspot e arquivos em uso.
 
-1. No WinBox, abra **Files** e envie somente `routeros/00-preflight.rsc` do repositório.
+1. No WinBox, abra **Files** e envie somente `routeros/00-ernestonet-diagnostico.rsc` do repositório.
 2. Abra **New Terminal** e execute:
 
    ```routeros
-   /import file-name=00-preflight.rsc
+   /import file-name=00-ernestonet-diagnostico.rsc
    ```
 
 3. Salve a saída completa. Antes de enviar para terceiros, oculte MACs, números de série, IP público, nomes de clientes e dados sensíveis.
 4. Use `docs/DEPLOYMENT.md` para seguir as etapas conforme a rede real. Não execute scripts de rede, certificados, Container ou Hotspot antes de conferir as pré-condições.
 
-O preflight é somente leitura. Não reseta o roteador, não formata discos e não altera a configuração.
+O diagnóstico também está disponível no arquivo legado `routeros/00-preflight.rsc`. O novo `routeros/00-ernestonet-diagnostico.rsc` é a entrada simples recomendada. Ambos são somente leitura. Não reseta o roteador, não formata discos e não altera a configuração.
 
 ## Plataforma e armazenamento
 
