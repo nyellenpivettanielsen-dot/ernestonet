@@ -56,7 +56,7 @@ if "executar um único comando de instalação" in installer:
 
 # The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
 app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
-for token in ("automático — escolher após medir o roteador", "somente armazenamento interno — sem usb", "armazenamento externo — usb/ssd", "preferência de armazenamento", "https", "getasync(" "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "system/clock", "system/ntp/client", "disk", "container/config", "ip/dhcp-server", "ip/dns", "ip/firewall/nat", "ip/firewall/filter", "ip/hotspot/profile", "interface/wireguard", "savereport", "writealltext", "unauthorizedaccessexception"):
+for token in ("automático — escolher após medir o roteador", "somente armazenamento interno — sem usb", "armazenamento externo — usb/ssd", "preferência de armazenamento", "https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()", "system/device-mode", "system/clock", "system/ntp/client", "disk", "container/config", "ip/dhcp-server", "ip/dns", "ip/firewall/nat", "ip/firewall/filter", "ip/hotspot/profile", "interface/wireguard", "savereport", "writealltext", "unauthorizedaccessexception"):
     if token not in app:
         raise SystemExit(f"FAIL: Windows setup assistant missing safety feature: {token}")
 for token in ("dangerousacceptanyservercertificatevalidator", "servercertificatecustomvalidationcallback", ".postasync(", ".putasync(", ".deleteasync("):
