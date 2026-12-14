@@ -3,7 +3,7 @@
 # Automatiza apenas tarefas seguras e preserva configuracoes existentes.
 # NUNCA formata, apaga, substitui Container, recria rede existente ou abre portas WAN.
 
-:local rawBase "https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/one-click-installer/routeros"
+:local rawBase "https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/resumable-install-orchestrator/routeros"
 :local supportDir "ernestonet-installer-v1"
 :local version [/system resource get version]
 :local architecture [/system resource get architecture-name]
@@ -111,44 +111,40 @@
     } on-error={ :put "AVISO: NTP pendente; corrija WAN/DNS e reexecute." }
 } else={ :put "NTP: ja concluido no checkpoint." }
 
-:local mountPoint "usb1-part1"
-:local diskIds [/disk find where mount-point=$mountPoint]
-:local storageReady false
-:if ([:len $diskIds] > 0) do={
-    :local diskId [:pick $diskIds 0]
-    :local fs [/disk get $diskId fs]
-    :local freeBytes [/disk get $diskId free]
-    :put ("Armazenamento " . $mountPoint . ": filesystem=" . $fs . " livre=" . $freeBytes)
-    :if ($fs = "ext4" && $freeBytes >= 1073741824) do={ :set storageReady true } else={ :put "BLOQUEIO: requer ext4 e pelo menos 1 GiB livre. Runtime nao sera criado." }
-} else={ :put ("BLOQUEIO: volume " . $mountPoint . " nao encontrado.") }
-
-:if ($storageReady = true) do={
+:local internalFree [/system resource get free-hdd-space]
+:local internalReady false
+:put ("Flash interna livre: " . $internalFree . " bytes")
+:if ([:len [/file find where name="flash"]] = 0) do={
+    :put "BLOQUEIO: diretorio flash interno nao encontrado."
+} else={
+    :if ($internalFree >= 67108864) do={ :set internalReady true } else={ :put "BLOQUEIO: requer pelo menos 64 MiB livres na flash interna para runtime e margem." }
+}
+:if ($internalReady = true) do={
     :if ($storageDone = false) do={
-        :put "Criando/verificando diretorios ausentes no volume ext4..."
+        :put "Preparando diretorios locais na NAND..."
         :do {
             /import file-name=($supportDir . "/16-create-local-directories-template.rsc")
             $markDone "storage"
             :set storageDone true
-        } on-error={ :put "ERRO: armazenamento pendente; checkpoint preservado para retomada." }
-    } else={ :put "Armazenamento: ja concluido no checkpoint." }
-} else={ :put "Armazenamento segue bloqueado; checkpoint nao sera alterado." }
-
+        } on-error={ :put "ERRO: estrutura interna pendente; reexecute apos corrigir." }
+    } else={ :put "Estrutura interna: checkpoint concluido." }
+} else={ :put "Estrutura interna bloqueada por espaco; midia removivel nao sera usada como runtime." }
 :put "---- Resultado ----"
 :if ([:len [/interface bridge find where name="br-pix"]] > 0 && [:len [/interface veth find where name="veth-pix"]] > 0) do={
     :put "REDE: br-pix/veth-pix existentes detectados e preservados."
 } else={ :put "REDE: incompleta/ausente. Template 08 exige revisao de WAN, LAN, NAT e firewall; nao executado." }
 :if ([:len [/container find where name="hotspot-pix-service"]] > 0 || [:len [/container find where name="ernestonet"]] > 0) do={
     :put "CONTAINER: existente detectado e preservado; nao houve restart, import ou substituicao."
-} else={ :put "CONTAINER: ausente; depende de imagem GHCR versionada, ext4 aprovado, certificados e segredos locais." }
-:if ($storageReady = false) do={ :put "ARMAZENAMENTO: BLOQUEADO para runtime. FAT32/USB 2.0 nao aprovado." } else={ :put "ARMAZENAMENTO: ext4/espaco preliminarmente aceitos; desempenho e restore ainda nao homologados." }
+} else={ :put "CONTAINER: ausente; depende de imagem GHCR versionada, flash interna e espaco aprovado, certificados e segredos locais." }
+:if ($internalReady = false) do={ :put "RUNTIME: bloqueado por espaco interno insuficiente." } else={ :put "RUNTIME: flash interna aprovada apenas no preflight; Container ainda exige homologacao de desempenho/desgaste." }
 :put "PROXIMAS ETAPAS OBRIGATORIAS:"
 :put "1) Confirmar device-mode e habilitar recursos com confirmacao fisica, se necessario."
-:put "2) Validar WAN/LAN, backup independente e volume ext4 com desempenho adequado."
+:put "2) Validar WAN/LAN, espaco/desgaste da NAND e backup removivel opcional."
 :put "3) Conferir/reutilizar certificados e configurar REST com senha local."
 :put "4) Publicar imagem GHCR versionada e configurar segredos localmente."
 :put "5) Configurar portal/HotSpot, WireGuard e credenciais do gateway."
 :put "6) Aprovar docs/ACCEPTANCE-TESTS.md antes de receber clientes."
-:if ($profileDone = true && $ntpDone = true && $storageReady = true && $storageDone = true) do={
+:if ($profileDone = true && $ntpDone = true && $internalReady = true && $storageDone = true) do={
     /file set [/file find where name=$stateFile] contents="version=1;profile=done;ntp=done;storage=done;phase=ready-for-manual-homologation"
     :put "CHECKPOINT: etapas seguras concluidas; homologacao fisica continua obrigatoria."
 } else={
