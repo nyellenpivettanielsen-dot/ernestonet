@@ -170,12 +170,28 @@ internal sealed class SetupForm : Form
             ("system/routerboard", "Placa / hardware"),
             ("system/package", "Pacotes instalados"),
             ("system/device-mode", "Modo do dispositivo"),
+            ("system/clock", "Relógio do roteador"),
+            ("system/ntp/client", "Sincronização NTP"),
             ("disk", "Discos e armazenamento"),
             ("container/config", "Configuração global de Container"),
-            ("ip/address", "Endereços IP"),
-            ("interface/bridge", "Bridges"),
             ("container", "Containers"),
+            ("interface", "Interfaces"),
+            ("interface/bridge", "Bridges"),
+            ("interface/bridge/port", "Portas das bridges"),
+            ("ip/address", "Endereços IP"),
+            ("ip/route", "Rotas"),
+            ("ip/dhcp-client", "Clientes DHCP"),
+            ("ip/dhcp-server", "Servidores DHCP"),
+            ("ip/dhcp-server/network", "Redes DHCP"),
+            ("ip/dns", "Configuração DNS"),
+            ("ip/firewall/nat", "Regras NAT"),
+            ("ip/firewall/filter", "Firewall"),
             ("ip/hotspot", "HotSpot"),
+            ("ip/hotspot/profile", "Perfis HotSpot"),
+            ("certificate", "Certificados (metadados)"),
+            ("interface/wireguard", "Interfaces WireGuard"),
+            ("interface/wireguard/peers", "Peers WireGuard"),
+            ("ip/cloud", "IP Cloud"),
             ("ip/service", "Serviços de gerenciamento")
         };
 
@@ -216,11 +232,13 @@ internal sealed class SetupForm : Form
         }
 
         sb.AppendLine(new string('-', 68));
-        sb.AppendLine("DECISÃO: instalação automática BLOQUEADA nesta versão.");
-        sb.AppendLine("Motivo: runtime local sem dependência obrigatória de USB ainda não foi homologado no E50UG.");
-        sb.AppendLine("Nenhuma configuração foi criada, removida ou modificada.");
-        sb.AppendLine("Próxima etapa: resolver a arquitetura de runtime compatível com USB opcional e homologá-la fisicamente.");
-        sb.AppendLine("Observação: o RouterOS recomenda disco externo para Containers e desaconselha volumes na memória interna.");
+        sb.AppendLine("RESULTADO DO PRÉ-DIAGNÓSTICO");
+        sb.AppendLine("O inventário acima é somente leitura; endpoints indisponíveis devem ser avaliados conforme a versão e os recursos instalados.");
+        sb.AppendLine("DECISÃO: instalação de produção BLOQUEADA nesta versão.");
+        sb.AppendLine("Motivo: runtime local sem dependência obrigatória de USB ainda não foi aprovado e homologado no E50UG.");
+        sb.AppendLine("Nenhuma configuração foi criada, removida ou modificada. Nenhum comando foi enviado ao roteador.");
+        sb.AppendLine("Este relatório prepara a avaliação física; não autoriza instalar Container na NAND nem usar USB como runtime.");
+        sb.AppendLine("Próxima etapa: avaliar os dados reais de armazenamento, topologia, serviços e runtime e resolver a arquitetura USB-opcional.");
         return sb.ToString();
     }
 
@@ -246,7 +264,7 @@ internal sealed class SetupForm : Form
         if (element.ValueKind != JsonValueKind.Object) return "";
         // Strict allow-list: never display env values, passwords, tokens, certificate material or arbitrary API fields.
         var parts = new List<string>();
-        foreach (var key in new[] { "name", "version", "board-name", "architecture-name", "uptime", "total-memory", "free-memory", "type", "file-system", "free", "total", "address", "interface", "status", "root-dir", "mount-point", "disabled" })
+        foreach (var key in new[] { "name", "version", "board-name", "architecture-name", "uptime", "total-memory", "free-memory", "type", "file-system", "free", "total", "address", "interface", "status", "root-dir", "mount-point", "disabled", "running", "gateway", "dst-address", "network", "servers", "dynamic-servers", "allow-remote-requests", "chain", "action", "protocol", "src-address", "dst-port", "in-interface", "out-interface", "trusted", "expired", "common-name", "listen-port", "use-peer-dns", "mode" })
             if (element.TryGetProperty(key, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
                 parts.Add(key + "=" + value.ToString());
         return string.Join(", ", parts);
