@@ -4,7 +4,7 @@
 # NUNCA formata, apaga, substitui Container, recria rede existente ou abre portas WAN.
 
 :local rawBase "https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/feat/one-click-installer/routeros"
-:local supportDir "ernestonet-installer"
+:local supportDir "ernestonet-installer-v1"
 :local version [/system resource get version]
 :local architecture [/system resource get architecture-name]
 :local board [/system routerboard get model]
