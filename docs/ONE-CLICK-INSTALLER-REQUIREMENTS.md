@@ -124,3 +124,25 @@ Este documento fixa o requisito de produto e a arquitetura do fluxo. Não é um 
 ## Implementação inicial (2026-12)
 
 Foi adicionada a aplicação gráfica Windows em `installer/windows/` (WinForms/.NET 8). A versão 0.1.0 é deliberadamente somente de diagnóstico: conecta via RouterOS REST sobre HTTPS com validação TLS padrão, executa apenas requisições GET de inventário e informa o bloqueio arquitetural. Ela não altera o roteador, não transfere arquivos e não instala o produto. O workflow de CI publica/builda o executável self-contained para Windows x64. A instalação de produção continua bloqueada até homologação do runtime local sem USB obrigatório e implementação/teste das fases de backup, staging, instalação e rollback.
+
+## Atualização: bootstrap por um único comando
+
+O cliente poderá copiar e colar, no máximo, um único comando de bootstrap no RouterOS Terminal, gerado pelo ErnestoNet Setup para a versão estável selecionada. Esse será o único comando manual permitido em todo o processo. Ele apenas inicia o canal autenticado de implantação; não representa a instalação completa. Depois disso, o assistente executa automaticamente as demais fases.
+
+Regras do comando:
+- Gerado para uma Release imutável; nunca usar main, branch mutável ou URL genérica.
+- Copiável em uma única ação e específico para o RouterOS/modelo detectados.
+- HTTPS com validação de certificado e verificação criptográfica de autenticidade compatível com RouterOS. Se não puder validar, parar.
+- Sem senhas, tokens, chaves privadas, dados de clientes ou segredos embutidos.
+- Sem formatar mídia, resetar o roteador, apagar configurações ou substituir recursos existentes.
+- Não instalar runtime nem alterar rede/HotSpot antes do inventário, backup verificado, aprovação de arquitetura e plano de mudanças.
+- Criar somente o canal temporário e restrito necessário ao assistente; revogar/reduzir permissões ao concluir.
+- Se autenticação, TLS ou permissões seguras não estiverem disponíveis, parar e orientar uma ação gráfica segura. Nunca contornar autenticação.
+
+## Configuração integral do MikroTik
+
+A instalação deve planejar e configurar todos os recursos realmente necessários, conforme a topologia detectada: WAN/LAN, interfaces, bridge, endereçamento, DHCP, DNS, NTP, rotas, NAT, firewall, gerenciamento seguro, armazenamento/runtime aprovado, certificados, HotSpot, Walled Garden, portal, backend e WireGuard. Não aplicar configuração universal cegamente: cada recurso deve ser inventariado, comparado, reutilizado ou criado de forma idempotente. Se houver ambiguidade ou conflito, interromper e pedir decisão.
+
+Antes de alterar, mostrar uma tabela de mudanças (criar / reutilizar / ajustar / preservar), incluindo possíveis desconexões da rede, e exigir backup externo verificado e confirmação explícita. Nunca expor administração na WAN.
+
+O requisito de um comando não elimina o bloqueio do runtime sem USB obrigatório. Enquanto não houver runtime aprovado e homologado no E50UG, o bootstrap não poderá implantar o produto; poderá apenas executar preparação/diagnóstico seguro, ou permanecer indisponível.
