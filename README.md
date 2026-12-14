@@ -170,3 +170,7 @@ Existe agora uma primeira aplicação WinForms/.NET 8 em `installer/windows/`. E
 ### Decisão de runtime e instalador Windows
 
 O assistente gráfico Windows inicial está em `installer/windows/` e permanece em modo de diagnóstico somente leitura. A instalação de produção está bloqueada: o runtime Container existente depende de armazenamento USB, mas o requisito final exige USB apenas como backup opcional; a NAND do E50UG não foi aprovada como volume Container. A decisão e as opções estão em `docs/ARCHITECTURE-DECISION-USB-OPTIONAL.md`. A CI compila o executável Windows x64 e publica um artefato de prévia, não um instalador de produção.
+
+## Perfis de armazenamento
+
+O ErnestoNet foi definido para oferecer **dois perfis de runtime**: interno (sem USB) e externo (USB/SSD opcional). O usuário escolhe Automático, Interno ou Externo; o assistente mede capacidade útil, margem de atualização, I/O, persistência, reboot e recuperação antes de instalar. A recomendação da MikroTik por disco externo orienta a avaliação de desempenho, mas não torna o disco externo obrigatório para todos. Nenhum perfil deve ser presumido compatível sem homologação no modelo/versão. Consulte [docs/STORAGE-PROFILES.md](docs/STORAGE-PROFILES.md).
