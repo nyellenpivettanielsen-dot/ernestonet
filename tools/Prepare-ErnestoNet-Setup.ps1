@@ -68,7 +68,7 @@ $runtimeApproval = Read-Host "Flash interna com >=64 MiB livres, backup externo 
 $runtimeEnabled = "NO"
 if ($runtimeApproval -ceq "SIM") {
     $confirm = Read-Host "Confirmacao destravadora: digite HABILITAR-CONTAINER-INTERNO para gerar o script com opt-in YES"
-    if ($confirm -ceq "HABILITAR-CONTAINER") { $runtimeEnabled = "YES" }
+    if ($confirm -ceq "HABILITAR-CONTAINER-INTERNO") { $runtimeEnabled = "YES" }
 }
 
 $encryptionKey = [Convert]::ToBase64String((New-CryptoRandomBytes 32))
