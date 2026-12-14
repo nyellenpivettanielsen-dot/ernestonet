@@ -1,50 +1,46 @@
 # Estado de implementação — ErnestoNet
+Atualizado em 14/12/2026 — branch `feat/resumable-install-orchestrator`, PR #11.
 
-## Requisitos definidos
+## Decisões de arquitetura
+- Alvo inicial: MikroTik E50UG / RouterOS 7.20.8 / ARMv5.
+- O usuário definiu que o runtime deve funcionar sem USB, microSD ou SSD externo. A arquitetura em desenvolvimento coloca portal, dados, certificados, root-dir e tmpdir em `flash/ernestonet`; mídia removível fica reservada a backup/exportação opcional.
+- **Atenção:** o uso de Container na NAND interna não está homologado e é desaconselhado pela MikroTik. O E50UG tem 128 MB de NAND; o diagnóstico anterior registrou aproximadamente 104 MiB livres. A trava de 64 MiB é apenas um limite preliminar, não prova que exista espaço para pull, extração e operação segura. O Container permanece bloqueado por padrão.
+- Plano comercial: R$ 15,00 por 30 dias inicialmente, preço editável pelo owner; até três dispositivos por conta; 10 minutos temporários por MAC para concluir o pagamento.
+- Acesso pago somente após confirmação server-side do gateway. Mercado Pago e InfinitePay possuem adaptadores no backend; pagamentos reais ainda não foram homologados no roteador.
 
-- MikroTik E50UG / RouterOS 7.20.8 Long-term conforme diagnóstico anterior.
-- Portal, backend, cadastro, estado e certificados no próprio MikroTik; sem VPS ou banco de aplicação externo.
-- Runtime, root-dir, tmpdir e mounts em volume externo ext4 aprovado; NAND não aprovada como root-dir. Kingston FAT32/USB 2.0 bloqueado para runtime.
-- R$ 15,00 inicial por 30 dias corridos, com preço persistente e editável pelo administrador no painel.
-- Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
-- Sem limite artificial de banda ou franquia de dados imposto pelo projeto.
-- Cadastro com nome completo, telefone, e-mail e senha.
-- Janela de acesso temporário de 10 minutos por MAC para que o cliente acesse o portal e consiga concluir o pagamento. Não é degustação nem plano gratuito.
-- Acesso pago só é provisionado após confirmação server-side pelo gateway.
-- Mercado Pago e InfinitePay como provedores implementados; cada gateway adicional exige adaptador próprio.
+## Estado verificado no código/CI
+- Portal, cadastro, login, painel do cliente e painel administrativo estão implementados no branch e passam nas verificações automatizadas disponíveis.
+- Backend Go com alvo linux/arm/v5 e imagem Docker scratch.
+- Mercado Pago Pix e InfinitePay Checkout: fluxos implementados com confirmação server-side; não equivalem a uma transação real testada.
+- Dados de gateway cifrados com AES-256-GCM no state.json; pedidos preservam valor/credencial para reconciliação.
+- Limite de até três MACs por conta e janela temporária de 10 minutos por MAC implementados no código; comportamento real depende de validar HotSpot/REST no E50UG.
+- Instalador assistido com checkpoints não secretos para perfil, NTP e diretórios. A retomada é best-effort, não rollback transacional.
+- Templates de diretórios internos, Container interno e detecção de mídia opcional estão no branch.
+- A sintaxe de mountlists foi ajustada no template, mas ainda não foi importada/testada no RouterOS físico.
+- CI do commit `a6e8fee8af39f849b9efa0556f26d1c36ea6fe6f` passou: validações JavaScript, guarda estática RouterOS, gofmt, testes Go, vet, cross-build ARMv5 e construção da imagem Docker. O workflow de branch não publicou release/tag no GHCR.
 
-## Desenvolvido no branch
+## Estado por etapa
+| Etapa | Situação real |
+|---|---|
+| Runtime na flash interna | Estrutura e template preparados; viabilidade do Container na NAND não comprovada. Opt-in permanece NO. |
+| USB/microSD para backup | Fluxo inicial documentado; cópia/restauração recursiva ainda não homologada. Não tratar como backup confiável até teste. |
+| Instalador com retomada | Implementado no código; checkpoints não são transacionais e RouterOS físico ainda não testado. |
+| Configuração mountlists | Ajustada no template e coberta por guarda estática; não validada no E50UG. |
+| Testes Go, vet e JavaScript | Aprovados no CI do commit indicado. |
+| Cross-build ARMv5 | Aprovado no CI. |
+| Construção da imagem Docker | Aprovada no CI; build de branch não publica release GHCR versionada. |
+| Instalação no E50UG físico | Pendente. |
+| PIX e liberação automática em produção | Pendente de homologação com credenciais e pagamentos reais autorizados. |
 
-- Portal em português com cadastro, login, painel do cliente, renovação, QR Pix e checkout hospedado.
-- Cadastro guarda nome real informado pelo cliente, telefone e e-mail; conta sem plano não recebe acesso Hotspot.
-- Backend Go para linux/arm/v5 e imagem Docker scratch.
-- Mercado Pago: criação Pix, recuperação por referência, consulta server-side, validação de ID, referência, BRL e valor.
-- InfinitePay: criação de link Checkout com pedido único e validade, retorno para o portal, webhook em listener HTTPS isolado na porta 8444 e confirmação via `payment_check` no servidor.
-- Credenciais Mercado Pago e InfinitePay cifradas em AES-256-GCM no state.json; pedidos guardam a credencial usada para reconciliação.
-- Provedor ativo selecionável no painel administrativo; o painel permite inserir Access Token Mercado Pago ou InfiniteTag/API Key InfinitePay.
-- Pagamento pendente, não identificado, com valor divergente ou não confirmado nunca libera acesso.
-- Eventos `refunded` InfinitePay são sinalizados para revisão: o webhook não tem assinatura e o Checkout API não oferece consulta de estorno documentada que diferencie com segurança estorno de pagamento pendente. Eventos `canceled`/`payment_failed` não liberam acesso. Não há reversão automática com base somente no aviso.
-- Painel administrativo mostra nome/telefone/e-mail do cliente, gateway e estado do pagamento; sessões atuais com dispositivo, MAC, IP, tempo, conta responsável e hostname DHCP quando fornecido.
-- Nome de dispositivo é o escolhido pelo cliente ou o hostname real fornecido pelo DHCP. Se não houver, a interface informa “Não identificado pelo roteador”; não inventa fabricante ou modelo.
-- Até três MACs persistentes por conta; backend valida usuário + IP + MAC na sessão ativa RouterOS e desconecta o quarto MAC.
-- Janela de pagamento RouterOS de 10 minutos por MAC, apresentada no portal como acesso temporário para concluir pagamento.
-- Ledger de créditos de 30 dias, renovação, expiração automática, bloqueio/liberação administrativa e reconciliação do Mercado Pago.
-- Painel administrativo protegido por usuário/senha e allowlist; alteração de preço persistida no state.json, com histórico e aplicação em novas cobranças. Pedidos já criados preservam o valor contratado.
-- Backup binário criptografado e cópia de rootfs/data/certs/portal para USB; procedimento de restauração documentado.
-- CI valida JavaScript, gofmt, testes Go com race detector, go vet, cross-build ARMv5 e construção de TAR Docker.
+## Pendências de homologação
+- Medir espaço NAND antes/depois de pull e extração, RAM, CPU, I/O, desgaste, reboot e falha de energia. Se a NAND não suportar com segurança, redesenhar o backend sem tornar USB requisito.
+- Confirmar pacote Container e device-mode correspondentes ao RouterOS.
+- Validar WAN/LAN, DHCP/PPPoE/VLAN, bridge, NAT, firewall, VETH e REST.
+- Confirmar cópia real de todos os arquivos do portal para `flash/ernestonet/portal`; o template 16 apenas cria diretórios.
+- Emitir e renovar certificados; validar HotSpot HTTPS e API local.
+- Validar WireGuard e isolamento administrativo.
+- Testar criação, confirmação, renovação, expiração, reembolso e falhas de gateway.
+- Testar backup e restauração integral em mídia separada antes de confiar no procedimento.
 
-## Ainda depende do aparelho, rede e credenciais reais
-
-- Instalar pacote Container compatível, confirmar device-mode e espaço/desempenho/estabilidade no volume externo ext4 aprovado.
-- Confirmar WAN/LAN, DHCP/PPPoE/VLAN, bridge, NAT e firewall reais.
-- Emitir certificado público IP Cloud/ACME e confirmar renovação.
-- Configurar IP administrativo e ADMIN_ALLOWED_CIDRS.
-- Aplicar o encaminhamento WAN TCP/8444 para o listener de webhook InfinitePay; se houver CGNAT, webhook de entrada não funcionará e a confirmação dependerá do retorno do comprador ao portal.
-- Inserir credenciais reais do gateway no painel. InfinitePay Checkout não oferece sandbox; seu primeiro teste requer transação real de baixo valor. A documentação do provedor também informa que o cartão permanece disponível no Checkout, mesmo quando o Pix é habilitado.
-- Testar pagamento, renovação, estorno, vencimento, três aparelhos, MAC privado, DHCP hostname, Android/iOS/Windows, reboot, falha de energia e restauração USB.
-- Confirmar no Hotspot real que /ip/hotspot/active retorna MAC/endereço e que o IP visto pelo Container corresponde ao IP do cliente.
-- Confirmar DNS/certificado/CORS da API local e que appRoot/portal/alogin.html é selecionado pelo perfil Hotspot.
-
-## Limite e critério de produção
-
-CI aprovado significa que código, testes automatizados e imagem foram construídos; não significa que o E50UG físico está homologado. O Kingston FAT32/USB 2.0 atual não está aprovado; usar SSD/volume ext4 adequado e manter backup independente em outro dispositivo físico. Não aceitar pagamentos reais nem marcar o PR como produção antes de todos os testes físicos e de aceitação.
+## Critério de produção
+CI aprovado não significa instalação nem homologação física. A PR #11 permanece draft e não deve ser mesclada como versão de produção antes dos testes de aceitação. Não aceitar pagamentos reais de clientes antes da validação integral no E50UG.
