@@ -27,7 +27,7 @@ The self-contained single-file executable is emitted under:
 
 ## Connection requirements
 
-The RouterOS REST service must already be enabled over HTTPS and reachable from the PC. The DNS name entered in the app must match a certificate trusted by Windows. The application intentionally refuses invalid, expired, self-signed-untrusted, or hostname-mismatched certificates. If secure management is not enabled, the user must enable it through the supported graphical WinBox workflow; this preview does not bootstrap or weaken router security.
+The RouterOS REST service must already be enabled over HTTPS and reachable from the PC. The DNS name entered in the app must match a certificate trusted by Windows. The application intentionally refuses invalid, expired, self-signed-untrusted, or hostname-mismatched certificates. If secure management is not enabled, the production installer may provide at most one authenticated bootstrap command to establish the secure channel. Preview 0.1.0 does not generate or execute that command and does not weaken router security.
 
 ## Important limitations
 
