@@ -64,7 +64,12 @@ func main() {
 	}
 	keyFile = os.Getenv("TLS_KEY_FILE") // may point to an in-memory decrypted temporary key
 
-	vault, err := newPasswordVault(strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY")))
+	dataFile := envOr("DATA_FILE", "/var/lib/hotspot/state.json")
+	store, err := newFileStore(dataFile)
+	if err != nil { log.Fatalf("open payment store: %v", err) }
+	encodedKey, err := loadOrCreateDataEncryptionKey(strings.TrimSpace(os.Getenv("DATA_ENCRYPTION_KEY")), dataFile)
+	if err != nil { log.Fatal(err) }
+	vault, err := newPasswordVault(encodedKey)
 	if err != nil { log.Fatal(err) }
 	router, err := newRouterOSClient(
 		os.Getenv("ROUTEROS_REST_URL"),
@@ -73,9 +78,6 @@ func main() {
 		os.Getenv("ROUTEROS_CA_FILE"),
 	)
 	if err != nil { log.Fatal(err) }
-	store, err := newFileStore(envOr("DATA_FILE", "/var/lib/hotspot/state.json"))
-	if err != nil { log.Fatalf("open payment store: %v", err) }
-
 	token := ""
 	if encrypted := store.getMPTokenCipher(); encrypted != "" {
 		token, err = vault.open(encrypted)
