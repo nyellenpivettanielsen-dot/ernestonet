@@ -1,19 +1,15 @@
-# Cria o servidor Hotspot na interface LAN escolhida.
-# Execute SOMENTE depois de confirmar IP LAN, DHCP server e interface AP/Bridge.
-# Ajuste hsInterface para o nome confirmado no preflight.
-# O perfil default já existe e é configurado pelos templates 02/13/17.
-
+# Verifica o Hotspot existente do E50UG; nao cria um segundo servidor.
+# A topologia real usa hotspot-pix na ether3 / 192.168.89.1/24.
 :local hsName "hotspot-pix"
-:local hsInterface "bridge"
+:local hsInterface "ether3"
 :local hsProfile "default"
-
-:if ([:len [/interface find where name=$hsInterface]] = 0) do={ :error ("Interface LAN nao encontrada: " . $hsInterface) }
-:if ([:len [/ip address find where interface=$hsInterface]] = 0) do={ :error ("Interface sem IP LAN: " . $hsInterface) }
-:if ([:len [/ip dhcp-server find where interface=$hsInterface and disabled=no]] = 0) do={ :error ("Nao existe DHCP server ativo na interface " . $hsInterface . "; configure DHCP antes do Hotspot.") }
-:if ([:len [/ip hotspot profile find where name=$hsProfile]] = 0) do={ :error ("Perfil Hotspot nao encontrado: " . $hsProfile) }
-:if ([:len [/ip hotspot find where interface=$hsInterface]] > 0) do={ :error ("Ja existe servidor Hotspot nesta interface; revise antes de continuar.") }
-:if ([:len [/ip hotspot find where name=$hsName]] > 0) do={ :error ("Ja existe servidor com nome " . $hsName) }
-
-/ip hotspot add name=$hsName interface=$hsInterface address-pool=none profile=$hsProfile disabled=no
-:put ("Hotspot criado em " . $hsInterface . " com perfil " . $hsProfile . ".")
-:put "Teste primeiro com notebook conectado por cabo a LAN; nao conecte o AP ainda."
+:local ids [/ip hotspot find where name=$hsName]
+:if ([:len $ids] != 1) do={ :error "Esperado exatamente um Hotspot hotspot-pix." }
+:local id [:pick $ids 0]
+:if ([/ip hotspot get $id interface] != $hsInterface) do={ :error "Hotspot existente nao esta na ether3; nenhuma alteracao feita." }
+:if ([/ip hotspot get $id profile] != $hsProfile) do={ :error "Hotspot existente nao usa perfil default; nenhuma alteracao feita." }
+:if ([/ip hotspot get $id disabled] = true) do={ :error "Hotspot existente esta desativado; nao habilite automaticamente." }
+:if ([:len [/ip dhcp-server find where interface=$hsInterface and disabled=no]] != 1) do={ :error "DHCP ativo na ether3 nao confirmado." }
+:if ([:len [/ip address find where address="192.168.89.1/24" and interface=$hsInterface]] != 1) do={ :error "IP 192.168.89.1/24 na ether3 nao confirmado." }
+:put "Hotspot existente validado: hotspot-pix na ether3."
+:put "Nenhum servidor foi criado, movido, habilitado ou removido."
