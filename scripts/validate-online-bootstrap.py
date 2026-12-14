@@ -41,6 +41,9 @@ for forbidden in ("/ip address add", "/ip firewall", "/interface bridge add",
     if forbidden in source:
         errors.append(f"bootstrap nao pode aplicar configuracao: {forbidden}")
 
+if '"usb1-part1/ernestonet-installer-64df55f/routeros"' not in source or '"usb1-part1/ernestonet-installer-64df55f/hotspot/css"' not in source:
+    errors.append("diretorios de destino nao estao no USB usb1-part1")
+
 if "ernestonet-bootstrap-owned" not in source or "/file remove $previous" not in source:
     errors.append("cache nao tem marcador de propriedade e limpeza restrita aos arquivos listados")
 
