@@ -45,13 +45,13 @@ Esses bloqueios evitam derrubar a administração do roteador ou destruir dados 
 
 ## Assistente local de segredos
 
-No Windows, execute tools/Prepare-ErnestoNet-Setup.bat (ou o .ps1 no PowerShell). O assistente solicita telefone owner, tag GHCR e CIDR WireGuard; gera DATA_ENCRYPTION_KEY e senha REST com gerador criptográfico; e cria 10-rest-user.local.rsc e 18-create-local-container.local.rsc em installer-output/. O padrão mantém enableExternalRuntime=NO. Só muda para YES se o operador confirmar explicitamente que filesystem ext4, espaço, backup independente, desempenho e restauração já foram homologados. Os arquivos contêm segredos e são ignorados pelo Git; não os envie ao GitHub/chat e apague-os com segurança depois de importar.
+No Windows, execute tools/Prepare-ErnestoNet-Setup.bat (ou o .ps1 no PowerShell). O assistente solicita telefone owner, tag GHCR e CIDR WireGuard; gera DATA_ENCRYPTION_KEY e senha REST com gerador criptográfico; e cria 10-rest-user.local.rsc e 18-create-local-container.local.rsc em installer-output/. O padrão mantém `enableInternalRuntime=NO`. Só muda para YES após confirmação explícita de espaço, backup independente, desempenho e restauração na flash interna. Os arquivos contêm segredos e são ignorados pelo Git; não os envie ao GitHub/chat e apague-os com segurança depois de importar.
 
 O assistente não configura WAN, não ativa device-mode, não cria chaves WireGuard, não publica imagem GHCR e não substitui homologação física. A tag informada precisa existir no GHCR e ser pública.
 
 ## Etapas restantes para instalação completa
 
-WAN/LAN, volume ext4, telefone owner, senha REST, chave de cifragem, peer público WireGuard e credenciais dos provedores precisam ser informados pelo proprietário. O Container também exige imagem GHCR linux/arm/v5 publicada, HTTPS válido, certificados, rede privada, mounts persistentes e backup independente.
+WAN/LAN, confirmação de espaço interno, telefone owner, senha REST, chave de cifragem, peer público WireGuard e credenciais dos provedores precisam ser informados pelo proprietário. O Container também exige imagem GHCR linux/arm/v5 publicada, HTTPS válido, certificados, rede privada, mounts persistentes e backup independente.
 
 O Kingston DataTraveler G3 não será usado como runtime. Se conectado, será apenas mídia opcional para backup/exportação. Sem mídia removível, o sistema não depende dela. O runtime pretendido fica em `flash/ernestonet`; como a MikroTik recomenda disco anexado e desaconselha flash interna, o uso no E50UG permanece condicionado à medição real de espaço, desempenho, desgaste e estabilidade.
 
