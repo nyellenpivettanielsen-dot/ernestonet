@@ -14,6 +14,10 @@ O bootstrap baixa e importa routeros/99-ernestonet-installer.rsc. Os scripts sã
 
 Se a verificação TLS falhar, não desabilite a validação. Importe os arquivos manualmente pelo WinBox ou corrija a cadeia de CA confiáveis.
 
+## Retomada por checkpoints
+
+O instalador grava `ernestonet-installer-v1/state.txt` com o estado não secreto das etapas de perfil, NTP e diretórios. Ao reexecutar após interrupção, ignora as etapas marcadas como concluídas e tenta novamente as pendentes. O registro não contém senhas, tokens, chaves ou dados de pagamento. Ele não é rollback transacional nem prova de homologação. A etapa de armazenamento só é marcada como concluída após o template 16 terminar sem erro e continua bloqueada para FAT32. Containers existentes `ernestonet` e `hotspot-pix-service` são preservados.
+
 ## O que é automatizado
 
 1. Valida modelo E50UG, RouterOS 7.20.8 e arquitetura ARM.
@@ -62,4 +66,4 @@ O Kingston DataTraveler G3 observado está em FAT32/USB 2.0 e não está aprovad
 
 ## Status
 
-Este primeiro estágio automatiza diagnóstico e tarefas idempotentes seguras. Ainda não é instalador comercial ponta a ponta. Assistente de segredos, orquestração com checkpoints/rollback, atualização/recuperação automática e homologação física do E50UG permanecem necessários. Não aceitar pagamentos reais antes de todos os testes de aceitação.
+Este primeiro estágio automatiza diagnóstico e tarefas idempotentes seguras. Ainda não é instalador comercial ponta a ponta. Assistente de segredos, rollback transacional e migração do Container antigo, atualização/recuperação automática e homologação física do E50UG permanecem necessários. Não aceitar pagamentos reais antes de todos os testes de aceitação.
