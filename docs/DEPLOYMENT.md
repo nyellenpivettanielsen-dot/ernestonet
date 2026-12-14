@@ -45,8 +45,8 @@ Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.m
 
 ## Etapa 2 — diretórios e portal
 
-1. Depois de ext4 aprovado e backup externo verificado, executar `routeros/16-create-local-directories-template.rsc`. Ele cria `usb1-part1/ernestonet/{rootfs,tmp,data,certs,portal}` e copia a pasta Hotspot original sem alterar a origem.
-2. Enviar para usb1-part1/ernestonet/portal os arquivos do diretório hotspot do GitHub, incluindo `login.html`, `account-portal.js`, `status.html`, `trial.html`, `pix-config.js`, `pix-checkout.js`, `device-registry.js`, `css/` e demais recursos locais. Copiar também o `alogin.html` da raiz do repositório para usb1-part1/ernestonet/portal/alogin.html. Preserve páginas padrão não incluídas no repositório.
+1. Depois de confirmar pelo menos 64 MiB livres na flash interna e realizar backup independente, executar `routeros/16-create-local-directories-template.rsc`. Ele prepara `flash/ernestonet/{rootfs,tmp,data,certs,portal,backups}` sem depender de USB/microSD.
+2. Enviar para `flash/ernestonet/portal` os arquivos do diretório `hotspot` do GitHub, incluindo `login.html`, `account-portal.js`, `status.html`, `trial.html`, `pix-config.js`, `pix-checkout.js`, `device-registry.js`, `css/` e demais recursos locais. Copiar também `alogin.html` para `flash/ernestonet/portal/alogin.html`. Preserve páginas padrão não incluídas no repositório.
 3. Executar routeros/17-hotspot-html-directory-template.rsc para apontar o perfil Hotspot à cópia.
 4. Criar o perfil plano-30d com shared-users=3; session-timeout=0s, sem rate-limit. A validade absoluta vem do backend. O backend mantém no máximo três MACs registrados por conta; o quarto login é desconectado até que o cliente remova um aparelho antigo no painel da conta.
 5. Não habilitar `trial` manualmente nesta etapa. Depois de criar o servidor Hotspot na etapa 6, executar `routeros/21-trial-10min-template.rsc`; ele ativa a janela de pagamento de 10 minutos por MAC e reset de 3650 dias. Não é degustação nem crédito de 30 dias.
@@ -62,10 +62,10 @@ Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.m
 ## Etapa 4 — rede privada e REST
 
 1. Conferir LAN, WAN e endereços antes do template 08. Ele cria VETH/bridge privada 172.31.255.0/29, NAT, encaminhamento da API local 8443 e encaminhamento WAN isolado da porta 8444 para o webhook InfinitePay.
-2. Executar routeros/09-rest-certificate-template.rsc. Cria ou reutiliza CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para usb1-part1/ernestonet/certs/router-ca.crt. O template exige volume ext4 e diretório existente.
+2. Executar routeros/09-rest-certificate-template.rsc. Cria ou reutiliza CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para `flash/ernestonet/certs/router-ca.crt`. O template exige diretório interno existente.
 3. Executar routeros/10-rest-user-template.rsc. Usuário dedicado e serviço www-ssl limitado ao VETH; API, API-SSL, FTP, Telnet e WWW desativados.
-4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs. Só reinicia hotspot-pix-service se ele já estiver running e o fingerprint mudar; se o Container ainda não existir ou estiver parado, apenas exporta os arquivos.
-5. Salvar uma cópia de routeros/14-export-api-cert-template.rsc como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. O scheduler é atualizado sem duplicar entradas e requer scheduler=yes.
+4. Executar routeros/14-export-api-cert-template.rsc. Exporta `api.crt`/`api.key` para `flash/ernestonet/certs`. Só reinicia hotspot-pix-service se ele já estiver running e o fingerprint mudar; se o Container ainda não existir ou estiver parado, apenas exporta os arquivos.
+5. Salvar uma cópia de routeros/14-export-api-cert-template.rsc como `flash/ernestonet/refresh-api-cert.rsc` e executar routeros/15-schedule-cert-refresh-template.rsc. O scheduler é atualizado sem duplicar entradas e requer scheduler=yes.
 
 ## Etapa 5 — VPN administrativa WireGuard
 
@@ -108,7 +108,7 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 
 ## Backup USB
 
-`routeros/06-usb-backup-template.rsc` cria `usb1-part1/backups/<backupLabel>` com backup binário RouterOS criptografado e cópias recursivas de `data`, `certs`, `portal`, Hotspot original e script de renovação. Não copia `rootfs`: a imagem é recuperada do GHCR por tag versionada. O script exige ext4 e senha definida localmente. Copie a pasta de backup para outro dispositivo/computador e valide hashes fora do roteador. A mesma unidade física não é uma segunda cópia de segurança.
+`routeros/06-usb-backup-template.rsc` cria um backup opcional na mídia removível detectada, com backup binário RouterOS criptografado e cópias recursivas dos diretórios de dados, certificados e portal. Não copia `rootfs`: a imagem é recuperada do GHCR por tag versionada. Defina label e senha localmente. Sem mídia removível, o runtime continua independente; copie o backup para outro dispositivo e valide sua integridade. A mesma unidade física não é uma segunda cópia de segurança.
 
 ## Bloqueios que exigem hardware
 
@@ -120,6 +120,6 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 - restauração do backup USB;
 - testes reais de queda de energia, reboot, NTP, Mercado Pago, InfinitePay, webhook público/CGNAT e chargeback.
 
-O Kingston FAT32/USB 2.0 atual não está aprovado para runtime. Use volume externo ext4 adequado e mantenha backup independente. Alimentação estável/UPS é recomendada.
+USB/microSD não é requisito de runtime. A mídia removível, quando presente, serve apenas a backup/exportação. O uso de Container na flash interna é uma exceção não recomendada pelo fabricante e depende de homologação; se não for viável, redesenhar o backend sem impor USB ao cliente. Alimentação estável/UPS é recomendada.
 
 **A PR #2 foi integrada à branch `main`. Isso consolida o código, não declara produção: não aceitar pagamentos reais antes de homologar o E50UG físico e concluir todos os testes de aceitação.**
