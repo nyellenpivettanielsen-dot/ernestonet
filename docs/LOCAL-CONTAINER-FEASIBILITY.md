@@ -53,3 +53,7 @@ Container é desabilitado por padrão. É necessário instalar o pacote correspo
 
 - E50UG / hEX Refresh
 - RouterOS Containers
+
+## Decisão de produto atualizada — dois perfis de runtime
+
+O produto deve oferecer **Interno (sem USB)** e **Externo (USB/SSD)**. Armazenamento externo é opcional, escolhido pelo usuário; não é bloqueio universal. O perfil interno deve ser implementado e avaliado no E50UG por verificações de espaço real, margem de atualização, I/O, persistência, reboot e restauração. A recomendação oficial de disco externo é um requisito de avaliação de desempenho/robustez, não justificativa para omitir o modo interno. O perfil externo também precisa validar filesystem, IOPS, throughput, montagem no boot e remoção inesperada. Nenhum dos perfis é aprovado automaticamente por espaço nominal. Ver [STORAGE-PROFILES.md](STORAGE-PROFILES.md).
