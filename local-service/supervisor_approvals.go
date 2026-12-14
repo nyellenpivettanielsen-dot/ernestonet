@@ -169,7 +169,7 @@ func (s *supervisorProposalStore) Review(id, reviewer string, approve bool, now 
 		return supervisorProposal{}, errors.New("revisor inválido")
 	}
 	if approve {
-		p.Status = "approved"
+		p.Status = "authorized_not_executable"
 	} else {
 		p.Status = "rejected"
 	}
