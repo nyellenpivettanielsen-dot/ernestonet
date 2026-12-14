@@ -162,3 +162,7 @@ O CI desta revisão terminou com sucesso: verificação de JavaScript, guarda de
 ---
 
 **Objetivo do projeto:** entregar uma solução de hotspot pago que possa ser operada pelo painel, com confirmação de pagamento no servidor e liberação automática pelo MikroTik, mantendo a operação local e protegendo a configuração existente do E50UG.
+
+### Assistente gráfico Windows
+
+Existe agora uma primeira aplicação WinForms/.NET 8 em `installer/windows/`. Ela oferece conexão REST/HTTPS com validação TLS e diagnóstico somente leitura. **Ainda não é o instalador de produção:** não faz alterações no MikroTik e não instala o ErnestoNet. A CI compila a versão Windows x64; a liberação depende dos bloqueadores arquiteturais e dos testes físicos descritos em `docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md`.
