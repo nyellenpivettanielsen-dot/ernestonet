@@ -31,3 +31,8 @@ The RouterOS REST service must already be enabled over HTTPS and reachable from 
 ## Important limitations
 
 This is not yet the one-click production installer. It is a GUI shell and safe read-only connection/audit implementation. Installation phases, external backup verification, immutable release download/signature verification, runtime provisioning, atomic portal staging, checkpoints, rollback, health checks, and E50UG physical acceptance tests remain unimplemented. Do not distribute this preview as a production installer.
+
+
+## CI artifact
+
+The `ernestonet-consolidation` workflow uploads `ErnestoNet.Setup.exe` as the short-lived artifact `ErnestoNet-Setup-preview-win-x64` (14-day retention). This is an unsigned diagnostic preview, not a production installer or stable release. Download it from the successful workflow run's Artifacts section.
