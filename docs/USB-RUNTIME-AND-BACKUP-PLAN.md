@@ -70,3 +70,11 @@ O script routeros/06-usb-backup-template.rsc inclui estado, certificados, portal
 - Se o pendrive falhar em desempenho/estabilidade, usar SSD externo adequado e migrar com backup/rollback testados.
 
 **Status: ext4 e TAR/container local confirmados; unidade ainda sem homologação de desempenho/estabilidade e sem cópia independente confirmada.**
+
+## Atualização da política de produto — dois perfis
+
+O armazenamento externo é **opcional**, não obrigatório. O ErnestoNet terá os perfis:
+- Interno (sem USB): runtime e dados persistentes no armazenamento interno, se o perfil passar dimensionamento, margem de atualização, I/O, persistência, reboot e restauração.
+- Externo (USB/SSD): runtime e dados na unidade escolhida, se filesystem, espaço, throughput/IOPS, estabilidade e montagem no boot forem aprovados.
+
+O estado físico listado acima é histórico e não deve ser usado como requisito para todos os clientes. Não usar automaticamente o Kingston existente nem presumir que NAND está aprovada. O assistente detecta as duas opções, mostra medições e permite escolher. Nunca formata ou move root-dir automaticamente. Consulte [STORAGE-PROFILES.md](STORAGE-PROFILES.md).
