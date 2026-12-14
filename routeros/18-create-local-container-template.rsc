@@ -1,13 +1,7 @@
-# CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.20.8.
-# Destino externo: usb1-part1/ernestonet (ext4). Nao usa NAND para rootfs/tmpdir/dados.
-# O Kingston observado e USB 2.0 e esta FAT32; NAO esta aprovado para producao.
-# Este template permanece bloqueado por padrao. So habilite o opt-in local apos:
-# (1) backup externo verificado e segunda copia fisica; (2) volume ext4 aprovado;
-# (3) teste de leitura/escrita/desempenho e estabilidade; (4) homologacao do hardware.
-# Kingston FAT32/USB 2.0 observado nao esta aprovado. Nao formata nem apaga arquivos.
-
-:local mountPoint "usb1-part1"
-:local appRoot ($mountPoint . "/ernestonet")
+# CRIA o Container ErnestoNet usando somente NAND interna do E50UG.
+# USB/microSD nao e requisito e nunca sera usado como root-dir/tmpdir.
+# Container interno exige homologacao: RouterOS recomenda disco anexado e desaconselha flash interna.
+:local appRoot "flash/ernestonet"
 :local rootDir ($appRoot . "/rootfs")
 :local dataDir ($appRoot . "/data")
 :local certDir ($appRoot . "/certs")
@@ -17,47 +11,28 @@
 :local dataMount "HOTSPOT_PIX_DATA"
 :local certMount "HOTSPOT_PIX_CERTS"
 :local containerName "hotspot-pix-service"
-
-# Mude para YES somente para homologacao apos todos os pre-requisitos.
-:local enableExternalRuntime "NO"
-
-# Segredos preenchidos localmente; nunca commitar ou enviar ao chat.
-:local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
+:local enableInternalRuntime "NO"
+:local dnsName [/ip cloud get dns-name]
+:local portalOrigin ("https://" . $dnsName)
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
-:local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
+:local adminCIDRs "10.77.77.0/24"
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
-
-:if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
-:local diskIds [/disk find where mount-point=$mountPoint]
-:if ([:len $diskIds] = 0) do={ :error ("Armazenamento nao montado: " . $mountPoint) }
-:local diskId [:pick $diskIds 0]
-:if ([/disk get $diskId fs] != "ext4") do={ :error "Filesystem deve ser ext4. FAT32/exFAT nao aprovados para rootfs Linux." }
-:if ([/disk get $diskId free] < 1073741824) do={ :error "Menos de 1 GiB livre; pull bloqueado para preservar margem." }
-
-:if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina uma tag versionada ja publicada no GHCR; nao use stable." }
-:if ($portalOrigin = "https://NOME-DNS-IP-CLOUD.sn.mynetname.net") do={ :error "Defina PORTAL_ORIGIN localmente." }
-:if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS") do={ :error "Defina DATA_ENCRYPTION_KEY localmente." }
-:if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
-:if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }
-:if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
-
-:foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={
-    :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretorio ausente: " . $path . ". Execute script 16 depois da validacao.") }
-}
-:if ([:len [/file find where name=($certDir . "/api.crt")]] = 0) do={ :error "api.crt ausente; execute script 14." }
-:if ([:len [/file find where name=($certDir . "/api.key")]] = 0) do={ :error "api.key ausente; execute script 14." }
-:if ([:len [/file find where name=($certDir . "/router-ca.crt")]] = 0) do={ :error "router-ca.crt ausente; execute script 09." }
-:if ([:len [/interface veth find where name="veth-pix"]] = 0) do={ :error "VETH veth-pix ausente; execute template 08." }
-:if ([:len [/user find where name="hotspot-pix-service"]] = 0) do={ :error "Usuario REST hotspot-pix-service ausente; execute template 10." }
-:if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={ :error "Perfil plano-30d ausente; execute template 01." }
-:if ([:len [/container find where name=$containerName]] > 0) do={ :error "Container ja existe; nao execute novamente." }
-:if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Envlist ja existe; revise manualmente." }
-
-# Bind mounts persistentes no volume externo ext4.
-/container mounts add name=$dataMount src=$dataDir dst=/var/lib/hotspot
-/container mounts add name=$certMount src=$certDir dst=/certs
-
+:if ($enableInternalRuntime != "YES") do={ :error "Runtime interno bloqueado por padrao. Habilite YES somente apos revisar espaco, desgaste NAND, backup e homologacao." }
+:if ([:len $dnsName] = 0) do={ :error "Configure IP Cloud/DDNS antes de criar Container." }
+:if ([:len [/file find where name="flash"]] = 0) do={ :error "Flash interna nao encontrada." }
+:if ([/system resource get free-hdd-space] < 67108864) do={ :error "Menos de 64 MiB livres na NAND; pull bloqueado para preservar margem." }
+:if ($image = "ghcr.io/nyellenpivettanielsen-dot/ernestonet:SUBSTITUA_POR_TAG_PUBLICADA") do={ :error "Defina tag GHCR versionada." }
+:if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS" || $ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER" || $routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Preencha os segredos localmente pelo assistente." }
+:foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={ :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretorio ausente: " . $path . ". Execute template 16.") } }
+:if ([:len [/file find where name=($certDir . "/api.crt")]] = 0 || [:len [/file find where name=($certDir . "/api.key")]] = 0 || [:len [/file find where name=($certDir . "/router-ca.crt")]] = 0) do={ :error "Certificados obrigatorios ausentes." }
+:if ([:len [/interface veth find where name="veth-pix"]] = 0) do={ :error "VETH ausente; rede ainda nao homologada." }
+:if ([:len [/user find where name="hotspot-pix-service"]] = 0) do={ :error "Usuario REST ausente." }
+:if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={ :error "Perfil plano-30d ausente." }
+:if ([:len [/container find where name=$containerName]] > 0) do={ :error "Container existente detectado; migracao manual obrigatoria. Nada foi alterado." }
+:if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Envlist existente; revise antes de continuar." }
+/container mounts add list=$dataMount src=$dataDir dst=/var/lib/hotspot
+/container mounts add list=$certMount src=$certDir dst=/certs
 /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
@@ -72,12 +47,7 @@
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
 /container envs add list=$envList key=PRICE_CENTS value="1500"
-
-# RouterOS 7.20.8: validar sintaxe mounts= na homologacao desta versao.
-# tmpdir e root-dir ficam no mesmo volume ext4 externo.
 /container/config set registry-url=https://ghcr.io tmpdir=$tmpDir
-/container add remote-image=$image interface=veth-pix root-dir=$rootDir mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes auto-restart-interval=10s
-
-:put "Pull iniciado. Aguarde status=stopped; execute script 19 para iniciar."
-:put "A imagem precisa existir no GHCR e ser publica. Use tag versionada validada."
-:put "Configure o provedor no painel /admin; nunca coloque tokens no envlist."
+/container add remote-image=$image interface=veth-pix root-dir=$rootDir mountlists=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes restart-policy=always
+:put "Pull interno iniciado. Acompanhe espaco NAND e status do Container."
+:put "AVISO: uso de NAND para Container nao e recomendado pela MikroTik; homologacao fisica obrigatoria."

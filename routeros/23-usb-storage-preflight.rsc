@@ -1,30 +1,13 @@
-# DIAGNOSTICO SOMENTE LEITURA do armazenamento USB para ErnestoNet.
-# RouterOS 7.20.8. Nao cria diretorios, nao grava, nao formata e nao altera configuracoes.
-# Edite mountPoint apenas se /disk print detail mostrar outro mount-point.
-
-:local mountPoint "usb1-part1"
-:put "=== DISCO USB: PREFLIGHT SOMENTE LEITURA ==="
-:local diskIds [/disk find where mount-point=$mountPoint]
-:if ([:len $diskIds] = 0) do={
-    :put ("BLOQUEADO: nenhum disco montado em " . $mountPoint)
+# DETECCAO SOMENTE LEITURA de USB/microSD para BACKUP OPCIONAL.
+# Nunca e requisito para executar o ErnestoNet. Nao formata, grava ou altera o dispositivo.
+:put "=== MIDIA REMOVIVEL OPCIONAL — BACKUP ==="
+:local disks [/disk find]
+:if ([:len $disks] = 0) do={
+    :put "Nenhuma midia removivel detectada. ErnestoNet continua operando na NAND interna."
 } else={
-    :local diskId [:pick $diskIds 0]
-    :local fs [/disk get $diskId fs]
-    :local freeBytes [/disk get $diskId free]
-    :local totalBytes [/disk get $diskId size]
-    :put ("mount-point=" . $mountPoint)
-    :put ("filesystem=" . $fs)
-    :put ("free-bytes=" . $freeBytes)
-    :put ("total-bytes=" . $totalBytes)
-    :if ($fs != "ext4") do={
-        :put "RESULTADO: NAO APROVADO para root-dir/tmpdir de Container. Requer filesystem Linux compativel; FAT32/exFAT nao aprovados."
-    } else={
-        :if ($freeBytes < 1073741824) do={
-            :put "RESULTADO: ext4 reconhecido, mas menos de 1 GiB livre. Nao fazer pull."
-        } else={
-            :put "RESULTADO: filesystem e espaco preliminarmente aceitaveis; desempenho, integridade, backup externo e restore ainda precisam ser homologados."
-        }
+    :foreach id in=$disks do={
+        :put ("mount-point=" . [/disk get $id mount-point] . " filesystem=" . [/disk get $id fs] . " livre=" . [/disk get $id free] . " total=" . [/disk get $id size])
     }
+    :put "Midia detectada. Uso permitido somente para backup/exportacao apos verificacao de espaco e gravabilidade."
 }
-:put "ATENCAO: este preflight nao mede velocidade nem IOPS e nao valida a saude fisica do pendrive."
 :put "Nenhuma configuracao ou arquivo foi alterado."

@@ -19,9 +19,11 @@ Roteador Wi-Fi em AP/Bridge — sem DHCP/NAT próprios
 Clientes
 ```
 
-Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. Runtime, root-dir, tmpdir e dados exigem volume externo ext4 aprovado. A NAND não é destino aprovado; o Kingston atual FAT32/USB 2.0 está bloqueado para runtime. Consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
+Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. O runtime, root-dir, tmpdir, dados e certificados são planejados em `flash/ernestonet` na NAND interna do E50UG. Pendrive/microSD é opcional e serve apenas para backup/exportação; nunca é requisito de funcionamento. Atenção: a MikroTik recomenda disco anexado e desaconselha Containers na memória interna. A execução no E50UG só será liberada após medir espaço livre, extração, I/O, desgaste e estabilidade. Consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
 
 ## Etapa 0 — preservar e diagnosticar
+
+Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.md](ONE-CLICK-INSTALLER.md). O bootstrap automatiza apenas diagnóstico e tarefas seguras; não substitui as etapas de homologação descritas abaixo.
 
 1. Não resetar o MikroTik.
 2. Preservar o conteúdo atual do Kingston e obter uma cópia externa verificada antes de qualquer operação destrutiva. Consultar `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
@@ -30,22 +32,22 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 5. Confirmar com o provedor DHCP, PPPoE, IP estático, VLAN ou vínculo de MAC.
 6. Redigir números de série, MACs e IPs públicos antes de compartilhar o diagnóstico.
 
-## Etapa 1 — preparar armazenamento externo e device-mode
+## Etapa 1 — preparar flash interna e device-mode
 
-1. Não usar a NAND interna como `root-dir` ou `tmpdir`: o diagnóstico encontrou aproximadamente 104 MiB livres, sem margem segura para extração.
-2. Executar `routeros/23-usb-storage-preflight.rsc` (somente leitura). O Kingston atual está em FAT32 e deve ser bloqueado para runtime.
+1. O alvo é `flash/ernestonet` na NAND interna. O instalador exige pelo menos 64 MiB livres como guarda inicial; o valor não substitui homologação.
+2. Executar `routeros/23-usb-storage-preflight.rsc` (somente leitura) apenas para detectar mídia removível opcional para backup.
 3. Antes de qualquer conversão destrutiva, copiar o conteúdo do Kingston para outro dispositivo/computador e verificar os arquivos por tamanho/hash.
-4. A conversão FAT32 → ext4 exige formatação e apaga o conteúdo. Não existe conversão in-place presumida; esta operação requer autorização explícita posterior.
-5. O Kingston é USB 2.0, abaixo da recomendação sequencial de 100 MB/s e 10 mil IOPS do fabricante. Mesmo após ext4, somente homologação experimental, nunca produção sem teste real de desempenho e estabilidade.
-6. Para produção, preferir SSD externo com adaptador USB-SATA adequado e filesystem ext4. A interface do roteador ainda limita a velocidade máxima.
-7. Depois de filesystem e armazenamento aprovados, revisar o template 16 e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
+4. FAT32 não será usado para rootfs de Container. Não há conversão ou formatação prevista.
+5. O uso da NAND interna também é uma exceção a ser homologada: a documentação MikroTik recomenda disco anexado e evita flash interna para Containers.
+6. O objetivo comercial não depende de mídia externa. Se a NAND não suportar o runtime com segurança, será necessário rever a arquitetura do backend, não obrigar o cliente a comprar USB.
+7. Revisar template 16, espaço disponível e pacote Container compatível com RouterOS 7.20.8/ARM.
 8. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode (toque breve no RESET, sem segurar para reset de fábrica).
 
 ## Etapa 2 — diretórios e portal
 
-1. Depois de ext4 aprovado e backup externo verificado, executar `routeros/16-create-local-directories-template.rsc`. Ele cria `usb1-part1/ernestonet/{rootfs,tmp,data,certs,portal}` e copia a pasta Hotspot original sem alterar a origem.
-2. Enviar para usb1-part1/ernestonet/portal os arquivos do diretório hotspot do GitHub, incluindo `login.html`, `account-portal.js`, `status.html`, `trial.html`, `pix-config.js`, `pix-checkout.js`, `device-registry.js`, `css/` e demais recursos locais. Copiar também o `alogin.html` da raiz do repositório para usb1-part1/ernestonet/portal/alogin.html. Preserve páginas padrão não incluídas no repositório.
-3. Executar routeros/17-hotspot-html-directory-template.rsc para apontar o perfil Hotspot à cópia.
+1. Depois de confirmar pelo menos 64 MiB livres na flash interna e realizar backup independente, executar `routeros/16-create-local-directories-template.rsc`. Ele prepara `flash/ernestonet/{rootfs,tmp,data,certs,portal,backups}` sem depender de USB/microSD.
+2. **PENDENTE — não execute a troca do html-directory ainda.** A transferência integral dos arquivos do portal pelo Terminal do RouterOS, incluindo páginas padrão, XML, CSS, imagens e scripts, ainda não está implementada com verificação de integridade. O instalador atual apenas cria o diretório vazio. Não use WinBox/SFTP como atalho e não aponte o HotSpot para uma pasta incompleta.
+3. O template `routeros/17-hotspot-html-directory-template.rsc` só pode ser executado depois que a transferência automatizada estiver disponível, todos os arquivos obrigatórios forem conferidos e o portal tiver sido testado. Até lá, mantenha o `html-directory` atual.
 4. Criar o perfil plano-30d com shared-users=3; session-timeout=0s, sem rate-limit. A validade absoluta vem do backend. O backend mantém no máximo três MACs registrados por conta; o quarto login é desconectado até que o cliente remova um aparelho antigo no painel da conta.
 5. Não habilitar `trial` manualmente nesta etapa. Depois de criar o servidor Hotspot na etapa 6, executar `routeros/21-trial-10min-template.rsc`; ele ativa a janela de pagamento de 10 minutos por MAC e reset de 3650 dias. Não é degustação nem crédito de 30 dias.
 
@@ -60,10 +62,10 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 ## Etapa 4 — rede privada e REST
 
 1. Conferir LAN, WAN e endereços antes do template 08. Ele cria VETH/bridge privada 172.31.255.0/29, NAT, encaminhamento da API local 8443 e encaminhamento WAN isolado da porta 8444 para o webhook InfinitePay.
-2. Executar routeros/09-rest-certificate-template.rsc. Cria CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para usb1-part1/ernestonet/certs/router-ca.crt.
+2. Executar routeros/09-rest-certificate-template.rsc. Cria ou reutiliza CA/certificado interno para Container → RouterOS REST e exporta somente a CA pública para `flash/ernestonet/certs/router-ca.crt`. O template exige diretório interno existente.
 3. Executar routeros/10-rest-user-template.rsc. Usuário dedicado e serviço www-ssl limitado ao VETH; API, API-SSL, FTP, Telnet e WWW desativados.
-4. Executar routeros/14-export-api-cert-template.rsc. Exporta api.crt/api.key para usb1-part1/ernestonet/certs e reinicia Container somente quando fingerprint mudar.
-5. Salvar esse script no RouterOS como usb1-part1/ernestonet/refresh-api-cert.rsc e executar routeros/15-schedule-cert-refresh-template.rsc. Requer scheduler=yes.
+4. Executar routeros/14-export-api-cert-template.rsc. Exporta `api.crt`/`api.key` para `flash/ernestonet/certs`. Só reinicia hotspot-pix-service se ele já estiver running e o fingerprint mudar; se o Container ainda não existir ou estiver parado, apenas exporta os arquivos.
+5. Salvar uma cópia de routeros/14-export-api-cert-template.rsc como `flash/ernestonet/refresh-api-cert.rsc` e executar routeros/15-schedule-cert-refresh-template.rsc. O scheduler é atualizado sem duplicar entradas e requer scheduler=yes.
 
 ## Etapa 5 — VPN administrativa WireGuard
 
@@ -73,13 +75,13 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 4. Copie a chave pública do servidor exibida pelo RouterOS para o peer do celular. Configure no app: Address `10.77.77.2/32`, DNS `192.168.88.1`, Endpoint `<IP público ou hostname IP Cloud>:13231`, AllowedIPs `192.168.88.1/32` e PersistentKeepalive `25`.
 5. No template 18, mantenha `ADMIN_ALLOWED_CIDRS=10.77.77.0/24` (ou ajuste para a sub-rede VPN escolhida). Teste primeiro o handshake e depois `https://<dns-name-ip-cloud>:8443/admin/login` pelo celular com VPN ativa. Confirme que TCP/8443 não está acessível pela WAN.
 
-## Etapa 6 — Container remoto GHCR em armazenamento externo
+## Etapa 6 — Container remoto GHCR na flash interna
 
 1. Ainda não há release/imagem GHCR publicada para instalação no roteador. Primeiro auditar e validar o código; depois publicar uma versão criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
-3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston FAT32 atual não está aprovado; a interface USB 2.0 também fica abaixo da velocidade sequencial recomendada pelo fabricante.
-4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExternalRuntime=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
-5. O template usa a sintaxe de mounts adotada para RouterOS 7.20.8 (`/container/mounts`, `mounts=` e `envlists=`); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
+3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston não será runtime; mídia removível fica reservada a backup opcional.
+4. O template `routeros/18-create-local-container-template.rsc` exige pelo menos 64 MiB livres e opt-in explícito `enableInternalRuntime=YES`; não habilite esse opt-in em produção antes da homologação física da NAND. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. O template configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` em `flash/ernestonet`.
+5. O template usa a sintaxe de mounts adotada para RouterOS 7.20.8 (`/container/mounts`, `mountlists=` e `envlists=`); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
 7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_OWNER_PHONE e ADMIN_ALLOWED_CIDRS são configurações locais; nunca enviar credenciais reais ao GitHub ou chat. ADMIN_ALLOWED_CIDRS deve corresponder à sub-rede VPN administrativa.
 8. Aguardar o pull/extract terminar com status=stopped e executar `routeros/19-start-local-container-template.rsc`.
@@ -98,7 +100,7 @@ Atualizações posteriores da imagem: seguir `docs/UPDATES.md` e executar `route
 7. Aprovar todos os testes de aceitação.
 8. Somente depois conectar roteador Wi-Fi em AP/Bridge.
 
-Procedimento de restauração: `docs/USB-BACKUP-RESTORE.md`.
+Procedimento de restauração: `docs/USB-BACKUP-RESTORE.md` (mídia removível opcional).
 
 ## Webhook InfinitePay e CGNAT
 
@@ -106,7 +108,7 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 
 ## Backup USB
 
-`routeros/06-usb-backup-template.rsc` cria `usb1-part1/backups/<backupLabel>` com backup binário RouterOS criptografado e cópias recursivas de `data`, `certs`, `portal`, Hotspot original e script de renovação. Não copia `rootfs`: a imagem é recuperada do GHCR por tag versionada. O script exige ext4 e senha definida localmente. Copie a pasta de backup para outro dispositivo/computador e valide hashes fora do roteador. A mesma unidade física não é uma segunda cópia de segurança.
+`routeros/06-usb-backup-template.rsc` está bloqueado porque a cópia recursiva e a restauração ainda não foram homologadas. Não o execute nem considere que há backup automatizado. Até a validação, mantenha cópia independente manual e verificada. USB/microSD é opcional.
 
 ## Bloqueios que exigem hardware
 
@@ -118,6 +120,6 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 - restauração do backup USB;
 - testes reais de queda de energia, reboot, NTP, Mercado Pago, InfinitePay, webhook público/CGNAT e chargeback.
 
-O Kingston FAT32/USB 2.0 atual não está aprovado para runtime. Use volume externo ext4 adequado e mantenha backup independente. Alimentação estável/UPS é recomendada.
+USB/microSD não é requisito de runtime. A mídia removível, quando presente, serve apenas a backup/exportação. O uso de Container na flash interna é uma exceção não recomendada pelo fabricante e depende de homologação; se não for viável, redesenhar o backend sem impor USB ao cliente. Alimentação estável/UPS é recomendada.
 
 **A PR #2 foi integrada à branch `main`. Isso consolida o código, não declara produção: não aceitar pagamentos reais antes de homologar o E50UG físico e concluir todos os testes de aceitação.**

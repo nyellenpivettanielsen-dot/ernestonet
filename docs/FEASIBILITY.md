@@ -5,7 +5,7 @@
 - MikroTik E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
 - CPU EN7562CT; imagem Container linux/arm/v5.
 - Portal, backend Go e dados de aplicação ficam no MikroTik; não há VPS nem banco externo de aplicação.
-- **Arquitetura vigente: runtime, root-dir, tmpdir, estado e certificados em volume externo ext4 aprovado.** A NAND observada tinha aproximadamente 104 MiB livres, insuficientes para assumir com segurança o pull/extract e a margem operacional.
+- **Arquitetura solicitada: runtime no próprio MikroTik, sem dependência de USB.** Os templates apontam para `flash/ernestonet`, mas Container na NAND é experimental, desaconselhado pelo fabricante e não homologado. O diagnóstico anterior indicou aproximadamente 104 MiB livres.
 - Kingston atual: USB 2.0, FAT32. Não aprovado para root-dir/tmpdir; não formatar nem apagar. USB 2.0 fica abaixo da recomendação sequencial de armazenamento da MikroTik. Preferir SSD externo com ext4 e desempenho medido.
 - Backups devem ter segunda cópia em outro dispositivo físico. Backup na mesma unidade não protege contra falha física da unidade.
 
@@ -42,7 +42,7 @@ O backend consulta sessões Hotspot ativas e correlaciona IP, MAC, usuário e DH
 
 ## Bloqueios para produção
 
-- Aprovar volume externo ext4 e desempenho/estabilidade; copiar e verificar o Kingston antes de qualquer operação destrutiva.
+- Medir espaço antes/depois do pull/extract, desempenho, desgaste e estabilidade na NAND; se inviável, redesenhar backend sem tornar USB obrigatório.
 - Instalar pacote Container compatível e confirmar device-mode.
 - Confirmar WAN/LAN, DHCP/PPPoE/VLAN, bridge, firewall e DNS.
 - Emitir e testar certificados HTTPS e comunicação REST/VETH.
@@ -50,4 +50,4 @@ O backend consulta sessões Hotspot ativas e correlaciona IP, MAC, usuário e DH
 - Testar cadastro, três MACs, trial, pagamentos, renovação, expiração, bloqueio, reboot, queda de energia, backup e restauração.
 - Validar permissões de owner e administradores limitados.
 
-**CI aprovado e imagem ARMv5 construída não comprovam operação física. O sistema não está aprovado para produção até todos os testes de aceitação passarem.**
+**CI aprovado e imagem ARMv5 construída não comprovam operação física. Runtime na NAND, backup/restauração e pagamentos ainda não estão homologados; o sistema não está aprovado para produção.**

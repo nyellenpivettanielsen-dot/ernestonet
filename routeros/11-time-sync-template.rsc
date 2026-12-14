@@ -1,4 +1,4 @@
-# HORA E NTP — importante para vencimento absoluto de 24 horas e logs.
+# HORA E NTP — importante para vencimento absoluto de 30 dias e logs.
 # Executar somente depois de a WAN e o DNS do MikroTik funcionarem.
 # Define fuso local e habilita sincronização NTP; não altera WAN/firewall.
 
