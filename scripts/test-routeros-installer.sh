@@ -63,3 +63,6 @@ grep -q 'não transfere automaticamente todos os arquivos do portal' docs/ONE-CL
 # Plan duration in comments must match the 30-day product.
 grep -q 'vencimento absoluto de 30 dias' routeros/11-time-sync-template.rsc
 echo "Documentation regression checks passed."
+
+grep -q 'PENDENTE — não execute a troca do html-directory ainda' docs/DEPLOYMENT.md
+grep -q 'mantenha o `html-directory` atual' docs/DEPLOYMENT.md
