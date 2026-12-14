@@ -44,6 +44,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `DATA_FILE`: padrão `/var/lib/hotspot/state.json`.
 - `LISTEN_ADDR`: API local em `:8443`.
 - `INFINITEPAY_WEBHOOK_URL`: opcional; padrão `PORTAL_ORIGIN:8444/api/v1/webhooks/infinitepay`. Deve ser HTTPS público e encaminhado ao listener isolado.
+- `INFINITEPAY_WEBHOOK_ADDR`: endereço de bind do listener isolado; padrão `:8444`. Em preview local, use `127.0.0.1:<porta>`.
 - `ADMIN_OWNER_PHONE`: telefone normalizado da conta principal cadastrada no portal; obrigatório para inicializar o serviço e atribuir o papel owner.
 - `ADMIN_ALLOWED_CIDRS`: lista opcional de IPs/CIDRs administrativos. Se vazia, a proteção depende obrigatoriamente do firewall/VPN; não exponha a porta 8443 à WAN.
 

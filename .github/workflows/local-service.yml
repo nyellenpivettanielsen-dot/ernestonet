@@ -56,6 +56,24 @@ jobs:
           node --check ../hotspot/account-portal.js
           node -e 'const fs=require("fs"); const h=fs.readFileSync("../alogin.html","utf8"); const p=fs.readFileSync("../hotspot/login.html","utf8"); if(!h.includes("register-session") || !h.includes("username-esc") || !h.includes("link-logout") || !h.includes("T-") || !h.includes("trial.html")) throw new Error("paid-session device registration, trial bypass, or fail-closed guard missing"); if(!p.includes("$(trial)") || !p.includes("10 minutos para concluir o pagamento") || !p.includes("register-panel")) throw new Error("customer registration or ten-minute trial link missing"); if(!h.includes("status.html")) throw new Error("post-login dashboard redirect missing");'
           node -e 'const fs=require("fs"); const h=fs.readFileSync("admin.html","utf8"); const s=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim()); if(!s.length) throw new Error("admin inline script missing"); for(const x of s) new Function(x);'
+      - name: Validate RouterOS installer and paths
+        run: |
+          node -e 'const fs=require("fs"),path=require("path"); const root="../routeros"; const text=fs.readFileSync(path.join(root,"ernestonet-installer.rsc"),"utf8"); const files=[...text.matchAll(/"([0-9][^";]+\.rsc)"/g)].map(m=>m[1]); const missing=[...new Set(files)].filter(f=>!fs.existsSync(path.join(root,f))); if(missing.length) throw new Error(`Installer references missing templates: ${missing.join(", ")}`);'
+          grep -Fq ':local mountPoint "usb1-part1"' ../routeros/09-rest-certificate-template.rsc
+          grep -Fq ':local mountPoint "usb1-part1"' ../routeros/14-export-api-cert-template.rsc
+          grep -Fq '($mountPoint . "/ernestonet")' ../routeros/15-schedule-cert-refresh-template.rsc
+          grep -Fq ':global enMountPoint' ../routeros/15-schedule-cert-refresh-template.rsc
+          grep -Fq 'ernestonet-installer.rsc' ../routeros/ernestonet-installer.rsc
+          grep -Fq 'nyellenpivettanielsen-dot/ernestonet/' ../routeros/ernestonet-installer.rsc
+          grep -Fq ':local sourceRef "main"' ../routeros/ernestonet-installer.rsc
+          grep -Fq '25-cleanup-installer-secrets.rsc' ../routeros/ernestonet-installer.rsc
+          grep -Fq '($mountPoint . "/ernestonet")' ../routeros/17-hotspot-html-directory-template.rsc
+          ! grep -Fq 'hotspot-pix/portal' ../routeros/17-hotspot-html-directory-template.rsc
+          ! grep -Eq 'flash/hotspot-pix/certs|hotspot-pix/certs/router-ca' ../routeros/09-rest-certificate-template.rsc ../routeros/14-export-api-cert-template.rsc
+          grep -Fq 'where interface="veth-pix"' ../routeros/18-create-local-container-template.rsc
+          grep -Fq 'loginMethods . ",trial"' ../routeros/21-trial-10min-template.rsc
+          grep -Fq 'trial-uptime=10m/3650d' ../routeros/21-trial-10min-template.rsc
+          ! grep -Fq 'login-by=http-chap,https,cookie,trial' ../routeros/21-trial-10min-template.rsc
       - name: Resolve and verify Go modules
         run: go mod tidy
       - name: Format Go source
@@ -94,6 +112,7 @@ jobs:
             local-service/dist/hotspot-pix-armv5.tar
           retention-days: 30
       - name: Update ErnestoNetARMv5 release asset
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -139,7 +139,7 @@ func main() {
 	// InfinitePay receives a dedicated public listener that exposes only its
 	// confirmation webhook, never the customer or admin API surface.
 	webhookServer := &http.Server{
-		Addr:":8444", Handler:http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		Addr:envOr("INFINITEPAY_WEBHOOK_ADDR", ":8444"), Handler:http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/api/v1/webhooks/infinitepay" || r.Method != http.MethodPost { http.NotFound(w, r); return }
 			a.infinitePayWebhook(w, r)
 		}),

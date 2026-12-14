@@ -2,9 +2,9 @@
 
 ## Requisitos definidos
 
-- MikroTik E50UG / RouterOS 7.20.8 Long-term conforme diagnóstico anterior.
+- MikroTik E50UG / RouterOS 7.24.8 observado em 2026-12-14.
 - Portal, backend, cadastro, estado e certificados no próprio MikroTik; sem VPS ou banco de aplicação externo.
-- Armazenamento externo opcional. O instalador deve avaliar o perfil interno (NAND) e o perfil externo (USB/SSD ext4) quando conectado; nenhum é presumido viável. O Kingston atualmente observado FAT32/USB 2.0 está bloqueado para runtime nesse estado.
+- Os templates no `main` implementam somente runtime externo ext4; runtime interno NAND e instalador de avaliação não estão implementados. O Kingston observado está em EXT4/USB 2.0 e continua bloqueado até aprovação por medições e restauração independente.
 - R$ 15,00 inicial por 30 dias corridos, com preço persistente e editável pelo administrador no painel.
 - Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
 - Sem limite artificial de banda ou franquia de dados imposto pelo projeto.
@@ -47,4 +47,4 @@
 
 ## Limite e critério de produção
 
-CI aprovado significa que código, testes automatizados e imagem foram construídos; não significa que o E50UG físico está homologado. A unidade externa é opcional; qualquer perfil precisa passar por avaliação e testes físicos. O Kingston FAT32/USB 2.0 atual não está aprovado para runtime nesse estado. Manter backup independente em outro dispositivo físico. Não aceitar pagamentos reais até concluir homologação.
+CI aprovado significa que código, testes automatizados e imagem foram construídos; não significa que o E50UG físico está homologado. A instalação atual exige volume externo ext4 aprovado; o Kingston EXT4/USB 2.0 ainda não passou pelas medições e testes de restauração necessários. Manter backup independente em outro dispositivo físico. Não aceitar pagamentos reais até concluir homologação.

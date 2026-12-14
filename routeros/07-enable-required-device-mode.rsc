@@ -1,4 +1,4 @@
-# ATIVACAO CONTROLADA — instale primeiro container-7.20.8-arm.npk e faça backup.
+# ATIVACAO CONTROLADA — instale antes o pacote Container compativel com a versao RouterOS instalada e a arquitetura ARM.
 # NAO EXECUTAR antes de revisar o estado atual e o plano de recuperação.
 # O preflight anterior mostrou device-mode=home, que desabilita Hotspot, Container e Scheduler.
 # Esta alteração requer confirmação física conforme o prompt do RouterOS.

@@ -10,13 +10,25 @@
     :error ("Server Profile nao encontrado: " . $serverProfile)
 }
 
-:if ([:len [/ip hotspot user profile find where name=$trialProfile]] = 0) do={
+:local trialIDs [/ip hotspot user profile find where name=$trialProfile]
+:if ([:len $trialIDs] = 0) do={
     /ip hotspot user profile add name=$trialProfile shared-users=1 session-timeout=10m add-mac-cookie=no comment="ErnestoNet - janela de pagamento 10 minutos"
 } else={
-    /ip hotspot user profile set [/ip hotspot user profile find where name=$trialProfile] shared-users=1 session-timeout=10m rate-limit="" add-mac-cookie=no comment="ErnestoNet - janela de pagamento 10 minutos"
+    :local trialID [:pick $trialIDs 0]
+    :if ([/ip hotspot user profile get $trialID session-timeout] != 10m || [/ip hotspot user profile get $trialID shared-users] != 1) do={
+        :error "O perfil do trial ja existe com parametros diferentes; revise-o antes de alterar."
+    }
 }
 
-/ip hotspot profile set $serverID login-by=http-chap,https,cookie,trial trial-uptime=10m/3650d trial-user-profile=$trialProfile
+:local loginMethods [/ip hotspot profile get $serverID login-by]
+:if ([:typeof [:find $loginMethods "trial"]] = "nil") do={
+    :if ($loginMethods = "") do={
+        :set loginMethods "trial"
+    } else={
+        :set loginMethods ($loginMethods . ",trial")
+    }
+}
+/ip hotspot profile set $serverID login-by=$loginMethods trial-uptime=10m/3650d trial-user-profile=$trialProfile
 
 :put "Janela de pagamento ErnestoNet configurada: 10 minutos por MAC, reset em 3650 dias."
-:put "O portal login.html mostra o botao somente quando o RouterOS indicar que o MAC ainda pode usar o trial."
+:put "Metodos de login existentes foram preservados; o RouterOS controla o trial por MAC."

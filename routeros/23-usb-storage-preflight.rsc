@@ -1,8 +1,10 @@
 # DIAGNOSTICO SOMENTE LEITURA do armazenamento USB para ErnestoNet.
-# RouterOS 7.20.8. Nao cria diretorios, nao grava, nao formata e nao altera configuracoes.
+# Nao cria diretorios, nao grava, nao formata e nao altera configuracoes.
 # Edite mountPoint apenas se /disk print detail mostrar outro mount-point.
 
 :local mountPoint "usb1-part1"
+:global enMountPoint
+:if ([:typeof $enMountPoint] != "nil") do={ :set mountPoint $enMountPoint }
 :put "=== DISCO USB: PREFLIGHT SOMENTE LEITURA ==="
 :local diskIds [/disk find where mount-point=$mountPoint]
 :if ([:len $diskIds] = 0) do={

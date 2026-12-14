@@ -2,11 +2,11 @@
 
 ## Plataforma e armazenamento
 
-- MikroTik E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
+- MikroTik E50UG / hEX Refresh, RouterOS 7.24.8 observado em 2026-12-14.
 - CPU EN7562CT; imagem Container linux/arm/v5.
 - Portal, backend Go e dados de aplicação ficam no MikroTik; não há VPS nem banco externo de aplicação.
 - **Arquitetura vigente: runtime, root-dir, tmpdir, estado e certificados em volume externo ext4 aprovado.** A NAND observada tinha aproximadamente 104 MiB livres, insuficientes para assumir com segurança o pull/extract e a margem operacional.
-- Kingston atual: USB 2.0, FAT32. Não aprovado para root-dir/tmpdir; não formatar nem apagar. USB 2.0 fica abaixo da recomendação sequencial de armazenamento da MikroTik. Preferir SSD externo com ext4 e desempenho medido.
+- Kingston atual: EXT4, USB 2.0, aproximadamente 3,77 GB livres. Ainda não aprovado para root-dir/tmpdir; faltam medições de I/O, estabilidade, persistência e restauração independente. USB 2.0 fica abaixo da referência sequencial da MikroTik. Não formatar nem apagar.
 - Backups devem ter segunda cópia em outro dispositivo físico. Backup na mesma unidade não protege contra falha física da unidade.
 
 ## Produto

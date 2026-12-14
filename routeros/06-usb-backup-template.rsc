@@ -6,12 +6,18 @@
 # O backup na mesma unidade do runtime NAO substitui uma segunda copia offline.
 
 :local mountPoint "usb1-part1"
+:global enMountPoint
+:if ([:typeof $enMountPoint] != "nil") do={ :set mountPoint $enMountPoint }
 :local appRoot ($mountPoint . "/ernestonet")
 :local backupLabel "backup-AAAA-MM-DD"
 :local backupPassword "SUBSTITUA-POR-SENHA-FORTE-LOCAL"
+:global enBackupLabel
+:global enBackupPassword
+:if ([:typeof $enBackupLabel] != "nil") do={ :set backupLabel $enBackupLabel }
+:if ([:typeof $enBackupPassword] != "nil") do={ :set backupPassword $enBackupPassword }
 
-:if ($backupLabel = "backup-AAAA-MM-DD") do={ :error "Edite backupLabel localmente." }
-:if ($backupPassword = "SUBSTITUA-POR-SENHA-FORTE-LOCAL") do={ :error "Defina senha forte localmente." }
+:if ($backupLabel = "" || $backupLabel = "backup-AAAA-MM-DD") do={ :error "Edite backupLabel localmente." }
+:if ($backupPassword = "" || $backupPassword = "SUBSTITUA-POR-SENHA-FORTE-LOCAL") do={ :error "Defina senha forte localmente." }
 :local diskIds [/disk find where mount-point=$mountPoint]
 :if ([:len $diskIds] = 0) do={ :error ("Disco nao montado em " . $mountPoint) }
 :local diskId [:pick $diskIds 0]

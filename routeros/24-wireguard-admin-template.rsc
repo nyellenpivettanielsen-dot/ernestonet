@@ -1,5 +1,5 @@
 # VPN ADMINISTRATIVA WireGuard — acesso remoto ao painel ErnestoNet.
-# RouterOS 7.20.8. Modelo de um celular/peer; ajuste enderecos se houver conflito.
+# Modelo de um celular/peer; ajuste enderecos se houver conflito.
 # NAO execute antes de confirmar WAN, LAN e firewall. Requer IP publico alcançavel
 # ou encaminhamento UDP no modem upstream. CGNAT bloqueia conexao inbound direta.
 # Gere o par de chaves no app WireGuard do celular; cole SOMENTE a chave publica abaixo.
@@ -11,6 +11,8 @@
 :local serverAddress "10.77.77.1/24"
 :local vpnSubnet "10.77.77.0/24"
 :local peerPublicKey "COLE_A_CHAVE_PUBLICA_DO_CELULAR"
+:global enWireGuardPeerPublicKey
+:if ([:typeof $enWireGuardPeerPublicKey] != "nil") do={ :set peerPublicKey $enWireGuardPeerPublicKey }
 :local peerAllowedAddress "10.77.77.2/32"
 :local lanAddress "192.168.88.1"
 :local containerIP "172.31.255.2"

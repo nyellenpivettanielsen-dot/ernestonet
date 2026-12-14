@@ -2,7 +2,7 @@
 
 ## Estado desta proposta
 
-Esta documentação descreve o perfil externo, que é opcional, e a avaliação da unidade atualmente conectada ao hEX Refresh. Se nenhuma unidade estiver conectada, o instalador deve avaliar o perfil interno separadamente. **Não autoriza formatar, particionar, apagar, mover ou gravar arquivos no dispositivo.**
+Esta documentação descreve o perfil externo e a avaliação da unidade conectada ao hEX Refresh. Embora o armazenamento externo seja opcional na arquitetura desejada, os templates atuais implementam somente o perfil externo; o runtime interno e o instalador de avaliação não estão disponíveis no `main`. **Não autoriza formatar, particionar, apagar, mover ou gravar arquivos no dispositivo.**
 
 ## Diagnóstico físico já observado
 
@@ -85,7 +85,7 @@ O backup binário RouterOS é específico do equipamento. Para migração a outr
 - `routeros/18-create-local-container-template.rsc`: configura runtime externo; bloqueado por padrão e exige volume compatível com ext4 e espaço mínimo indicado pelo script.
 - `routeros/06-usb-backup-template.rsc`: modelo de backup local; exige revisão de permissões e verificação da cópia independente.
 
-Os templates são código versionado, não comandos homologados. Devem ser revisados/importados em laboratório RouterOS 7.20.8 antes de uso. Nenhum template autoriza formatar a unidade ou mover dados automaticamente.
+Os templates são código versionado, não comandos homologados. Devem ser revisados/importados em laboratório RouterOS 7.24.8, a versão observada no equipamento, antes de uso. Nenhum template autoriza formatar a unidade ou mover dados automaticamente.
 
 ## Sequência segura para a unidade atual
 

@@ -1,0 +1,17 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run ErnestoNet local preview",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"mkdir -p /tmp/ernestonet-preview && chmod 700 /tmp/ernestonet-preview && if [ ! -f /tmp/ernestonet-preview/server.crt ]; then openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout /tmp/ernestonet-preview/server.key -out /tmp/ernestonet-preview/server.crt -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'; fi && cd local-service && env LISTEN_ADDR=127.0.0.1:8443 PORTAL_ORIGIN=https://localhost:8443 TLS_CERT_FILE=/tmp/ernestonet-preview/server.crt TLS_KEY_FILE=/tmp/ernestonet-preview/server.key ROUTEROS_REST_URL=https://localhost:19443/rest ROUTEROS_USERNAME=preview ROUTEROS_PASSWORD=preview DATA_FILE=/tmp/ernestonet-preview/state.json ADMIN_OWNER_PHONE=5511999999999 ADMIN_ALLOWED_CIDRS=127.0.0.1/32 INFINITEPAY_WEBHOOK_ADDR=127.0.0.1:18444 go run ."
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

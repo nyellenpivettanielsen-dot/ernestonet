@@ -3,7 +3,7 @@
 | Requisito | Meta | Estado do código | Validação ainda necessária |
 |---|---|---|---|
 | Hospedagem | Serviço local no E50UG | Backend Go e portal preparados para Container ARMv5 | Instalar e homologar no roteador |
-| Armazenamento | Volume externo ext4 aprovado | Templates 16/18/23; Kingston FAT32 bloqueado | SSD/ext4, desempenho, estabilidade e restore |
+| Armazenamento | Volume externo ext4 aprovado | Templates 16/18/23; Kingston EXT4/USB 2.0 ainda bloqueado | Desempenho, estabilidade, persistência e restore |
 | Backup | Cópia recuperável fora do runtime | Template 06 cria backup criptografado | Segunda cópia física, hashes e restauração |
 | WAN/LAN | Provedor → MikroTik → AP | Templates de rede e VETH | Topologia, PPPoE/VLAN, firewall e NAT |
 | Portal | Português, CHAP/HTTPS | Implementado | Certificado e Hotspot real |

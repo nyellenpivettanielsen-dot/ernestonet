@@ -6,10 +6,12 @@
 
 :local restUser "hotspot-pix-service"
 :local restGroup "hotspot-pix-rest"
-:local restPassword "SUBSTITUA-POR-SENHA-ALEATORIA-FORTE"
+:local restPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
+:global enRouterPassword
+:if ([:typeof $enRouterPassword] != "nil") do={ :set restPassword $enRouterPassword }
 :local restCertificate "hotspot-pix-rest-tls"
 
-:if ($restPassword = "SUBSTITUA-POR-SENHA-ALEATORIA-FORTE") do={ :error "Defina senha forte localmente antes de executar." }
+:if ($restPassword = "" || $restPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina senha forte localmente antes de executar." }
 :if ([:len [/certificate find where name=$restCertificate]] = 0) do={ :error "Certificado REST nao encontrado." }
 :if ([:len [/interface veth find where name="veth-pix"]] = 0) do={ :error "VETH veth-pix nao encontrada." }
 

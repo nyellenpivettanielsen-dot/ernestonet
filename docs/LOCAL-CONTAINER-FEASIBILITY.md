@@ -5,7 +5,7 @@
 - MikroTik E50UG / hEX Refresh.
 - CPU EN7562CT, dois núcleos a 950 MHz.
 - RAM 512 MB; NAND interna 128 MB.
-- RouterOS 7.20.8 conforme diagnóstico anterior.
+- RouterOS 7.24.8 observado em 2026-12-14.
 - Imagem Container exigida: linux/arm/v5.
 - USB 2.0 tipo A.
 
@@ -15,9 +15,9 @@ Fontes: [manual hEX Refresh](https://help.mikrotik.com/docs/spaces/UM/pages/2790
 
 A proposta inicial de usar NAND para runtime foi substituída após o preflight registrar aproximadamente 104,4 MB livres. A margem não foi considerada segura para pull, extração, dados e atualização.
 
-A arquitetura atual exige volume externo ext4 aprovado para root-dir, tmpdir, dados persistentes e certificados. O Kingston conectado foi identificado como FAT32 e USB 2.0; não está aprovado para runtime. FAT32 não deve ser presumido compatível com rootfs Linux. USB 2.0 também fica abaixo da recomendação sequencial de armazenamento publicada pela MikroTik. Para produção, preferir SSD externo adequado e medir desempenho/estabilidade reais.
+A arquitetura implementada exige volume externo ext4 aprovado para root-dir, tmpdir, dados persistentes e certificados; o runtime interno não está implementado. O Kingston conectado está em EXT4 e USB 2.0, mas ainda não está aprovado para runtime. USB 2.0 fica abaixo da referência sequencial publicada pela MikroTik. Para produção, medir desempenho e estabilidade reais ou usar SSD externo adequado.
 
-Não formatar, particionar ou apagar o Kingston durante o diagnóstico. Qualquer conversão FAT32 → ext4 é destrutiva e requer cópia externa verificada e autorização explícita. O volume usado para runtime não substitui uma segunda cópia de backup em outro dispositivo físico.
+Não formatar, particionar ou apagar o Kingston durante o diagnóstico. O volume usado para runtime não substitui uma segunda cópia de backup em outro dispositivo físico.
 
 ## Imagem do projeto
 

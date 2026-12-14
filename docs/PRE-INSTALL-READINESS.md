@@ -25,16 +25,16 @@ Não presumir WAN/LAN. Confirmar DHCP, PPPoE, IP estático, VLAN ou vínculo MAC
 
 ## Diagnóstico conhecido
 
-- E50UG / hEX Refresh, RouterOS 7.20.8 conforme diagnóstico anterior.
+- E50UG / hEX Refresh, RouterOS 7.24.8 observado em 2026-12-14.
 - 512 MB RAM; 128 MB NAND; cerca de 104,4 MB livres no preflight anterior.
 - CPU EN7562CT; imagem Container linux/arm/v5.
 - Container ainda não instalado; device-mode e NTP precisam ser configurados.
-- Kingston DataTraveler G3: USB 2.0 e FAT32; não aprovado para runtime.
+- Kingston DataTraveler G3: EXT4, USB 2.0 e aproximadamente 3,77 GB livres; não aprovado para runtime até medir desempenho, estabilidade, persistência e restauração independente.
 - Preservar os arquivos Hotspot e backups existentes antes de qualquer mudança.
 
 ## Arquitetura de armazenamento vigente
 
-**Usar armazenamento externo ext4 com desempenho e estabilidade aprovados para root-dir, tmpdir, estado e certificados.** Não usar a NAND observada como root-dir: a margem livre de aproximadamente 104 MiB não foi considerada segura. O Kingston FAT32 não é compatível como rootfs Linux e sua interface USB 2.0 fica abaixo da recomendação sequencial do fabricante. Para produção, preferir SSD externo adequado. Não formatar o Kingston sem cópia externa verificada e autorização explícita.
+**Os templates atuais exigem armazenamento externo ext4 aprovado para root-dir, tmpdir, estado e certificados.** O perfil NAND não está implementado e a margem livre observada de aproximadamente 104 MiB não foi considerada segura. O Kingston atual é EXT4, mas sua interface USB 2.0 fica abaixo da referência sequencial do fabricante e ainda faltam medições e teste de restauração. Não formatar nem apagar sem cópia externa verificada e autorização explícita.
 
 Manter uma segunda cópia de backup em outro dispositivo físico, desconectado após a verificação. Runtime e backup na mesma unidade não constituem redundância física.
 
@@ -56,7 +56,7 @@ Manter uma segunda cópia de backup em outro dispositivo físico, desconectado a
 1. Inspecionar portas, bridge, interface lists, DHCP, rotas, DNS, firewall, serviços, discos e arquivos.
 2. Confirmar WAN, IP LAN, prefixo de armazenamento persistente e topologia real do provedor.
 3. Validar armazenamento externo ext4, desempenho, integridade, backup externo e restauração.
-4. Confirmar pacote Container exato para RouterOS 7.20.8 e device-mode com confirmação física.
+4. Confirmar pacote Container exato para RouterOS 7.24.8/arquitetura ARM e device-mode com confirmação física.
 5. Emitir certificado público IP Cloud/ACME e testar renovação.
 6. Configurar VETH/NAT, REST TLS, usuário REST e allowlist administrativa.
 7. Confirmar alcance público da porta TCP/8444; CGNAT impede webhook de entrada.

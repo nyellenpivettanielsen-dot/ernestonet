@@ -1,10 +1,12 @@
 # Atualiza somente a imagem do servico ErnestoNet pelo GHCR.
-# RouterOS 7.20.8: usa remote-image e /container update.
+# hEX Refresh: usa remote-image e /container update; confirme compatibilidade com a versao instalada.
 # Nao altera mounts, envlists, state.json, certificados ou configuracao Hotspot.
 # Execute apenas depois da instalacao inicial via GHCR e de backup verificado.
 
 :local containerName "hotspot-pix-service"
 :local expectedImage "ghcr.io/nyellenpivettanielsen-dot/ernestonet:stable"
+:global enUpdateImage
+:if ([:typeof $enUpdateImage] != "nil") do={ :set expectedImage $enUpdateImage }
 
 :local ids [/container find where name=$containerName]
 :if ([:len $ids] = 0) do={ :error "Container ErnestoNet nao encontrado." }
