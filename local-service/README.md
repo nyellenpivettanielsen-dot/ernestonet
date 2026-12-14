@@ -35,7 +35,7 @@ Outros gateways não são intercambiáveis por uma chave genérica: cada um exig
 
 Use `config.example.env` como referência. Segredos reais são configurados no WinBox ou no painel; nunca os commite no GitHub.
 
-- `DATA_ENCRYPTION_KEY`: Base64 de exatamente 32 bytes aleatórios para AES-256-GCM. Sem essa chave, senhas e tokens cifrados não podem ser recuperados.
+- `DATA_ENCRYPTION_KEY`: opcional. Se vazio, na primeira inicialização o serviço gera 32 bytes criptograficamente aleatórios e grava em `DATA_FILE.key` com permissão 0600; nas próximas inicializações reutiliza o arquivo. Faça backup conjunto de `state.json` e `state.json.key`. Se o estado já existir sem o arquivo da chave, o serviço recusa gerar outra chave para não perder dados cifrados. Se `DATA_ENCRYPTION_KEY` for fornecida, ela precisa ser Base64 de exatamente 32 bytes aleatórios.
 - `PORTAL_ORIGIN`: origem HTTPS exata do portal, sem barra final.
 - `TLS_CERT_FILE` / `TLS_KEY_FILE`: certificado e chave TLS do serviço.
 - `ROUTEROS_REST_URL`, `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`, `ROUTEROS_CA_FILE`: acesso REST HTTPS dedicado ao RouterOS.
