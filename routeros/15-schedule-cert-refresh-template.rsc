@@ -3,7 +3,7 @@
 # Atualiza o scheduler existente em vez de criar duplicatas.
 
 :local schedulerName "ernestonet-cert-refresh"
-:local scriptPath "usb1-part1/ernestonet/refresh-api-cert.rsc"
+:local scriptPath "flash/ernestonet/refresh-api-cert.rsc"
 :if ([:len [/file find where name=$scriptPath]] = 0) do={ :error ("Arquivo refresh nao encontrado: " . $scriptPath) }
 :if ([:len [/disk find where mount-point="usb1-part1" and fs="ext4"]] = 0) do={ :error "Volume ext4 usb1-part1 nao encontrado." }
 :local schedIDs [/system scheduler find where name=$schedulerName]
