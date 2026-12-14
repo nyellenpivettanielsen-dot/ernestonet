@@ -1,10 +1,10 @@
 # CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.24.8 (observado).
 # Destino externo: usb1-part1/ernestonet (ext4). Nao usa NAND para rootfs/tmpdir/dados.
-# O Kingston observado e EXT4/USB 2.0; filesystem correto, mas runtime NAO aprovado.
+# O volume USB precisa passar por testes de desempenho e persistencia; runtime NAO aprovado.
 # Este template permanece bloqueado por padrao. So habilite o opt-in local apos:
 # (1) backup externo verificado e segunda copia fisica; (2) volume ext4 aprovado;
 # (3) teste de leitura/escrita/desempenho e estabilidade; (4) homologacao do hardware.
-# Kingston EXT4/USB 2.0 observado ainda nao esta aprovado. Nao formata nem apaga arquivos.
+# Nao formata nem apaga arquivos.
 
 :local mountPoint "usb1-part1"
 :local appRoot ($mountPoint . "/ernestonet")
@@ -26,7 +26,6 @@
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
-:local tlsKeyPassphrase "SUBSTITUA_PELA_NOVA_SENHA_DA_CHAVE_TLS"
 
 :if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
 :local diskIds [/disk find where mount-point=$mountPoint]
@@ -40,7 +39,6 @@
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
 :if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
-:if ($tlsKeyPassphrase = "SUBSTITUA_PELA_NOVA_SENHA_DA_CHAVE_TLS") do={ :error "Defina localmente a nova senha da chave TLS exportada." }
 
 :foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={
     :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretorio ausente: " . $path . ". Execute script 16 depois da validacao.") }
@@ -67,7 +65,6 @@
 /container envs add list=$envList key=ROUTEROS_CA_FILE value="/certs/router-ca.crt"
 /container envs add list=$envList key=TLS_CERT_FILE value="/certs/api.crt"
 /container envs add list=$envList key=TLS_KEY_FILE value="/certs/api.key"
-/container envs add list=$envList key=TLS_KEY_PASSPHRASE value=$tlsKeyPassphrase
 /container envs add list=$envList key=DATA_FILE value="/var/lib/hotspot/state.json"
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
