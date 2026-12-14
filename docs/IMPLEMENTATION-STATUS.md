@@ -16,16 +16,16 @@ Atualizado em 14/12/2026.
 
 ## Simplificação da instalação
 
-- Criado `routeros/BOOTSTRAP-ONLINE.rsc` e `docs/ONE-COMMAND-INSTALL.md`: um comando no Terminal do WinBox baixa por HTTPS validado 36 arquivos RouterOS e do portal, incluindo `alogin.html` e `api.json` para descoberta captive portal para o USB, sem upload manual arquivo por arquivo. O bootstrap verifica E50UG, RouterOS 7.x, USB montado e espaço livre; não aplica configurações nem apaga dados.
-- O bootstrap baixa arquivos operacionais de um commit fixo (`01d891f25b22ddc0522a87c34f67e2145e4fa8df`) para tornar o pacote reprodutível.
-- `routeros/INSTALAR-ERNESTONET.rsc` continua sendo somente diagnóstico; ainda não é o instalador completo.
+- Criado `routeros/BOOTSTRAP-ONLINE.rsc` e `docs/ONE-COMMAND-INSTALL.md`: um comando no Terminal do WinBox baixa por HTTPS validado 37 arquivos RouterOS e do portal, incluindo `alogin.html`, `api.json` e o orquestrador. Ao final, importa o orquestrador automaticamente para executar somente o preflight seguro e salvar `INSTALL-STATE.txt`; não aplica configuração de rede/serviços nem apaga dados.
+- O bootstrap baixa arquivos operacionais de um commit fixo (`6915ed16cfd7f67f77cefdba606027fbb21e6aab`) para tornar o pacote reprodutível.
+- `routeros/INSTALAR-ERNESTONET.rsc` agora é o ponto de entrada do orquestrador: valida o staging/alvo, coleta contagens de configuração, classifica rede existente versus candidata limpa e grava checkpoint persistente. Continua sendo somente preflight; ainda não aplica as fases de instalação.
 - Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
 - O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Foi acrescentado preflight: aguarda lease DHCP da WAN e aborta antes de criar a LAN se não houver lease ou se a WAN estiver em `192.168.88.0/24`. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
 - O template 17 agora consulta o filesystem do disco com `/disk get ... fs`, em vez de presumir que `fs` pode ser usado como filtro em `/disk find`; interrompe antes de alterar o perfil se o volume não for ext4.
 - O validador estático de paths foi ampliado para verificar esses dois contratos de segurança; ele não é um parser RouterOS.
 - Corrigida a divergência de diretórios: os templates 09, 14, 15, 16, 17 e 18 agora apontam para `usb1-part1/ernestonet` e suas subpastas persistentes. Isso corrige a inconsistência anterior entre NAND e USB; ainda requer validação de sintaxe e execução no RouterOS.
 - README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
-- **Instalação automática completa em um único arquivo ainda não implementada.**
+- **Instalação automática completa em um único comando ainda não implementada.** A próxima entrega deve implementar etapas idempotentes com retomada, mas só após validação da sintaxe RouterOS e da segurança de cada módulo.
 
 ## Próximos blocos necessários
 
