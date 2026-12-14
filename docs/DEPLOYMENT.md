@@ -19,7 +19,7 @@ Roteador Wi-Fi em AP/Bridge — sem DHCP/NAT próprios
 Clientes
 ```
 
-Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. Runtime, root-dir, tmpdir e dados exigem volume externo ext4 aprovado. A NAND não é destino aprovado; o Kingston atual FAT32/USB 2.0 está bloqueado para runtime. Consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
+Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. A unidade externa é opcional: avaliar o perfil interno mesmo sem mídia conectada e avaliar o perfil externo se USB/SSD estiver presente. O perfil interno só passa após comprovação de espaço, margem operacional, I/O, persistência e recuperação. O perfil externo exige ext4 e aprovação por medições. O Kingston atualmente observado está em FAT32/USB 2.0 e não está aprovado para runtime nesse estado; isso não torna mídia externa obrigatória. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
 
 ## Etapa 0 — preservar e diagnosticar
 
@@ -30,16 +30,15 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 5. Confirmar com o provedor DHCP, PPPoE, IP estático, VLAN ou vínculo de MAC.
 6. Redigir números de série, MACs e IPs públicos antes de compartilhar o diagnóstico.
 
-## Etapa 1 — preparar armazenamento externo e device-mode
+## Etapa 1 — avaliar armazenamento opcional e device-mode
 
-1. Não usar a NAND interna como `root-dir` ou `tmpdir`: o diagnóstico encontrou aproximadamente 104 MiB livres, sem margem segura para extração.
-2. Executar `routeros/23-usb-storage-preflight.rsc` (somente leitura). O Kingston atual está em FAT32 e deve ser bloqueado para runtime.
-3. Antes de qualquer conversão destrutiva, copiar o conteúdo do Kingston para outro dispositivo/computador e verificar os arquivos por tamanho/hash.
-4. A conversão FAT32 → ext4 exige formatação e apaga o conteúdo. Não existe conversão in-place presumida; esta operação requer autorização explícita posterior.
-5. O Kingston é USB 2.0, abaixo da recomendação sequencial de 100 MB/s e 10 mil IOPS do fabricante. Mesmo após ext4, somente homologação experimental, nunca produção sem teste real de desempenho e estabilidade.
-6. Para produção, preferir SSD externo com adaptador USB-SATA adequado e filesystem ext4. A interface do roteador ainda limita a velocidade máxima.
-7. Depois de filesystem e armazenamento aprovados, revisar o template 16 e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
-8. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode (toque breve no RESET, sem segurar para reset de fábrica).
+1. Não presumir que a NAND interna seja suficiente nem impossível. O diagnóstico encontrou aproximadamente 104 MiB livres; comparar com rootfs extraído, dados, logs, temporários, staging e reserva RouterOS.
+2. Se não houver unidade externa, avaliar o perfil interno com testes de espaço, I/O, escrita, persistência, reboot e recuperação. Prosseguir somente com PASS.
+3. Se houver unidade externa, avaliar filesystem ext4, capacidade, desempenho, estabilidade e persistência. O Kingston atualmente observado é FAT32/USB 2.0 e deve ser bloqueado nesse estado.
+4. Qualquer conversão FAT32 → ext4 é destrutiva, exige cópia externa verificada e autorização explícita. O instalador nunca formata automaticamente.
+5. Se nenhum perfil passar, interromper antes de alterar o roteador e explicar o requisito pendente. Não fazer fallback silencioso.
+6. Depois de um perfil aprovado, revisar o template de diretórios e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
+7. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode.
 
 ## Etapa 2 — diretórios e portal
 
