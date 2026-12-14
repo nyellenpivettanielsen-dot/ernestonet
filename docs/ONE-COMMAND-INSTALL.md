@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-A pessoa não precisa baixar vários arquivos no computador nem enviá-los um por um pelo WinBox. O RouterOS busca o bootstrap por HTTPS e o bootstrap baixa os scripts RouterOS e os arquivos estáticos do portal diretamente para o USB.
+A pessoa não precisa baixar vários arquivos no computador nem enviá-los um por um pelo WinBox. O RouterOS busca o bootstrap por HTTPS e o bootstrap baixa os scripts RouterOS e os arquivos estáticos do portal diretamente para o USB e inicia o preflight seguro ao final.
 
 ## Antes de executar
 
@@ -26,17 +26,17 @@ Cole esta linha inteira no Terminal do WinBox:
 
 1. Baixa o bootstrap por HTTPS com validação de certificado.
 2. Confere modelo E50UG, RouterOS 7.x, USB montado e espaço livre.
-3. Baixa 36 arquivos RouterOS e do portal, incluindo `alogin.html` e `api.json` para descoberta captive portal, de um commit fixo do repositório.
+3. Baixa 37 arquivos RouterOS e do portal, incluindo `alogin.html` e `api.json` para descoberta captive portal, de um commit fixo do repositório.
 4. Organiza os arquivos em `usb1-part1/ernestonet-installer-01d891f/`.
-5. Mostra a quantidade baixada e o caminho da pasta.
+5. Importa automaticamente `routeros/INSTALAR-ERNESTONET.rsc`, que executa o preflight, classifica a configuração e grava `INSTALL-STATE.txt` na pasta de staging.
 
 A pasta contém os scripts e arquivos estáticos necessários para as próximas fases. O computador não precisa fazer upload individual pelo WinBox.
 
 ## Limites importantes
 
-**Este comando é um instalador de arquivos (staging), não aplica a configuração completa.** Ele não altera WAN/LAN, DHCP, firewall, Hotspot, Container, certificados, usuários ou Device Mode. Não particiona, formata nem apaga o USB; grava somente a pasta de staging identificada e os arquivos listados nela.
+**Este comando prepara os arquivos e executa somente o preflight/checkpoint; ainda não aplica a configuração completa.** O orquestrador verifica o alvo, classifica se a rede parece limpa ou já configurada e grava `INSTALL-STATE.txt`. Ele não altera WAN/LAN, DHCP, firewall, Hotspot, Container, certificados, usuários ou Device Mode. Não particiona, formata nem apaga o USB; grava somente na pasta de staging identificada.
 
-A instalação efetiva ainda precisa de um orquestrador por fases. Algumas etapas exigem confirmação física no Device Mode, pacote Container compatível com a versão exata do RouterOS, certificados e dados do proprietário. Não é seguro importar todos os scripts em lote.
+A instalação efetiva ainda precisa das fases de configuração e validação física. Algumas etapas exigem confirmação física no Device Mode, pacote Container compatível com a versão exata do RouterOS, certificados e dados do proprietário. Não é seguro importar todos os scripts em lote.
 
 O serviço Container ARMv5 também não é baixado por este bootstrap: o RouterOS deverá puxar uma imagem versionada do GHCR depois que a publicação e a homologação forem aprovadas. Não existe ainda uma imagem de produção homologada para autorizar essa etapa.
 
@@ -50,6 +50,6 @@ O serviço Container ARMv5 também não é baixado por este bootstrap: o RouterO
 
 ## Fonte e reprodutibilidade
 
-O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `01d891f25b22ddc0522a87c34f67e2145e4fa8df`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
+O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `6915ed16cfd7f67f77cefdba606027fbb21e6aab`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
 
 Consulte também [Estado de implementação](IMPLEMENTATION-STATUS.md) e [Testes de aceitação](ACCEPTANCE-TESTS.md). CI verde não substitui teste físico no E50UG.
