@@ -10,6 +10,9 @@ test -s docs/INSTALLER-STATE-MACHINE.md
 test -s docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md
 test -s docs/PLANO-INSTALADOR-SIMPLES.md
 test -s INSTALAR.md
+test -s installer/windows/ErnestoNet.Setup.csproj
+test -s installer/windows/Program.cs
+test -s installer/windows/README.md
 
 python3 - <<'PY'
 from pathlib import Path
@@ -45,6 +48,15 @@ for phrase in ("terminal/cli do mikrotik", "assistente gráfico", "usb/microsd s
 if "executar um único comando de instalação" in installer:
     raise SystemExit("FAIL: user-facing install guide still requires a RouterOS command")
 
-print("PASS: consolidation assets, read-only guards, and zero-CLI product requirements.")
+# The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
+app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
+for token in ("https", "getasync(", "authenticationheadervalue", "use systempasswordchar", "password.clear()"):
+    if token not in app:
+        raise SystemExit(f"FAIL: Windows setup assistant missing safety feature: {token}")
+for token in ("dangerousacceptanyservercertificatevalidator", "servercertificatecustomvalidationcallback", ".postasync(", ".putasync(", ".deleteasync("):
+    if token in app:
+        raise SystemExit(f"FAIL: diagnostic preview contains unsafe TLS override or write operation: {token}")
+
+print("PASS: consolidation assets, read-only guards, zero-CLI requirements, and Windows diagnostic safety.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
