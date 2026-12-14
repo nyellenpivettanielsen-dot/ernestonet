@@ -47,3 +47,7 @@ The installer must plan and configure required WAN/LAN, bridge, addressing, DHCP
 ## Current limitation
 
 This is not yet the one-command-assisted production installer. Bootstrap generation/execution, full router configuration, external backup verification, immutable release download/signature verification, runtime provisioning, minimal package staging, checkpoints, rollback, health checks, and E50UG physical acceptance tests remain unimplemented. Do not distribute preview 0.1.0 as a production installer.
+
+## Storage selection target
+
+The product supports two runtime storage profiles: internal storage without USB, and optional external USB/SSD. The setup assistant will detect and measure both, offer Automatic / Internal / External, and only enable a profile after validating usable capacity, update headroom, I/O, persistence, reboot and restore. External storage is not a universal prerequisite. This diagnostic preview exposes a preference selector for planning only; it does not provision or alter storage. See [STORAGE-PROFILES.md](../../docs/STORAGE-PROFILES.md).
