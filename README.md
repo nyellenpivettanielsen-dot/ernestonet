@@ -49,6 +49,7 @@ O que ela **não** faz:
 O build Windows mais recente validado pelo CI está disponível como artefato temporário do GitHub Actions:
 
 - [Abrir execução de CI e baixar ErnestoNet-Setup-preview-win-x64](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49273813566)
+- [GitHub Releases — prévias de diagnóstico](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases)
 - SHA-256 do ZIP do artefato: `0edf1706b1df5a45966f8be96fe850071cffcce4252afd0e7411484a5e43c253`
 - Validade do artefato: até 28/12/2026, conforme retenção do GitHub Actions.
 
