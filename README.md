@@ -16,21 +16,29 @@ O portal e o serviço de pagamento são executados localmente no MikroTik. Não 
 - Acesso remoto administrativo por WireGuard e HTTPS.
 - Backup e restauração documentados.
 
-## Instalação — começar aqui
+## Instalação
 
-**Não rode todos os scripts em sequência sem analisar o diagnóstico.** O MikroTik pode já ter WAN, bridge, DHCP, firewall, Hotspot e arquivos em uso.
+**O instalador de entrada ainda não executa a instalação completa.** O arquivo `routeros/INSTALAR-ERNESTONET.rsc` continua sendo diagnóstico somente leitura. Não o confunda com o futuro instalador automático.
 
-1. No WinBox, abra **Files** e envie somente [`routeros/INSTALAR-ERNESTONET.rsc`](routeros/INSTALAR-ERNESTONET.rsc) do repositório.
-2. Abra **New Terminal** e execute:
+O alvo da próxima versão do instalador é uma instalação limpa no E50UG:
+- WAN em `ether1`, cliente DHCP;
+- LAN em `ether2`–`ether5`, bridge `bridge`;
+- gateway LAN `192.168.88.1/24`, DHCP e NAT;
+- Access Point externo em modo bridge ligado a uma porta LAN;
+- Hotspot e Container adicionados somente depois de validar Device Mode, pacote, armazenamento e certificados.
 
-   ```routeros
-   /import file-name=00-ernestonet-diagnostico.rsc
-   ```
+O módulo interno inicial de rede está em `routeros/modules/01-rede-base-limpa.rsc`. Ele ainda não está integrado ao arquivo de entrada e **não deve ser executado isoladamente como se fosse o instalador completo**. Ele exige uma configuração realmente limpa e foi preparado para o E50UG.
 
-3. Salve a saída completa. Antes de enviar para terceiros, oculte MACs, números de série, IP público, nomes de clientes e dados sensíveis.
-4. Use `docs/DEPLOYMENT.md` para seguir as etapas conforme a rede real. Não execute scripts de rede, certificados, Container ou Hotspot antes de conferir as pré-condições.
+### Reset e instalação limpa
 
-**Esse é o único arquivo que você precisa enviar nesta primeira etapa.** Os demais scripts em `routeros/` são módulos internos/avançados usados na implantação controlada; não os execute em sequência nem os envie todos ao roteador. O instalador de entrada é somente leitura. Não reseta o roteador, não formata discos e não altera a configuração.
+Se optar por resetar:
+1. Salve qualquer arquivo ou configuração que ainda queira conservar. O reset apaga a configuração do RouterOS.
+2. Selecione **No Default Configuration** somente se estiver preparada para reconstruir WAN, LAN, DHCP, firewall e acesso administrativo.
+3. Acesse localmente pelo WinBox/MAC WinBox e confirme as credenciais de acesso.
+4. Não conecte clientes nem o Access Point até validar primeiro a WAN e a LAN.
+5. Não formate o USB automaticamente. O instalador deve verificar filesystem, espaço, desempenho e persistência antes de usar o disco como armazenamento de Container.
+
+O RouterOS pode exigir confirmação física para habilitar Container/Hotspot no Device Mode; o instalador deverá pausar nessa etapa e explicar como confirmar com segurança.
 
 ## Plataforma e armazenamento
 
@@ -38,7 +46,6 @@ O portal e o serviço de pagamento são executados localmente no MikroTik. Não 
 - Use pacote Container compatível com a versão instalada do RouterOS.
 - Não presumir que a NAND interna ou qualquer pendrive/SSD seja adequado.
 - Para o perfil externo, exigir filesystem ext4, espaço, desempenho, estabilidade, persistência após reboot e restauração a partir de cópia independente.
-- A unidade Kingston observada em 14/12/2026 está em `usb1-part1`, EXT4, USB 2.0, com aproximadamente 3,77 GB livres. Isso não é aprovação para runtime: faltam medições de I/O/IOPS, estabilidade e recuperação independente.
 - Nunca formatar ou apagar mídias automaticamente. Faça cópia externa verificada e obtenha autorização explícita antes de qualquer operação destrutiva.
 
 ## Segurança
@@ -76,4 +83,4 @@ O CI publica/verifica build ARMv5, mas CI verde não equivale a homologação no
 
 ## Situação de produção
 
-**Ainda não homologado no E50UG físico.** O CI automatizado não testa WAN/ISP, Device Mode, certificados reais, Hotspot, persistência após queda de energia, gateway de pagamento ou restauração real. Mantenha o serviço fora de produção até aprovar todos os itens de `docs/ACCEPTANCE-TESTS.md`.
+**Ainda não homologado no E50UG físico.** CI verde não comprova WAN/ISP, Device Mode, certificados reais, Hotspot, persistência após queda de energia, gateway de pagamento ou restauração real. Mantenha o serviço fora de produção até aprovar todos os itens de `docs/ACCEPTANCE-TESTS.md`.
