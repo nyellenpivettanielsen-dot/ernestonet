@@ -1,13 +1,13 @@
 # ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
 
-Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. O portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. Runtime, root-dir, tmpdir e dados exigem volume externo ext4 aprovado. O Kingston atualmente conectado é FAT32/USB 2.0 e está bloqueado para runtime. Consulte `docs/ARCHITECTURE-DECISION.md` e `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
+Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. O portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. A arquitetura desejada mantém runtime, root-dir, tmpdir e dados no MikroTik (`flash/ernestonet`); USB/microSD é opcional para backup. Container na NAND ainda é experimental e depende de homologação, pois a MikroTik desaconselha esse uso. Consulte `docs/ARCHITECTURE-DECISION.md` e `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
 
 **Estado atual: código em integração e ainda não homologado no E50UG físico. Não aceitar pagamentos reais de clientes até concluir a homologação.**
 
 ## Requisitos
 
 - Serviço local em Container ARMv5 no E50UG.
-- Armazenamento do Container: volume externo ext4 aprovado. A NAND tem apenas cerca de 104 MiB livres. O Kingston atual é FAT32/USB 2.0 e não está aprovado para produção; consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`.
+- Armazenamento alvo: flash interna do E50UG, sem dependência de USB. A NAND tinha aproximadamente 104 MiB livres no diagnóstico anterior; Container interno permanece bloqueado por padrão até homologar espaço, desempenho e desgaste. Consulte `docs/LOCAL-CONTAINER-FEASIBILITY.md`.
 - Plano inicial R$ 15,00 por 30 dias corridos, com preço editável e persistente no painel administrativo.
 - Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
 - Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
@@ -46,14 +46,14 @@ O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomend
 
 - `local-service/`: backend Go, adaptadores Mercado Pago/InfinitePay, painel administrativo e imagem ARMv5.
 - `hotspot/`: portal de cadastro/login, painel do cliente, janela temporária de pagamento e checkout.
-- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, preflight USB (`23-usb-storage-preflight.rsc`), diretórios externos, backup USB, VPN administrativa WireGuard (`24-wireguard-admin-template.rsc`), implantação e atualizador GHCR (`22-update-container-template.rsc`).
+- `routeros/`: diagnóstico, Hotspot, rede Container, certificados, webhook, preflight USB (`23-usb-storage-preflight.rsc`), diretórios internos, detecção de mídia opcional e template de backup ainda não homologado, VPN administrativa WireGuard (`24-wireguard-admin-template.rsc`), implantação e atualizador GHCR (`22-update-container-template.rsc`).
 - `docs/DEPLOYMENT.md`: implantação controlada.
 - `docs/UPDATES.md`: publicação de versões no GitHub Container Registry e atualização/rollback da imagem pelo RouterOS.
 - `docs/ACCEPTANCE-TESTS.md`: testes de homologação física.
 - `docs/LOCAL-HOMOLOGATION.md`: testes automatizados com serviços simulados, sem cobranças reais.
 - `docs/LOCAL-SERVICE-SECURITY.md`: segredos, REST, TLS e painel.
-- `docs/USB-BACKUP-RESTORE.md`: backup e restauração.
-- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: avaliação do Kingston, requisitos de filesystem, separação de runtime e backup e sequência segura.
+- `docs/USB-BACKUP-RESTORE.md`: status do backup opcional; automação ainda bloqueada até homologação.
+- `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`: runtime interno experimental e mídia removível somente para backup opcional.
 
 ## Instalador assistido
 
