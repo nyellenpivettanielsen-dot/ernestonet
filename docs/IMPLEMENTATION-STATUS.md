@@ -4,7 +4,7 @@
 
 - MikroTik E50UG / RouterOS 7.20.8 Long-term conforme diagnóstico anterior.
 - Portal, backend, cadastro, estado e certificados no próprio MikroTik; sem VPS ou banco de aplicação externo.
-- Runtime, root-dir, tmpdir e mounts em volume externo ext4 aprovado; NAND não aprovada como root-dir. Kingston FAT32/USB 2.0 bloqueado para runtime.
+- Armazenamento externo opcional. O instalador deve avaliar o perfil interno (NAND) e o perfil externo (USB/SSD ext4) quando conectado; nenhum é presumido viável. O Kingston atualmente observado FAT32/USB 2.0 está bloqueado para runtime nesse estado.
 - R$ 15,00 inicial por 30 dias corridos, com preço persistente e editável pelo administrador no painel.
 - Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
 - Sem limite artificial de banda ou franquia de dados imposto pelo projeto.
@@ -35,7 +35,7 @@
 
 ## Ainda depende do aparelho, rede e credenciais reais
 
-- Instalar pacote Container compatível, confirmar device-mode e espaço/desempenho/estabilidade no volume externo ext4 aprovado.
+- Integrar o avaliador ao inventário RouterOS e à GUI; aprovar por medições o perfil interno sem mídia ou o perfil externo ext4 quando conectado. O diagnóstico anterior de cerca de 104 MiB livres na NAND não aprova a instalação interna.
 - Confirmar WAN/LAN, DHCP/PPPoE/VLAN, bridge, NAT e firewall reais.
 - Emitir certificado público IP Cloud/ACME e confirmar renovação.
 - Configurar IP administrativo e ADMIN_ALLOWED_CIDRS.
@@ -47,4 +47,4 @@
 
 ## Limite e critério de produção
 
-CI aprovado significa que código, testes automatizados e imagem foram construídos; não significa que o E50UG físico está homologado. O Kingston FAT32/USB 2.0 atual não está aprovado; usar SSD/volume ext4 adequado e manter backup independente em outro dispositivo físico. Não aceitar pagamentos reais nem marcar o PR como produção antes de todos os testes físicos e de aceitação.
+CI aprovado significa que código, testes automatizados e imagem foram construídos; não significa que o E50UG físico está homologado. A unidade externa é opcional; qualquer perfil precisa passar por avaliação e testes físicos. O Kingston FAT32/USB 2.0 atual não está aprovado para runtime nesse estado. Manter backup independente em outro dispositivo físico. Não aceitar pagamentos reais até concluir homologação.
