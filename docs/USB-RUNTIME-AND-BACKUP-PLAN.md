@@ -9,16 +9,16 @@ Esta documentação descreve o perfil externo, que é opcional, e a avaliação 
 - Unidade atualmente conectada: Kingston DataTraveler G3.
 - Interface: USB 2.0 (480 Mbps teóricos).
 - Capacidade: aproximadamente 3,65 GiB.
-- Partição: `usb1-part1`, FAT32, montada e com aproximadamente 3,64 GiB livres.
+- Partição: `usb1-part1`, EXT4, montada e com aproximadamente 3,77 GB livres (diagnóstico de 2026-12-14).
 - A partição está com leitura/escrita habilitadas.
 - O RouterOS reportou `smb-sharing=yes` e `media-sharing=yes` na partição.
 - O hEX Refresh usa CPU EN7562CT e aceita somente imagens Container linux/arm/v5.
 
 ## Avaliação da unidade atualmente conectada
 
-A partição atual é FAT32. Embora o RouterOS consiga montar e ler/escrever nela, isso **não comprova** que seja apropriada para `root-dir` de Container. O root filesystem de uma imagem Linux depende de atributos e recursos de filesystem que não devem ser presumidos em FAT32.
+A partição atual é EXT4, o que atende ao pré-requisito de filesystem indicado neste plano. Isso **não comprova** que seja apropriada para `root-dir` de Container: ainda faltam medições de desempenho/IOPS, validação de estabilidade, persistência após reboot e teste de restauração independente.
 
-A documentação de Containers da MikroTik recomenda armazenamento externo com filesystem Linux compatível e desempenho adequado, incluindo referência de 100 MB/s sequenciais e 10.000 IOPS aleatórios. O barramento USB 2.0 do dispositivo atual tem teto teórico inferior à recomendação sequencial. Portanto, esta unidade está **bloqueada para runtime neste estado**. Isso não torna mídia externa obrigatória: sem unidade conectada, o instalador deve avaliar o perfil interno e só permitir a instalação se a NAND passar pelos mesmos critérios de capacidade, I/O, persistência, reboot e recuperação.
+A documentação de Containers da MikroTik recomenda armazenamento externo com filesystem Linux compatível e desempenho adequado, incluindo referência de 100 MB/s sequenciais e 10.000 IOPS aleatórios. O barramento USB 2.0 do dispositivo atual tem teto teórico inferior à recomendação sequencial. Portanto, esta unidade permanece **não aprovada para runtime até concluir os testes pendentes**. O limite teórico do USB 2.0 (480 Mbps, aproximadamente 60 MB/s antes de overhead) fica abaixo da referência sequencial de 100 MB/s citada pela documentação MikroTik. Isso não torna mídia externa obrigatória: sem unidade conectada, o instalador deve avaliar o perfil interno e só permitir a instalação se a NAND passar pelos mesmos critérios de capacidade, I/O, persistência, reboot e recuperação.
 
 Fontes oficiais:
 - https://manual.mikrotik.com/docs/containers/
