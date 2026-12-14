@@ -334,7 +334,7 @@ func (a *app) supervisorProposalReview(approve bool) http.HandlerFunc {
 		}
 		writeJSON(w, 200, map[string]any{
 			"proposal": proposal,
-			"note": "A autorização foi registrada, mas nenhuma configuração do RouterOS foi executada nesta versão.",
+			"note": "A autorização foi registrada. A execução exige a rota separada do owner e SUPERVISOR_WRITE_ENABLED=true.",
 		})
 	}
 }
