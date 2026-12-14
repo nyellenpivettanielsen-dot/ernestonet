@@ -171,3 +171,19 @@ Definir `MCP_BEARER_TOKEN` como segredo de ambiente gerado aleatoriamente com pe
 - Administradores promovidos podem solicitar uma proposta, mas não podem listar, aprovar ou rejeitar. Somente owner pode revisar.
 - **Limite crítico:** aprovar registra autorização; não executa a alteração RouterOS. O executor ainda não existe e o MCP continua apenas leitura. Não há nenhuma operação de escrita disponível para o ChatGPT nesta fase.
 - Testes unitários adicionados para persistência, expiração, aprovação única, alteração de payload e rejeição de operações/parâmetros inválidos. CI do HEAD precisa concluir; não há resultado confirmado ainda.
+
+
+### Atualização — executor DNS supervisionado (2026-12-14)
+
+- Implementada a primeira operação de escrita fechada: `set_dns_servers`.
+- Ao criar a proposta, o serviço consulta `GET /ip/dns` e captura o valor atual de `servers`. Esse estado anterior, o novo valor e a operação entram no hash SHA-256 aprovado.
+- A aprovação muda o estado para `approved_pending_execution`; não executa por si só.
+- A execução está disponível somente em rota administrativa owner-only `POST /admin/api/supervisor/proposals/{id}/execute`, protegida pela autenticação HTTPS/CSRF existente. A ferramenta MCP não expõe essa rota nem recebe argumentos de escrita.
+- O executor usa apenas `POST /ip/dns/set` com campo `servers`; não aceita path, método ou comando fornecido pelo cliente.
+- Antes de escrever, lê novamente `/ip/dns` e compara com o snapshot aprovado. Se o estado mudou, bloqueia sem escrever.
+- Depois da chamada, relê `/ip/dns` e só marca `executed` quando o valor desejado é confirmado. Em estado ambíguo, marca falha e exige inspeção manual; não tenta sobrescrever alterações concorrentes com rollback automático.
+- A execução é one-shot: estado `executing` é persistido antes da chamada. Se o processo cair durante a execução, a proposta fica bloqueada em `executing` para inspeção manual, nunca é repetida automaticamente.
+- A variável `SUPERVISOR_WRITE_ENABLED` precisa ser explicitamente `true`; ausente ou qualquer outro valor mantém o executor desativado. O padrão de produção continua desligado até homologação física.
+- Testes adicionados para alteração DNS bem-sucedida, bloqueio por estado desatualizado, persistência, expiração, hash, autorização e execução one-shot.
+
+**Limites:** a implementação ainda não foi compilada/testada pela CI do HEAD atual nem exercitada no RouterOS 7.20.8 físico. Não habilitar `SUPERVISOR_WRITE_ENABLED` no E50UG agora. Antes da homologação, validar `GET /ip/dns`, `POST /ip/dns/set`, resposta real e comportamento de falha em ambiente isolado. Não há rollback automático porque uma reversão cega poderia sobrescrever uma alteração legítima concorrente.
