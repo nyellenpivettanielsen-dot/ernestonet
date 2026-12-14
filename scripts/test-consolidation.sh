@@ -82,7 +82,7 @@ for phrase in ("automático", "interno", "externo", "reboot", "restauração"):
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
 workflow = Path(".github/workflows/ernestonet-consolidation.yml").read_text(encoding="utf-8").lower()
-for phrase in ("publish-diagnostic-prerelease", "github.event.pull_request.number == 12", "contains(github.event.pull_request.labels.*.name, 'enhancement')", "--prerelease", "not a production installer", "sha256sum"):
+for phrase in ("publish-diagnostic-prerelease", "github.event_name == 'push'", "contains(github.event.head_commit.message, '[publish-preview]')", "--prerelease", "not a production installer", "sha256sum"):
     if phrase not in workflow:
         raise SystemExit(f"FAIL: diagnostic prerelease safety gate missing: {phrase}")
 
