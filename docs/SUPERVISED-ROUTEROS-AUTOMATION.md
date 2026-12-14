@@ -108,3 +108,20 @@ A automação não deve ser instalada antes de concluir a conferência do estado
 - Nenhuma alteração RouterOS é executada pelo supervisor nesta fase.
 - O Container e a rede interna continuam ausentes no estado físico mais recente informado; não executar scripts antigos que presumem `br-pix`/`veth-pix` existentes.
 - O PR continua em rascunho e não deve ser mesclado como versão de produção.
+
+
+## Atualização MCP — endpoint inicial de leitura
+
+- Foi adicionado um endpoint MCP Streamable HTTP stateless em `POST /mcp`, no listener HTTPS já existente do serviço local.
+- O endpoint permanece desativado por padrão. Só responde quando `MCP_BEARER_TOKEN` está configurado com pelo menos 32 caracteres.
+- A autenticação MCP usa token independente das credenciais REST do RouterOS. O tráfego exige TLS; HTTP simples é rejeitado.
+- Métodos iniciais: `initialize`, `ping`, `tools/list` e `tools/call`.
+- Catálogo inicial contém somente `router_diagnostics`, sem parâmetros e sem operações de escrita. Não existe terminal remoto, caminho REST fornecido pelo cliente ou execução de comandos.
+- Chamadas de diagnóstico MCP geram evento de auditoria.
+- Testes cobrem token ausente, exigência de TLS, inicialização, listagem de ferramenta, diagnóstico somente GET e rejeição de ferramenta/argumentos desconhecidos.
+
+### Como habilitar (somente após implantação revisada)
+
+Definir `MCP_BEARER_TOKEN` como segredo de ambiente gerado aleatoriamente com pelo menos 32 caracteres. Nunca colocar o valor no Git, em scripts públicos, no navegador ou nesta conversa. O endpoint deve ser publicado por túnel/relay com regra de roteamento exclusiva para `/mcp`; não encaminhar o listener inteiro nem publicar a REST do RouterOS.
+
+**Ainda não habilitar no E50UG:** a implantação física do serviço, o caminho de túnel e a compatibilidade da conta ChatGPT precisam ser validados. O plano Go não tem a conexão personalizada MCP documentada para Business e Enterprise/Edu. A implementação atual é uma base de servidor MCP de diagnóstico, não uma conexão ativa com esta conversa.
