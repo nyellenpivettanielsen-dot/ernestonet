@@ -3,7 +3,7 @@
 # Este bootstrap SOMENTE prepara uma pasta de staging no USB e baixa arquivos.
 # Nao altera rede, firewall, Hotspot, Container, certificados ou usuarios;
 # nao formata o USB nem remove arquivos fora da pasta de staging gerenciada.
-# Fonte imutavel: commit 64df55f0f3916adfb3e03e8b08a6aafff4399bf7.
+# Fonte imutavel: commit 01d891f25b22ddc0522a87c34f67e2145e4fa8df.
 # HTTPS com verificacao de certificado obrigatoria. Nunca desative check-certificate.
 
 :local model [/system routerboard get model]
@@ -17,14 +17,14 @@
 :local freeBytes [/disk get $diskId free]
 :if ($freeBytes < 10485760) do={ :error "Menos de 10 MiB livres no USB. Libere espaco antes de baixar." }
 
-:local base "usb1-part1/ernestonet-installer-64df55f"
+:local base "usb1-part1/ernestonet-installer-01d891f"
 :local marker ($base . "/.ernestonet-bootstrap-owned")
 :local baseExists [/file find where name=$base]
 :local markerExists [/file find where name=$marker]
 :if ([:len $baseExists] > 0 && [:len $markerExists] = 0) do={
     :error ("A pasta " . $base . " ja existe e nao foi criada por este bootstrap. Confira manualmente; nada sera sobrescrito.")
 }
-:local dirs {"usb1-part1/ernestonet-installer-64df55f";"usb1-part1/ernestonet-installer-64df55f/routeros";"usb1-part1/ernestonet-installer-64df55f/routeros/modules";"usb1-part1/ernestonet-installer-64df55f/hotspot";"usb1-part1/ernestonet-installer-64df55f/hotspot/css"};
+:local dirs {"usb1-part1/ernestonet-installer-01d891f";"usb1-part1/ernestonet-installer-01d891f/routeros";"usb1-part1/ernestonet-installer-01d891f/routeros/modules";"usb1-part1/ernestonet-installer-01d891f/hotspot";"usb1-part1/ernestonet-installer-01d891f/hotspot/css"};
 :foreach dir in=$dirs do={
     :if ([:len [/file find where name=$dir]] = 0) do={
         /file add name=$dir type=directory
@@ -37,7 +37,7 @@
 :local paths {"routeros/00-ernestonet-diagnostico.rsc";"routeros/00-preflight.rsc";"routeros/01-hotspot-profile.rsc";"routeros/03-walled-garden-mercadopago.rsc";"routeros/04-admin-security-template.rsc";"routeros/06-usb-backup-template.rsc";"routeros/07-enable-required-device-mode.rsc";"routeros/08-container-network-template.rsc";"routeros/09-rest-certificate-template.rsc";"routeros/10-rest-user-template.rsc";"routeros/11-time-sync-template.rsc";"routeros/12-public-acme-certificate-template.rsc";"routeros/13-hotspot-https-profile-template.rsc";"routeros/14-export-api-cert-template.rsc";"routeros/15-schedule-cert-refresh-template.rsc";"routeros/16-create-local-directories-template.rsc";"routeros/17-hotspot-html-directory-template.rsc";"routeros/18-create-local-container-template.rsc";"routeros/19-start-local-container-template.rsc";"routeros/20-hotspot-server-template.rsc";"routeros/21-trial-10min-template.rsc";"routeros/22-update-container-template.rsc";"routeros/23-usb-storage-preflight.rsc";"routeros/24-wireguard-admin-template.rsc";"routeros/modules/01-rede-base-limpa.rsc";"alogin.html";"hotspot/account-portal.js";"hotspot/css/style.css";"hotspot/device-registry.js";"hotspot/login.html";"hotspot/md5.js";"hotspot/pix-checkout.js";"hotspot/pix-config.js";"hotspot/status.html";"hotspot/trial.html"};
 :local total 0
 :foreach path in=$paths do={
-    :local url ("https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/64df55f0f3916adfb3e03e8b08a6aafff4399bf7/" . $path)
+    :local url ("https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/01d891f25b22ddc0522a87c34f67e2145e4fa8df/" . $path)
     :local destination ($base . "/" . $path)
     :put ("Baixando " . $path)
     :local previous [/file find where name=$destination]
