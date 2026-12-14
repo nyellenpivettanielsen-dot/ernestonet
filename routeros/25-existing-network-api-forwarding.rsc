@@ -20,7 +20,7 @@
 :if ([:len [/interface bridge find where name="br-pix"]] = 0) do={ :error "br-pix ausente; execute 08 primeiro." }
 :if ([:len [/ip address find where address="172.31.255.1/29"]] = 0) do={ :error "Gateway do Container ausente." }
 :if ([:len [/ip address find where address="172.31.255.2/29" and interface=$containerVeth]] = 0) do={ :error "IP da VETH ausente." }
-:if ([:len [/ip address find where address=$clientAddress . "/24" and interface=ether3]] = 0) do={ :error "Gateway dos clientes 192.168.89.1/24 ausente." }
+:if ([:len [/ip address find where address="192.168.89.1/24" and interface=ether3]] = 0) do={ :error "Gateway dos clientes 192.168.89.1/24 ausente." }
 :if ([:len [/ip hotspot find where name="hotspot-pix" and interface=ether3 and disabled=no]] != 1) do={ :error "Hotspot existente na ether3 nao confirmado." }
 :if ([:len $dnsName] = 0) do={ :error "IP Cloud dns-name vazio." }
 :local cids [/container find where name="ernestonet"]
