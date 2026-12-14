@@ -54,3 +54,7 @@ Até existir uma arquitetura local aprovada e testada sem USB obrigatório, o in
 - [Releases](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases)
 
 **Não use Candidate ou pré-release para vender acesso ou receber pagamentos reais.** A instalação e os pagamentos só serão liberados após homologação física completa.
+
+## Assistente gráfico — versão inicial
+
+O repositório contém uma primeira aplicação Windows em `installer/windows/`, limitada a diagnóstico somente leitura via REST/HTTPS. Ela não instala nem altera o MikroTik. Para construir em Windows com .NET 8, consulte `installer/windows/README.md`. A instalação automática completa permanece bloqueada até a homologação do runtime sem USB obrigatório.
