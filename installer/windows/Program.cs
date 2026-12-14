@@ -22,6 +22,7 @@ internal sealed class SetupForm : Form
     private readonly TextBox username = new() { Text = "admin", Width = 150 };
     private readonly TextBox password = new() { UseSystemPasswordChar = true, Width = 150 };
     private readonly Button diagnose = new() { Text = "Conectar e diagnosticar", AutoSize = true };
+    private readonly Button saveReport = new() { Text = "Salvar relatório", AutoSize = true, Enabled = false };
     private readonly Label status = new() { AutoSize = true, ForeColor = Color.DarkSlateGray, Text = "Aguardando conexão. Nenhuma alteração será feita no roteador." };
     private readonly TextBox output = new()
     {
@@ -37,6 +38,7 @@ internal sealed class SetupForm : Form
         Size = new Size(900, 680);
         BuildLayout();
         diagnose.Click += async (_, _) => await DiagnoseAsync();
+        saveReport.Click += (_, _) => SaveReport();
     }
 
     private void BuildLayout()
@@ -63,6 +65,7 @@ internal sealed class SetupForm : Form
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 12, 0, 12) };
         actions.Controls.Add(diagnose);
+        actions.Controls.Add(saveReport);
         actions.Controls.Add(status);
         root.Controls.Add(actions, 0, 2);
         root.Controls.Add(output, 0, 3);
@@ -107,6 +110,7 @@ internal sealed class SetupForm : Form
         {
             var report = await Task.Run(() => RunReadOnlyAudit(address, user, secret));
             output.Text = report;
+            saveReport.Enabled = true;
             status.Text = "Diagnóstico concluído — nenhuma configuração foi alterada.";
         }
         catch (Exception ex)
@@ -123,6 +127,33 @@ internal sealed class SetupForm : Form
         }
     }
 
+    private void SaveReport()
+    {
+        if (string.IsNullOrWhiteSpace(output.Text)) return;
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Salvar relatório de diagnóstico",
+            Filter = "Relatório de texto (*.txt)|*.txt",
+            FileName = "ErnestoNet-diagnostico-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".txt",
+            AddExtension = true,
+            DefaultExt = "txt"
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            // The report contains only allow-listed inventory fields and status codes, never credentials.
+            File.WriteAllText(dialog.FileName, output.Text, new UTF8Encoding(false));
+            status.Text = "Relatório salvo no computador.";
+        }
+        catch (IOException)
+        {
+            MessageBox.Show(this, "Não foi possível salvar o relatório neste local.", "Falha ao salvar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, "Sem permissão para salvar neste local.", "Acesso negado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
     private static string RunReadOnlyAudit(string address, string user, string secret)
     {
         var baseUri = new UriBuilder(Uri.UriSchemeHttps, address, 443, "rest/").Uri;
