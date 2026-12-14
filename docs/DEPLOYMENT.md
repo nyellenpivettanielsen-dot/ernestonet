@@ -1,4 +1,4 @@
-# Implantação controlada no E50UG — RouterOS 7.20.8
+# Implantação controlada no E50UG — RouterOS 7.24.8 (ambiente observado)
 
 ## Estado
 
@@ -37,7 +37,7 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 3. Se houver unidade externa, avaliar filesystem ext4, capacidade, desempenho, estabilidade e persistência. O Kingston atualmente observado está em EXT4/USB 2.0. Não liberar runtime até medir desempenho/IOPS, validar estabilidade e persistência após reboot e testar restauração a partir de backup independente.
 4. Qualquer reformatação ou conversão de filesystem é destrutiva, exige cópia externa verificada e autorização explícita. O instalador nunca formata automaticamente.
 5. Se nenhum perfil passar, interromper antes de alterar o roteador e explicar o requisito pendente. Não fazer fallback silencioso.
-6. Depois de um perfil aprovado, revisar o template de diretórios e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
+6. Depois de um perfil aprovado, revisar o template de diretórios e instalar o pacote Container compatível com RouterOS 7.24.8/ARM.
 7. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode.
 
 ## Etapa 2 — diretórios e portal
@@ -78,9 +78,9 @@ Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. 
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
 3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston EXT4 atual ainda não está aprovado: a interface USB 2.0 tem limite teórico de 60 MB/s, abaixo da referência de 100 MB/s sequenciais da documentação MikroTik; também faltam medições de IOPS, estabilidade, persistência e restauração.
 4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExternalRuntime=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
-5. O template usa a sintaxe de mounts adotada para RouterOS 7.20.8 (`/container/mounts`, `mounts=` e `envlists=`); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
+5. O template usa a sintaxe de mounts adotada para RouterOS observado 7.24.8 (`/container/mounts`, `mounts=` e `envlists=`; ainda requer validação por importação controlada); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
-7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_OWNER_PHONE e ADMIN_ALLOWED_CIDRS são configurações locais; nunca enviar credenciais reais ao GitHub ou chat. ADMIN_ALLOWED_CIDRS deve corresponder à sub-rede VPN administrativa.
+7. A senha REST, ADMIN_OWNER_PHONE e ADMIN_ALLOWED_CIDRS são configurações locais; nunca enviar credenciais reais ao GitHub ou chat. Se DATA_ENCRYPTION_KEY ficar vazia, o serviço gera uma chave aleatória e persiste em `state.json.key` no mesmo mount de dados; inclua esse arquivo em todos os backups junto com `state.json`. ADMIN_ALLOWED_CIDRS deve corresponder à sub-rede VPN administrativa.
 8. Aguardar o pull/extract terminar com status=stopped e executar `routeros/19-start-local-container-template.rsc`.
 9. Confirmar status=running e https://<dns-name-ip-cloud>:8443/healthz.
 
