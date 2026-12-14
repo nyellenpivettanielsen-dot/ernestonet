@@ -39,6 +39,7 @@
 :if ($ownerPhone = "TELEFONE_NORMALIZADO_DA_CONTA_OWNER") do={ :error "Defina ADMIN_OWNER_PHONE localmente com o telefone normalizado da conta owner cadastrada." }
 :if ($adminCIDRs = "") do={ :error "Defina ADMIN_ALLOWED_CIDRS com a sub-rede WireGuard administrativa." }
 :if ($routerPassword = "SUBSTITUA_POR_SENHA_REST_FORTE") do={ :error "Defina a senha REST localmente." }
+:if ($tlsKeyPassphrase = "SUBSTITUA_PELA_NOVA_SENHA_DA_CHAVE_TLS") do={ :error "Defina localmente a nova senha da chave TLS exportada." }
 
 :foreach path in={$rootDir;$dataDir;$certDir;$tmpDir} do={
     :if ([:len [/file find where name=$path]] = 0) do={ :error ("Diretorio ausente: " . $path . ". Execute script 16 depois da validacao.") }
@@ -65,6 +66,7 @@
 /container envs add list=$envList key=ROUTEROS_CA_FILE value="/certs/router-ca.crt"
 /container envs add list=$envList key=TLS_CERT_FILE value="/certs/api.crt"
 /container envs add list=$envList key=TLS_KEY_FILE value="/certs/api.key"
+/container envs add list=$envList key=TLS_KEY_PASSPHRASE value=$tlsKeyPassphrase
 /container envs add list=$envList key=DATA_FILE value="/var/lib/hotspot/state.json"
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
