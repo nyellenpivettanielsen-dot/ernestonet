@@ -255,7 +255,7 @@ func (a *app) adminAuthenticated(next http.Handler) http.Handler {
 		recorder := &auditResponseWriter{ResponseWriter:w}
 		next.ServeHTTP(recorder,r)
 		if recorder.status == 0 { recorder.status = http.StatusOK }
-		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete) {
+		if a.audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete || (r.Method == http.MethodGet && r.URL.Path == "/admin/api/supervisor/diagnostics")) {
 			if err := a.audit.Record(auditEvent{At:time.Now().UTC(), Actor:identity.Phone, Role:identity.Role, Method:r.Method, Action:r.URL.Path, Status:recorder.status, RemoteIP:clientIP(r)}); err != nil {
 				log.Printf("administrative audit write failed: %v", err)
 			}
