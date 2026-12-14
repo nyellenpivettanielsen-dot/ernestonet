@@ -26,6 +26,10 @@ O objetivo é integrar os módulos em um único arquivo de entrada e um pacote v
 
 A sub-rede LAN deverá ser verificada contra a rede entregue pelo modem/ONT. Se a WAN também usar `192.168.88.0/24`, o instalador deverá interromper e escolher uma LAN sem conflito antes de prosseguir.
 
+## Contrato de diretórios persistentes
+
+Os templates de certificado REST, exportação do certificado público, scheduler de renovação, portal e Container devem usar o mesmo volume: `usb1-part1/ernestonet`. Os diretórios esperados são `rootfs`, `tmp`, `data`, `certs` e `portal`. Os arquivos `router-ca.crt`, `api.crt` e `api.key` ficam em `certs`; `refresh-api-cert.rsc` deve ficar na raiz `ernestonet`, para que o scheduler 15 consiga importá-lo. Os templates 09/14/15/16/17/18 foram alinhados a esse contrato, mas ainda não foram executados no roteador.
+
 ## Etapas que o instalador deverá executar
 
 1. **Preflight:** confirmar modelo E50UG, arquitetura, versão RouterOS, Device Mode, portas, estado de rede e internet.
