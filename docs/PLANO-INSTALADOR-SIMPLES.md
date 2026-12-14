@@ -58,3 +58,17 @@ Após a instalação, configurar pelo painel: nome do serviço, preço, duraçã
 O repositório possui build ARMv5, pré-releases, pacote TAR/checksum, scripts RouterOS de implantação/diagnóstico e painel administrativo. Isso não equivale a instalador gráfico automático nem a homologação física.
 
 Pendências: decisão e homologação do runtime sem USB obrigatório; implementação do assistente gráfico; bootstrap seguro de gerenciamento; staging/transferência integral do portal; certificados; configuração automática idempotente; rollback; homologação E50UG; testes de pagamento e operação.
+
+## Atualização: um único comando e configuração completa
+
+O cliente baixa o ErnestoNet Setup no Windows e conecta o computador ao MikroTik. Se necessário, executará no máximo um único comando de bootstrap, copiado do assistente e colado uma vez no Terminal do RouterOS. Esse comando apenas inicia a implantação segura; não é uma sequência de comandos nem substitui diagnóstico, backup e confirmação. Depois dele, nenhuma outra ação manual no terminal será necessária.
+
+O assistente deverá configurar automaticamente tudo que for necessário no MikroTik, conforme a topologia real: WAN/LAN, bridge, endereçamento, DHCP, DNS, NTP, rotas, NAT, firewall, gerenciamento seguro, runtime aprovado, certificados, HotSpot, Walled Garden, portal, backend e WireGuard. Deverá apresentar previamente o que será criado, reutilizado, ajustado e preservado. Conflitos ou estado ambíguo interrompem a instalação sem alterações automáticas.
+
+O bootstrap deve vir de Release imutável, usar HTTPS validado, verificar autenticidade antes de executar, não conter segredos e não enfraquecer a segurança. Não poderá formatar, resetar, apagar ou substituir recursos existentes. Após a instalação, permissões temporárias deverão ser revogadas/reduzidas.
+
+## Pacote mínimo no roteador
+
+Copiar somente o pacote de produção indispensável: backend e dependências necessárias, portal, configurações RouterOS necessárias, certificados e componentes de segurança habilitados. Código-fonte, documentação, testes, ferramentas de CI, arquivos de build e instalador Windows ficam fora do MikroTik. USB/microSD será apenas backup opcional, nunca runtime.
+
+O bloqueio atual permanece: ainda não há runtime local aprovado e homologado no E50UG sem USB obrigatório. Portanto, nem o bootstrap nem o assistente podem executar instalação de produção antes dessa decisão e homologação.
