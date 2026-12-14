@@ -3,7 +3,7 @@
 Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos reais de clientes antes de aprovar os testes de plataforma e segurança. A InfinitePay Checkout não oferece sandbox; seu teste de integração requer uma transação real de baixo valor, somente depois que o ambiente estiver protegido e autorizado.
 
 ## A. Plataforma e recuperação
-- [ ] Confirmar modelo E50UG, RouterOS v7.20.8 e arquitetura arm32v5.
+- [ ] Confirmar modelo E50UG, RouterOS v7.24.8 (versão observada) e arquitetura arm32v5.
 - [ ] Confirmar pacote Container compatível com versão e plataforma.
 - [ ] Registrar espaço NAND livre antes/depois; confirmar imagem e rootfs sem comprometer RouterOS.
 - [ ] Confirmar portal e backend sem dependência do GitHub em runtime.
@@ -11,7 +11,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar Hotspot HTTPS, API local 8443 e listener webhook isolado 8444.
 - [ ] Confirmar anúncio captive-portal via DHCP e https-redirect=no.
 - [ ] Confirmar login CHAP sem POST de credenciais em HTTP.
-- [ ] Confirmar persistência do root-dir após reboot e backup/restauração do JSON junto da chave AES.
+- [ ] Confirmar persistência do root-dir após reboot e backup/restauração de `state.json` junto de `state.json.key`.
 - [ ] Confirmar NTP, relógio e fuso de São Paulo.
 
 ## B. Portal, cadastro e autenticação
@@ -108,7 +108,7 @@ Executar em laboratório, com backup e rede isolada. Não aceitar pagamentos rea
 - [ ] Confirmar que `ADMIN_ALLOWED_CIDRS` contém a sub-rede VPN e que login/página administrativa são negados fora da allowlist.
 - [ ] Confirmar que WAN:8444 só alcança o handler webhook; WAN não alcança /admin nem as APIs de clientes.
 - [ ] Confirmar que REST/Winbox/SSH não são acessíveis pela rede de clientes nem pela WAN.
-- [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e DATA_ENCRYPTION_KEY não aparecem em logs, HTML, JS ou Git.
+- [ ] Confirmar que tokens, API Keys, senha REST, senha Hotspot e segredos de gateway, senha REST e chave privada não aparecem em logs, HTML, JS ou Git; `state.json.key` permanece somente no volume persistente e nos backups protegidos.
 - [ ] Testar backup USB e restauração integral.
 - [ ] Testar reboot, queda de energia, falha de internet, DNS, Mercado Pago, InfinitePay e REST.
 - [ ] Testar reembolso/chargeback Mercado Pago e revisão manual de estorno InfinitePay.
