@@ -100,4 +100,3 @@ jobs:
             gh release create "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ErnestoNet Setup 0.1.0 — diagnóstico" --notes "$NOTES"
           fi
           gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label enhancement
-          fi
