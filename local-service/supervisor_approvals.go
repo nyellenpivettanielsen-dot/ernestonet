@@ -23,6 +23,8 @@ type supervisorProposal struct {
 	Operation   string            `json:"operation"`
 	Parameters  map[string]string `json:"parameters"`
 	PayloadHash string            `json:"payload_hash"`
+	BeforeServers string          `json:"before_servers"`
+	ExecutionResult string        `json:"execution_result,omitempty"`
 	Status      string            `json:"status"`
 	Summary     string            `json:"summary"`
 	RequestedBy string            `json:"requested_by"`
@@ -81,16 +83,17 @@ func normalizeProposal(operation string, parameters map[string]string) (map[stri
 	return normalized, "Solicitação para alterar os servidores DNS do RouterOS para " + normalized["servers"], nil
 }
 
-func proposalPayloadHash(operation string, parameters map[string]string) string {
+func proposalPayloadHash(operation string, parameters map[string]string, beforeServers string) string {
 	payload, _ := json.Marshal(struct {
 		Operation  string            `json:"operation"`
 		Parameters map[string]string `json:"parameters"`
-	}{Operation: operation, Parameters: parameters})
+		BeforeServers string `json:"before_servers"`
+	}{Operation: operation, Parameters: parameters, BeforeServers: beforeServers})
 	sum := sha256.Sum256(payload)
 	return hex.EncodeToString(sum[:])
 }
 
-func (s *supervisorProposalStore) Create(operation string, parameters map[string]string, requester string, now time.Time) (supervisorProposal, error) {
+func (s *supervisorProposalStore) Create(operation string, parameters map[string]string, beforeServers, requester string, now time.Time) (supervisorProposal, error) {
 	if s == nil {
 		return supervisorProposal{}, errors.New("fila de aprovação indisponível")
 	}
@@ -109,7 +112,8 @@ func (s *supervisorProposalStore) Create(operation string, parameters map[string
 		ID:          hex.EncodeToString(random),
 		Operation:   operation,
 		Parameters:  normalized,
-		PayloadHash: proposalPayloadHash(operation, normalized),
+		PayloadHash: proposalPayloadHash(operation, normalized, beforeServers),
+		BeforeServers: beforeServers,
 		Status:      "pending_approval",
 		Summary:     summary,
 		RequestedBy: requester,
@@ -155,7 +159,7 @@ func (s *supervisorProposalStore) Review(id, reviewer string, approve bool, now 
 		}
 		return p, errors.New("proposta expirada")
 	}
-	if p.PayloadHash != proposalPayloadHash(p.Operation, p.Parameters) {
+	if p.PayloadHash != proposalPayloadHash(p.Operation, p.Parameters, p.BeforeServers) {
 		old := p
 		p.Status = "invalidated"
 		s.items[id] = p
@@ -169,7 +173,7 @@ func (s *supervisorProposalStore) Review(id, reviewer string, approve bool, now 
 		return supervisorProposal{}, errors.New("revisor inválido")
 	}
 	if approve {
-		p.Status = "authorized_not_executable"
+		p.Status = "approved_pending_execution"
 	} else {
 		p.Status = "rejected"
 	}
@@ -181,6 +185,52 @@ func (s *supervisorProposalStore) Review(id, reviewer string, approve bool, now 
 		s.items[id] = old
 		return supervisorProposal{}, err
 	}
+	return p, nil
+}
+
+
+func (s *supervisorProposalStore) ClaimExecution(id string, now time.Time) (supervisorProposal, error) {
+	if s == nil { return supervisorProposal{}, errors.New("fila de aprovação indisponível") }
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.items[id]
+	if !ok { return supervisorProposal{}, errNotFound }
+	if p.Status != "approved_pending_execution" { return p, errors.New("proposta não está autorizada para execução") }
+	if !now.Before(p.ExpiresAt) {
+		old := p
+		p.Status = "expired"
+		s.items[id] = p
+		if err := s.flushLocked(); err != nil { s.items[id] = old; return supervisorProposal{}, err }
+		return p, errors.New("autorização expirada")
+	}
+	if p.PayloadHash != proposalPayloadHash(p.Operation, p.Parameters, p.BeforeServers) {
+		old := p
+		p.Status = "invalidated"
+		s.items[id] = p
+		if err := s.flushLocked(); err != nil { s.items[id] = old; return supervisorProposal{}, err }
+		return p, errors.New("conteúdo da proposta foi alterado; execução cancelada")
+	}
+	old := p
+	p.Status = "executing"
+	s.items[id] = p
+	if err := s.flushLocked(); err != nil { s.items[id] = old; return supervisorProposal{}, err }
+	return p, nil
+}
+
+func (s *supervisorProposalStore) FinishExecution(id, status, result string, now time.Time) (supervisorProposal, error) {
+	if s == nil { return supervisorProposal{}, errors.New("fila de aprovação indisponível") }
+	if status != "executed" && status != "execution_failed" { return supervisorProposal{}, errors.New("estado final inválido") }
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.items[id]
+	if !ok { return supervisorProposal{}, errNotFound }
+	if p.Status != "executing" { return p, errors.New("proposta não está em execução") }
+	old := p
+	p.Status = status
+	p.ExecutionResult = result
+	p.ReviewedAt = now.UTC()
+	s.items[id] = p
+	if err := s.flushLocked(); err != nil { s.items[id] = old; return supervisorProposal{}, err }
 	return p, nil
 }
 
