@@ -46,4 +46,4 @@
 :put ("Backup local criado em " . $backupDir)
 :put "Confira tamanhos e datas em /file print detail."
 :put "COPIE a pasta completa para outro dispositivo/computador e verifique hashes fora do roteador."
-:put "Guarde DATA_ENCRYPTION_KEY e senha do backup em gerenciador seguro separado."
+:put "A pasta data inclui state.json.key quando a chave foi gerada automaticamente. Preserve esse arquivo junto de state.json."
