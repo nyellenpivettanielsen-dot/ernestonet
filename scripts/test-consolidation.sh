@@ -14,6 +14,9 @@ test -s INSTALAR.md
 test -s installer/windows/ErnestoNet.Setup.csproj
 test -s installer/windows/Program.cs
 test -s installer/windows/README.md
+test -s installer/windows/StorageAssessment.cs
+test -s installer/windows.tests/ErnestoNet.Setup.Tests.csproj
+test -s installer/windows.tests/Program.cs
 test -s docs/PHYSICAL-PREFLIGHT-TEST.md
 test -s docs/STORAGE-PROFILES.md
 test -s docs/OFFLINE-IMPLEMENTATION-ROADMAP.md
@@ -80,6 +83,16 @@ for phrase in ("status: diretriz de produto aprovada", "interno (sem usb)", "ext
 for phrase in ("automático", "interno", "externo", "reboot", "restauração"):
     if phrase not in storage:
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
+
+storage_code = Path("installer/windows/StorageAssessment.cs").read_text(encoding="utf-8").lower()
+for token in ("storageassessmentstatus", "inconclusive", "caninstall", "requiredfreebytes", "rebootpersistenceverified", "stabilityprobepassed", "minimumiops"):
+    if token not in storage_code:
+        raise SystemExit(f"FAIL: storage evaluator missing safety criterion: {token}")
+
+storage_tests = Path("installer/windows.tests/Program.cs").read_text(encoding="utf-8").lower()
+for token in ("insufficient free space", "missing reboot evidence", "unsupported filesystem", "configured performance minimum", "missing required benchmark"):
+    if token not in storage_tests:
+        raise SystemExit(f"FAIL: storage evaluator test missing: {token}")
 
 workflow = Path(".github/workflows/ernestonet-consolidation.yml").read_text(encoding="utf-8").lower()
 for phrase in ("publish-diagnostic-prerelease", "github.event_name == 'push'", "contains(github.event.head_commit.message, '[publish-preview]')", "--prerelease", "not a production installer", "sha256sum"):
