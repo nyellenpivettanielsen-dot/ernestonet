@@ -2,11 +2,9 @@
 
 ## Decisão vigente
 
-Esta decisão substitui as propostas anteriores de runtime na NAND e USB apenas para backup.
-
 - Equipamento-alvo: MikroTik E50UG / hEX Refresh, RouterOS 7.20.8, imagem Container linux/arm/v5.
 - Portal, backend Go, estado e certificados permanecem no MikroTik; não há VPS nem banco de aplicação externo. Mercado Pago, InfinitePay, DNS, NTP e emissão de certificado são serviços externos necessários.
-- **Runtime Container, root-dir, tmpdir, estado e certificados devem usar armazenamento externo ext4 aprovado.** A NAND observada tem cerca de 104 MiB livres e não tem margem segura para extração. O Kingston atual é USB 2.0/FAT32, portanto está bloqueado para runtime. Para produção, preferir SSD externo adequado; USB 2.0 só pode ser homologado experimentalmente se passar por medições reais.
+- **Runtime Container, root-dir, tmpdir e dados persistentes exigem volume externo ext4 aprovado.** A NAND observada tem cerca de 104 MiB livres e não tem margem segura para extração. O Kingston atualmente conectado é USB 2.0/FAT32 e está bloqueado para runtime. Um dispositivo externo diferente deve ser avaliado por filesystem, espaço útil, desempenho, estabilidade e persistência; nenhum fabricante/modelo é requisito por si só.
 - O USB usado como runtime também não pode ser considerado cópia de segurança independente. Manter backup adicional em outro dispositivo físico, desconectado após verificação.
 - Plano inicial R$ 15,00 por 30 dias corridos (720 horas), com preço editável pelo administrador; cobranças existentes preservam o preço contratado.
 - Até três dispositivos MAC persistentes por conta e até três sessões simultâneas; sem limite artificial de banda imposto pelo projeto.
