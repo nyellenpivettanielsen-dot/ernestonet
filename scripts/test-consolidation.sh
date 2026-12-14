@@ -76,11 +76,11 @@ for token in ("dangerousacceptanyservercertificatevalidator", "servercertificate
 # or Container state may be changed by the backup helper.
 backup_code = Path("installer/windows/RouterOsBackupService.cs").read_text(encoding="utf-8").lower()
 for token in ('https', 'new uri(restbaseuri, "export")', 'new uri(restbaseuri, "file/read")',
-              'httpmethod.delete', 'maximumbackupbytes', 'chunksize', 'show-sensitive'):
+              'httpmethod.delete', 'maximumbackupbytes', 'chunksize'):
     if token not in backup_code:
         raise SystemExit(f"FAIL: bounded export backup guard missing: {token}")
 for token in ('httpmethod.put', 'httpmethod.patch', 'new uri(restbaseuri, "execute")',
-              '/container', '/ip/firewall', 'show-sensitive":'):
+              '/container', '/ip/firewall', 'show-sensitive'):
     if token in backup_code:
         raise SystemExit(f"FAIL: backup helper contains an unauthorized RouterOS mutation: {token}")
 
