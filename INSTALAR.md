@@ -1,5 +1,7 @@
 # Instalar o ErnestoNet
 
+> **BLOQUEIO ATUAL:** não há pacote/instalador autorizado para instalação no E50UG. A base PR #7 usa USB ext4 como runtime, enquanto o requisito do produto exige USB apenas para backup. A alternativa NAND da PR #11 continua experimental e sem homologação. Não execute os comandos ou templates deste repositório no MikroTik até a publicação de uma versão aprovada. A branch integration/ernestonet-consolidation é apenas para revisão e testes estáticos.
+
 > **Atenção — versão candidata:** a Candidate 993 é uma pré-release de testes, não uma versão estável para produção. O instalador de um único comando ainda está em desenvolvimento e o E50UG físico ainda precisa passar pela homologação. Não aceite pagamentos reais com esta versão.
 
 O ErnestoNet transforma um MikroTik compatível em um sistema de acesso Wi-Fi pago. O cliente conecta ao Wi-Fi, cria uma conta, paga pelo meio habilitado e recebe acesso após a confirmação do pagamento pelo servidor.
