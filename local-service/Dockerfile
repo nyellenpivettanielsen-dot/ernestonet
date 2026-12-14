@@ -7,7 +7,11 @@ COPY . .
 ARG TARGETOS=linux
 ARG TARGETARCH=arm
 ARG TARGETARM=5
+# Exercise the service on the native build host before producing the ARMv5 binary.
+# This catches regressions that a successful cross-compilation alone cannot detect.
 RUN go mod tidy \
+    && go test ./... \
+    && go vet ./... \
     && CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETARM} \
     go build -trimpath -ldflags="-s -w -buildid=" -o /out/payment-service . \
     && mkdir -p /out/certs /out/var/lib/hotspot
