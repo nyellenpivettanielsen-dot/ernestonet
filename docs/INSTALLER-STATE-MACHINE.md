@@ -40,3 +40,14 @@ Transformar a instalação assistida em fluxo verificável, retomável e seguro.
 - Certificados, WireGuard, WAN/CGNAT e gateways exigem homologação no equipamento.
 
 Nenhum bloqueador pode ser removido por checkpoint ou teste estático de CI.
+
+## Seleção de armazenamento (obrigatória)
+
+Antes de storage-approved, executar storage-discovery e storage-profile-selected:
+- Detectar armazenamento interno e todos os discos externos montados.
+- Oferecer auto, internal e external; armazenar somente a escolha e medições não sensíveis.
+- Internal exige margem para rootfs descompactado, dados, staging A/B, logs e reserva do RouterOS, além de persistência/reboot/restore aprovados.
+- External exige filesystem suportado, espaço, throughput/IOPS, estabilidade e montagem no boot aprovados.
+- Auto escolhe somente entre perfis que passaram todos os critérios e mostra a justificativa; nunca faz fallback silencioso.
+- Se o perfil escolhido falhar, oferecer o outro perfil detectado. Se nenhum passar, encerrar preflight sem alterações destrutivas; o produto continua suportando ambos em hardware compatível.
+- Registrar perfil, paths, versão do pacote e medições; nunca armazenar credenciais ou segredos no checkpoint.
