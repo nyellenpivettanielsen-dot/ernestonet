@@ -19,8 +19,8 @@ if not match:
 else:
     paths = re.findall(r'"([^"]+)"', match.group(1))
 
-if len(paths) != 36:
-    errors.append(f"esperados 36 arquivos, encontrados {len(paths)}")
+if len(paths) != 37:
+    errors.append(f"esperados 37 arquivos, encontrados {len(paths)}")
 if len(paths) != len(set(paths)):
     errors.append("lista contem caminhos duplicados")
 
@@ -35,7 +35,7 @@ if not match or '"api.json"' not in match.group(1):
 
 if "check-certificate=yes" not in source:
     errors.append("download HTTPS sem validacao obrigatoria de certificado")
-if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/01d891f25b22ddc0522a87c34f67e2145e4fa8df/" not in source:
+if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/6915ed16cfd7f67f77cefdba606027fbb21e6aab/" not in source:
     errors.append("origem nao esta fixada no commit esperado")
 if "/import " in source:
     errors.append("bootstrap nao pode importar/executar os modulos baixados")
@@ -57,5 +57,5 @@ if errors:
     print("\n".join(f"- {item}" for item in errors))
     sys.exit(1)
 
-print(f"Bootstrap online: OK ({len(paths)} arquivos, commit fixo, HTTPS validado, sem aplicar configuracao)")
+print(f"Bootstrap online: OK ({len(paths)} arquivos, commit fixo, HTTPS validado, staging + preflight seguro)")
 print("ATENCAO: verificacao estatica; nao substitui execucao no RouterOS E50UG.")
