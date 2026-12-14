@@ -9,7 +9,7 @@ O ErnestoNet oferecerá dois perfis de runtime, escolhidos pelo usuário e valid
 1. **Interno (sem USB):** executar o backend e manter os dados operacionais no armazenamento interno do MikroTik, somente quando o conjunto de verificações de capacidade, persistência, desempenho, espaço de atualização e recuperação for aprovado.
 2. **Externo (USB/SSD):** executar o runtime e os dados no disco externo compatível, quando conectado e selecionado. O instalador valida filesystem suportado, espaço, velocidade, IOPS, estabilidade, montagem após reboot e integridade.
 
-O armazenamento externo é opcional para o produto como um todo. Não é requisito universal. A seleção "Automático" recomenda um perfil com base em medições, mas nunca escolhe um perfil incompatível sem informar o usuário.
+O armazenamento externo é opcional para o produto como um todo. Não é requisito universal. **Não existe exigência de marca Kingston nem de qualquer fabricante específico.** Podem ser avaliados pendrives USB e SSDs de diferentes marcas e modelos; a compatibilidade depende do filesystem, capacidade útil, desempenho medido, estabilidade, persistência e testes no RouterOS/E50UG. Marca, capacidade nominal ou interface USB não substituem homologação. A seleção "Automático" recomenda um perfil com base em medições, mas nunca escolhe um perfil incompatível sem informar o usuário.
 
 ## Alvo inicial: MikroTik E50UG / hEX Refresh
 
