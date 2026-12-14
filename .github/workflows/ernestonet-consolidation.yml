@@ -24,6 +24,7 @@ on:
       - "docs/INSTALLER-STATE-MACHINE.md"
       - "docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md"
       - "scripts/test-consolidation.sh"
+      - "installer/windows/**"
       - ".github/workflows/ernestonet-consolidation.yml"
   workflow_dispatch:
 
