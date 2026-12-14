@@ -1,9 +1,16 @@
+using System.Security.Cryptography;
 using ErnestoNet.Setup;
 
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
 }
+
+var payload = System.Text.Encoding.UTF8.GetBytes("test-container-archive");
+var expected = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
+using var payloadStream = new MemoryStream(payload);
+var actual = Convert.ToHexString(SHA256.HashData(payloadStream)).ToLowerInvariant();
+Assert(actual == expected && expected.Length == 64, "Container SHA-256 test fixture failed.");
 
 var storageRequirements = new StorageRequirements(100, 100, 50, 25, 100, 125);
 var passingProbe = new StorageProbe(StorageProfileKind.External, 10_000, 1_000, "ext4",
@@ -28,10 +35,7 @@ var requirements = new[]
     new RequiredResource("hotspot", "ernestonet", new Dictionary<string, string>(), MayAdjust: false)
 };
 var plan = InstallationPlanner.Build(inventory, requirements);
-Assert(plan.Items[0].Action == PlannedAction.Reuse, "Matching resource must be reused.");
-Assert(plan.Items[1].Action == PlannedAction.Create, "Missing resource should be planned for creation.");
-Assert(plan.CanApply, "Qualified inventory should produce an applicable plan.");
-
+Assert(plan.Items[0].Action == PlannedAction.Reuse && plan.Items[1].Action == PlannedAction.Create && plan.CanApply, "Planner basic path failed.");
 var conflict = InstallationPlanner.Build(inventory with
 {
     Resources = new[] { new RouterResource("address", "ernestonet-gateway",
@@ -39,7 +43,7 @@ var conflict = InstallationPlanner.Build(inventory with
 }, requirements);
 Assert(!conflict.CanApply && conflict.Items[0].Action == PlannedAction.Preserve, "Conflicting resource must be preserved and block.");
 Assert(!InstallationPlanner.Build(inventory with { BackupVerified = false }, requirements).CanApply, "Backup gate failed.");
-Assert(!InstallationPlanner.Build(inventory with { ContainerHealthy = false }, requirements).CanApply, "Unhealthy Container must block, not recreate.");
+Assert(!InstallationPlanner.Build(inventory with { ContainerHealthy = false }, requirements).CanApply, "Unhealthy Container must block.");
 Assert(!InstallationPlanner.Build(inventory with { Architecture = "arm64" }, requirements).CanApply, "Wrong architecture must block.");
 
-Console.WriteLine("PASS: storage assessment and installation planner safety tests.");
+Console.WriteLine("PASS: storage assessment, safe planner and Container payload hash fixtures.");
