@@ -50,7 +50,7 @@ if "executar um único comando de instalação" in installer:
 
 # The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
 app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
-for token in ("https", "getasync(", "authenticationheadervalue", "use systempasswordchar", "password.clear()"):
+for token in ("https", "getasync(", "authenticationheadervalue", "usesystempasswordchar", "password.clear()"):
     if token not in app:
         raise SystemExit(f"FAIL: Windows setup assistant missing safety feature: {token}")
 for token in ("dangerousacceptanyservercertificatevalidator", "servercertificatecustomvalidationcallback", ".postasync(", ".putasync(", ".deleteasync("):
