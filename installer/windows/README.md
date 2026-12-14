@@ -29,10 +29,10 @@ O serviço REST do RouterOS precisa estar previamente habilitado em HTTPS e aces
 
 ## Artefato CI para avaliação
 
-- Execução validada: [GitHub Actions #49273813566](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49273813566)
-- Artefato: `ErnestoNet-Setup-preview-win-x64`
-- Retenção informada pelo GitHub: até 28/12/2026.
-- SHA-256 do ZIP do artefato: `0edf1706b1df5a45966f8be96fe850071cffcce4252afd0e7411484a5e43c253`.
+- **Release:** [ErnestoNet Setup 0.1.0 — diagnóstico](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/tag/setup-preview-0.1.0-122).
+- **Executável:** [ErnestoNet.Setup.exe](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/setup-preview-0.1.0-122/ErnestoNet.Setup.exe).
+- **Manifesto de integridade:** [SHA256SUMS.txt](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases/download/setup-preview-0.1.0-122/SHA256SUMS.txt).
+- **CI:** [execução #49276795983](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/actions/runs/49276795983).
 
 O arquivo é uma prévia sem assinatura digital. Baixe somente do workflow oficial e confira o hash após obter o ZIP. Não use em ambiente de produção nem informe credenciais em computador não confiável. A publicação da prévia em GitHub Releases é controlada por uma etapa específica do CI e só ocorre em um push cujo título de commit contenha `[publish-preview]`. A release inclui o executável e o manifesto SHA-256 e permanece marcada como diagnóstico, nunca como versão de produção.
 
