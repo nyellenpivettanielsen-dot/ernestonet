@@ -11,7 +11,13 @@ grep -q 'E50UG' "$installer"
 grep -q '7.20.8' "$installer"
 grep -q 'br-pix' "$installer"
 grep -q 'veth-pix' "$installer"
-grep -q 'ext4' "$installer"
+grep -q 'flash/ernestonet' "$installer"
+grep -q 'free-hdd-space' "$installer"
+grep -q 'internalReady' "$installer"
+grep -q 'flash/ernestonet/rootfs' routeros/18-create-local-container-template.rsc
+grep -q 'Nenhuma midia removivel detectada' routeros/23-usb-storage-preflight.rsc
+! grep -q 'usb1-part1' routeros/16-create-local-directories-template.rsc
+! grep -q 'usb1-part1' routeros/18-create-local-container-template.rsc
 grep -q '01-hotspot-profile.rsc' "$installer"
 grep -q '11-time-sync-template.rsc' "$installer"
 grep -q '16-create-local-directories-template.rsc' "$installer"
