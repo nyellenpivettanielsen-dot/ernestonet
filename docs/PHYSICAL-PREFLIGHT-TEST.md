@@ -22,7 +22,9 @@ Se REST/HTTPS ainda não estiver disponível, **não improvise com HTTP, Telnet 
 4. Clique em **Conectar e diagnosticar**.
 5. Aguarde a consulta. A aplicação usa somente requisições HTTP GET e validação TLS padrão.
 6. Salve o relatório TXT no computador.
-7. Revise o arquivo antes de compartilhar. Ele contém endereços e nomes da rede; remova informações que não queira divulgar. Não envie senha, chave privada, tokens, QR Pix ou dados pessoais.
+7. Para gerar um **export de configuração não sensível**, informe novamente as credenciais e use **Exportar configuração (sem senhas)**. Essa ação cria um arquivo temporário .rsc no roteador, lê em blocos de até 32 KiB por HTTPS, calcula SHA-256, salva no PC e tenta remover o temporário.
+8. O export .rsc não é backup binário, não contém senhas/chaves privadas e não comprova restauração. Para executar essa etapa, a conta REST precisa das políticas necessárias de leitura, escrita, FTP e teste. Se a remoção falhar, o assistente informa que o arquivo temporário precisa ser removido manualmente.
+9. Revise o arquivo antes de compartilhar. Ele contém endereços e nomes da rede; remova informações que não queira divulgar. Não envie senha, chave privada, tokens, QR Pix ou dados pessoais.
 
 ## O que o assistente consulta
 
