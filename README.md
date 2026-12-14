@@ -1,13 +1,13 @@
 # ErnestoNet — Hotspot de pagamentos para MikroTik hEX Refresh (E50UG)
 
-Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. O portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. O armazenamento externo é opcional. O instalador deve avaliar dois perfis: interno, usando a NAND somente se capacidade, margem operacional, I/O e persistência forem aprovados; e externo, usando USB/SSD com filesystem ext4 aprovado. Sem unidade conectada, o sistema avalia o perfil interno e informa se ele é viável. O Kingston atualmente conectado é FAT32/USB 2.0 e não está aprovado para runtime nesse estado; isso não torna Kingston nem mídia externa uma exigência universal.
+Projeto de portal cativo e gestão de acesso para MikroTik E50UG / RouterOS 7. O portal, backend, cadastro e estado ficam no próprio roteador; não usa VPS nem banco de aplicação externo. O armazenamento externo é opcional. O instalador deve avaliar dois perfis: interno, usando a NAND somente se capacidade, margem operacional, I/O e persistência forem aprovados; e externo, usando USB/SSD com filesystem ext4 aprovado. Sem unidade conectada, o sistema avalia o perfil interno e informa se ele é viável. Diagnóstico físico de 2026-12-14: o Kingston DataTraveler G3 está montado em `usb1-part1`, EXT4, USB 2.0, com aproximadamente 3,77 GB livres. EXT4 e espaço são apenas pré-requisitos iniciais: a unidade continua não aprovada para runtime até medir desempenho/IOPS, validar persistência após reboot e testar restauração a partir de backup independente. Isso não torna Kingston nem mídia externa uma exigência universal.
 
 **Estado atual: código em integração e ainda não homologado no E50UG físico. Não aceitar pagamentos reais de clientes até concluir a homologação.**
 
 ## Requisitos
 
 - Serviço local em Container ARMv5 no E50UG.
-- Armazenamento do Container: perfil interno ou externo, selecionado após avaliação real. O externo exige filesystem ext4 aprovado. O diagnóstico atual encontrou cerca de 104 MiB livres na NAND, o que não permite presumir viabilidade interna; é preciso comparar com rootfs extraído, dados, temporários, atualizações e reserva operacional. O Kingston atual é FAT32/USB 2.0 e não está aprovado para runtime nesse estado.
+- Armazenamento do Container: perfil interno ou externo, selecionado após avaliação real. O externo exige filesystem ext4 aprovado. O diagnóstico atual encontrou cerca de 104 MiB livres na NAND, o que não permite presumir viabilidade interna; é preciso comparar com rootfs extraído, dados, temporários, atualizações e reserva operacional. O Kingston atual está em EXT4/USB 2.0, com cerca de 3,77 GB livres; ainda não está aprovado para runtime porque faltam medição de I/O, estabilidade, persistência e restauração independente.
 - Plano inicial R$ 15,00 por 30 dias corridos, com preço editável e persistente no painel administrativo.
 - Até três dispositivos persistentes por conta, identificados pelo MAC observado no RouterOS, e até três sessões simultâneas.
 - Sem limite artificial de velocidade ou franquia de dados imposto pelo projeto.
@@ -40,7 +40,7 @@ A conta owner é identificada por `ADMIN_OWNER_PHONE`, que deve corresponder ao 
 
 ## Limites físicos
 
-O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna, mas o ErnestoNet deve avaliar ambos os perfis e não exigir que todo usuário conecte uma unidade. O perfil interno só pode ser usado após comprovação de espaço, margem operacional, I/O e persistência. O Kingston atualmente conectado é USB 2.0/FAT32 e não está aprovado para runtime nesse estado. Nenhuma formatação ou implantação foi autorizada.
+O E50UG usa CPU EN7562CT e aceita imagens Container arm32v5. A MikroTik recomenda armazenamento externo para volumes Container e desaconselha NAND interna, mas o ErnestoNet deve avaliar ambos os perfis e não exigir que todo usuário conecte uma unidade. O perfil interno só pode ser usado após comprovação de espaço, margem operacional, I/O e persistência. O Kingston atualmente conectado é USB 2.0/EXT4 e ainda não está aprovado para runtime: faltam testes de desempenho/IOPS, estabilidade, persistência e restauração independente. Nenhuma formatação ou implantação foi autorizada.
 
 ## Estrutura
 
