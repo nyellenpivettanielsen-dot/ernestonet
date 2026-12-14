@@ -48,12 +48,11 @@
 :put "Baixando templates publicos de apoio..."
 :foreach f in=$installerFiles do={
     :local dst ($supportDir . "/" . $f)
-    :if ([:len [/file find where name=$dst]] = 0) do={
-        :do {
-            /tool fetch url=($rawBase . "/" . $f) dst-path=$dst check-certificate=yes
-        } on-error={
-            :error ("Falha no download de " . $f . ". Verifique DNS, NTP e CA HTTPS.")
-        }
+    # Atualiza cada template na pasta de suporte para evitar reutilizar versao antiga.
+    :do {
+        /tool fetch url=($rawBase . "/" . $f) dst-path=$dst check-certificate=yes
+    } on-error={
+        :error ("Falha ao atualizar " . $f . ". Download interrompido; nao execute templates desatualizados.")
     }
     :if ([:len [/file find where name=$dst]] = 0) do={ :error ("Template ausente: " . $dst) }
 }
