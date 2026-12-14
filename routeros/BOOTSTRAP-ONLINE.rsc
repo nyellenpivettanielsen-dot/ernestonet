@@ -1,7 +1,8 @@
 # ErnestoNet - DOWNLOAD DE TODOS OS ARQUIVOS DO INSTALADOR
 # Alvo: MikroTik hEX Refresh E50UG / RouterOS 7.x.
-# Este bootstrap SOMENTE baixa arquivos. Nao altera rede, firewall, Hotspot,
-# Container, certificados, usuarios ou disco existente.
+# Este bootstrap SOMENTE prepara uma pasta de staging no USB e baixa arquivos.
+# Nao altera rede, firewall, Hotspot, Container, certificados ou usuarios;
+# nao formata o USB nem remove arquivos fora da pasta de staging gerenciada.
 # Fonte imutavel: commit 64df55f0f3916adfb3e03e8b08a6aafff4399bf7.
 # HTTPS com verificacao de certificado obrigatoria. Nunca desative check-certificate.
 
