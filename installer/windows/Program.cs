@@ -198,17 +198,27 @@ internal sealed class SetupForm : Form
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         if (root.ValueKind == JsonValueKind.Array)
-            return $"{root.GetArrayLength()} registro(s)";
+        {
+            var items = root.EnumerateArray().Take(8).Select(SummarizeObject).Where(x => x.Length > 0).ToArray();
+            var suffix = root.GetArrayLength() > 8 ? "; …" : "";
+            return $"{root.GetArrayLength()} registro(s)" + (items.Length == 0 ? "" : ": " + string.Join(" | ", items) + suffix);
+        }
 
         if (root.ValueKind == JsonValueKind.Object)
-        {
-            var parts = new List<string>();
-            foreach (var key in new[] { "name", "version", "board-name", "architecture-name", "uptime", "total-memory", "free-memory" })
-                if (root.TryGetProperty(key, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number)
-                    parts.Add(key + "=" + value.ToString());
-            return parts.Count == 0 ? "objeto recebido" : string.Join("; ", parts);
-        }
+            return SummarizeObject(root);
+
         return root.ValueKind.ToString();
+    }
+
+    private static string SummarizeObject(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return "";
+        // Strict allow-list: never display env values, passwords, tokens, certificate material or arbitrary API fields.
+        var parts = new List<string>();
+        foreach (var key in new[] { "name", "version", "board-name", "architecture-name", "uptime", "total-memory", "free-memory", "type", "file-system", "free", "total", "address", "interface", "status", "root-dir", "mount-point", "disabled" })
+            if (element.TryGetProperty(key, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
+                parts.Add(key + "=" + value.ToString());
+        return string.Join(", ", parts);
     }
 
     private static string SafeMessage(Exception ex)
