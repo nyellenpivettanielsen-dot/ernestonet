@@ -46,8 +46,8 @@ Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.m
 ## Etapa 2 — diretórios e portal
 
 1. Depois de confirmar pelo menos 64 MiB livres na flash interna e realizar backup independente, executar `routeros/16-create-local-directories-template.rsc`. Ele prepara `flash/ernestonet/{rootfs,tmp,data,certs,portal,backups}` sem depender de USB/microSD.
-2. Enviar para `flash/ernestonet/portal` os arquivos do diretório `hotspot` do GitHub, incluindo `login.html`, `account-portal.js`, `status.html`, `trial.html`, `pix-config.js`, `pix-checkout.js`, `device-registry.js`, `css/` e demais recursos locais. Copiar também `alogin.html` para `flash/ernestonet/portal/alogin.html`. Preserve páginas padrão não incluídas no repositório.
-3. Executar routeros/17-hotspot-html-directory-template.rsc para apontar o perfil Hotspot à cópia.
+2. **PENDENTE — não execute a troca do html-directory ainda.** A transferência integral dos arquivos do portal pelo Terminal do RouterOS, incluindo páginas padrão, XML, CSS, imagens e scripts, ainda não está implementada com verificação de integridade. O instalador atual apenas cria o diretório vazio. Não use WinBox/SFTP como atalho e não aponte o HotSpot para uma pasta incompleta.
+3. O template `routeros/17-hotspot-html-directory-template.rsc` só pode ser executado depois que a transferência automatizada estiver disponível, todos os arquivos obrigatórios forem conferidos e o portal tiver sido testado. Até lá, mantenha o `html-directory` atual.
 4. Criar o perfil plano-30d com shared-users=3; session-timeout=0s, sem rate-limit. A validade absoluta vem do backend. O backend mantém no máximo três MACs registrados por conta; o quarto login é desconectado até que o cliente remova um aparelho antigo no painel da conta.
 5. Não habilitar `trial` manualmente nesta etapa. Depois de criar o servidor Hotspot na etapa 6, executar `routeros/21-trial-10min-template.rsc`; ele ativa a janela de pagamento de 10 minutos por MAC e reset de 3650 dias. Não é degustação nem crédito de 30 dias.
 
