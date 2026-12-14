@@ -21,6 +21,8 @@ internal sealed class SetupForm : Form
     private readonly TextBox host = new() { PlaceholderText = "ex.: 192.168.88.1 ou roteador.exemplo.com", Width = 330 };
     private readonly TextBox username = new() { Text = "admin", Width = 150 };
     private readonly TextBox password = new() { UseSystemPasswordChar = true, Width = 150 };
+    private readonly ComboBox storagePreference = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300 };
+    private readonly Label storageNote = new() { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = Color.DimGray };
     private readonly Button diagnose = new() { Text = "Conectar e diagnosticar", AutoSize = true };
     private readonly Button saveReport = new() { Text = "Salvar relatório", AutoSize = true, Enabled = false };
     private readonly Label status = new() { AutoSize = true, ForeColor = Color.DarkSlateGray, Text = "Aguardando conexão. Nenhuma alteração será feita no roteador." };
@@ -47,6 +49,7 @@ internal sealed class SetupForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(root);
 
@@ -63,17 +66,31 @@ internal sealed class SetupForm : Form
         fields.Controls.Add(Field("Senha", password));
         root.Controls.Add(fields, 0, 1);
 
+        storagePreference.Items.AddRange(new object[]
+        {
+            "Automático — escolher após medir o roteador",
+            "Somente armazenamento interno — sem USB",
+            "Armazenamento externo — USB/SSD"
+        });
+        storagePreference.SelectedIndex = 0;
+        storageNote.Text = "Preferência registrada apenas para planejamento. Esta prévia não instala nem altera o armazenamento.";
+        var storagePanel = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 8, 0, 4) };
+        storagePanel.Controls.Add(Field("Preferência de armazenamento (não aplicada nesta prévia)", storagePreference));
+        storagePanel.Controls.Add(storageNote);
+        root.Controls.Add(storagePanel, 0, 2);
+
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 12, 0, 12) };
         actions.Controls.Add(diagnose);
         actions.Controls.Add(saveReport);
         actions.Controls.Add(status);
-        root.Controls.Add(actions, 0, 2);
-        root.Controls.Add(output, 0, 3);
+        root.Controls.Add(actions, 0, 3);
+        root.Controls.Add(output, 0, 4);
 
         output.Text =
             "Bem-vindo ao ErnestoNet Setup.\r\n\r\n" +
             "Esta versão inicial executa somente diagnóstico de leitura pela API REST HTTPS do RouterOS.\r\n" +
-            "Ela não altera configurações, não instala arquivos e não inicia pagamentos.\r\n\r\n" +
+            "Ela não altera configurações, não instala arquivos e não inicia pagamentos.\r\n" +
+            "O produto terá perfis interno e externo; a escolha nesta prévia é somente informativa.\r\n\r\n" +
             "Use o nome DNS coberto por um certificado TLS confiável no roteador. " +
             "Certificados inválidos ou nomes divergentes serão rejeitados; a validação TLS nunca é desativada.";
     }
@@ -108,8 +125,9 @@ internal sealed class SetupForm : Form
         output.Clear();
         try
         {
+            var selectedStorage = storagePreference.SelectedItem?.ToString() ?? "Automático";
             var report = await Task.Run(() => RunReadOnlyAudit(address, user, secret));
-            output.Text = report;
+            output.Text = "PREFERÊNCIA DE ARMAZENAMENTO (NÃO APLICADA): " + selectedStorage + Environment.NewLine + Environment.NewLine + report;
             saveReport.Enabled = true;
             status.Text = "Diagnóstico concluído — nenhuma configuração foi alterada.";
         }
