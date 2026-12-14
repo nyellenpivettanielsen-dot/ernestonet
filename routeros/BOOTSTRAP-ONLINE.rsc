@@ -39,6 +39,6 @@
 :put ("ERNESTONET: " . $total . " arquivos baixados.")
 :put ("Pasta: " . $base)
 :put "Download concluido. NENHUMA configuracao foi aplicada."
-:put "Leia LEIA-ME-ANTES-DE-INSTALAR no repositorio antes de executar qualquer modulo."
+:put "Consulte docs/ONE-COMMAND-INSTALL.md no repositorio antes de executar qualquer modulo."
 :put "Nao importe todos os .rsc em lote: Device Mode, rede, certificados e Container exigem etapas e confirmacoes."
 :put "============================================================"
