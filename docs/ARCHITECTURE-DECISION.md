@@ -4,7 +4,7 @@
 
 - Equipamento-alvo: MikroTik E50UG / hEX Refresh, RouterOS 7.20.8, imagem Container linux/arm/v5.
 - Portal, backend Go, estado e certificados permanecem no MikroTik; não há VPS nem banco de aplicação externo. Mercado Pago, InfinitePay, DNS, NTP e emissão de certificado são serviços externos necessários.
-- **Runtime Container, root-dir, tmpdir e dados persistentes exigem volume externo ext4 aprovado.** A NAND observada tem cerca de 104 MiB livres e não tem margem segura para extração. O Kingston atualmente conectado é USB 2.0/FAT32 e está bloqueado para runtime. Um dispositivo externo diferente deve ser avaliado por filesystem, espaço útil, desempenho, estabilidade e persistência; nenhum fabricante/modelo é requisito por si só.
+- **Armazenamento externo é opcional.** O instalador avalia o perfil interno (NAND) mesmo quando nenhuma unidade está conectada e avalia o perfil externo quando USB/SSD está presente. O perfil interno só passa se espaço para rootfs, estado, logs, temporários, staging e reserva RouterOS, I/O, persistência, reboot e recuperação forem comprovados. O diagnóstico anterior encontrou cerca de 104 MiB livres, portanto não se deve presumir que caiba. O perfil externo exige ext4 e aprovação por medições. O Kingston atualmente observado é USB 2.0/FAT32 e está bloqueado para runtime nesse estado; isso não torna mídia externa obrigatória nem impõe marca.
 - O USB usado como runtime também não pode ser considerado cópia de segurança independente. Manter backup adicional em outro dispositivo físico, desconectado após verificação.
 - Plano inicial R$ 15,00 por 30 dias corridos (720 horas), com preço editável pelo administrador; cobranças existentes preservam o preço contratado.
 - Até três dispositivos MAC persistentes por conta e até três sessões simultâneas; sem limite artificial de banda imposto pelo projeto.
@@ -24,4 +24,4 @@
 
 ## Critério de produção
 
-Não instalar no Kingston FAT32 nem usar NAND como root-dir. Não aceitar pagamentos reais até validar filesystem, desempenho, backup externo, instalação, WAN/LAN, device-mode, TLS, Hotspot, MAC/IP, pagamentos, reinicialização e restauração no aparelho físico.
+Não instalar em perfil interno ou externo sem avaliação PASS, backup verificável e homologação física. Se nenhum perfil passar, bloquear a instalação e explicar o motivo; nunca fazer fallback silencioso. Não aceitar pagamentos reais até validar armazenamento escolhido, instalação, WAN/LAN, device-mode, TLS, HotSpot, MAC/IP, pagamentos, reboot e restauração.
