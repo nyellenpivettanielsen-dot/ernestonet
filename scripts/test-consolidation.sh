@@ -16,6 +16,7 @@ test -s installer/windows/Program.cs
 test -s installer/windows/README.md
 test -s docs/PHYSICAL-PREFLIGHT-TEST.md
 test -s docs/STORAGE-PROFILES.md
+test -s docs/OFFLINE-IMPLEMENTATION-ROADMAP.md
 
 python3 - <<'PY'
 from pathlib import Path
@@ -45,6 +46,9 @@ for token in (":serialize", ":deserialize", "check-certificate=yes", "https://ap
 installer = Path("INSTALAR.md").read_text(encoding="utf-8").lower()
 requirements = Path("docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md").read_text(encoding="utf-8").lower()
 storage_doc = Path("docs/STORAGE-PROFILES.md").read_text(encoding="utf-8").lower()
+roadmap = Path("docs/OFFLINE-IMPLEMENTATION-ROADMAP.md").read_text(encoding="utf-8").lower()
+readme = Path("README.md").read_text(encoding="utf-8").lower()
+installer_readme = Path("installer/windows/README.md").read_text(encoding="utf-8").lower()
 combined = installer + "\\n" + requirements + "\\n" + storage_doc
 for phrase in ("assistente gráfico", "armazenamento externo é opcional"):
     if phrase not in combined:
@@ -77,6 +81,6 @@ for phrase in ("automático", "interno", "externo", "reboot", "restauração"):
     if phrase not in storage:
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
-print("PASS: consolidation assets, read-only guards, one-command requirements, Windows diagnostic safety, and dual storage profiles.")
+print("PASS: consolidation assets, read-only guards, Windows diagnostic safety, vendor-neutral storage, offline roadmap, and dual storage profiles.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
