@@ -1,5 +1,7 @@
 # ErnestoNet
 
+> **AVISO DA CONSOLIDAÇÃO:** esta branch é de integração e revisão, não é instalador liberado. A PR #7, usada como base, ainda assume runtime em USB ext4; isso conflita com o requisito de USB opcional apenas para backup. A alternativa NAND da PR #11 não foi homologada. **Não execute os templates de instalação nem aceite pagamentos reais até a decisão de arquitetura e a homologação física.** Consulte docs/CONSOLIDATION-DECISIONS.md.
+
 **Portal cativo para venda e gestão de acesso Wi-Fi em MikroTik.** O ErnestoNet reúne cadastro de clientes, pagamentos, provisionamento HotSpot, controle de dispositivos e painel administrativo. A arquitetura-alvo mantém o serviço, o estado da aplicação, o portal e os certificados no próprio MikroTik, em um Container local. Não depende de VPS nem de banco de dados de aplicação externo.
 
 > **Estado em 13/12/2026:** a branch de integração passou pelo CI automatizado e gerou a pré-release **Candidate 1019**. O código está em fase avançada de integração para o hEX Refresh E50UG / RouterOS 7.20.8, mas o equipamento físico ainda não foi homologado. O Container existente estava parado e sem envlists/mounts no último diagnóstico. **Não utilizar para vender acesso nem receber pagamentos reais antes dos testes de aceitação no MikroTik.**
