@@ -199,3 +199,7 @@ Definir `MCP_BEARER_TOKEN` como segredo de ambiente gerado aleatoriamente com pe
 - Testes adicionados para alteração DNS bem-sucedida, bloqueio por estado desatualizado, persistência, expiração, hash, autorização e execução one-shot.
 
 **Limites:** a implementação ainda não foi compilada/testada pela CI do HEAD atual nem exercitada no RouterOS 7.20.8 físico. Não habilitar `SUPERVISOR_WRITE_ENABLED` no E50UG agora. Antes da homologação, validar `GET /ip/dns`, `POST /ip/dns/set`, resposta real e comportamento de falha em ambiente isolado. Não há rollback automático porque uma reversão cega poderia sobrescrever uma alteração legítima concorrente.
+
+### Limite de concorrência do executor DNS
+
+A verificação do estado anterior e o `POST /ip/dns/set` são duas chamadas REST separadas; o RouterOS não oferece uma operação compare-and-set atômica para esse menu. Portanto, existe uma pequena janela entre a leitura de pré-condição e a escrita na qual uma alteração manual externa poderia ocorrer. O serviço revalida imediatamente antes de escrever e verifica o resultado depois, mas não consegue eliminar essa janela contra alterações feitas fora do próprio serviço. Durante a homologação, não altere DNS manualmente enquanto uma proposta estiver sendo executada. Se for necessário garantir exclusão também contra administradores externos, a operação deverá permanecer desabilitada até existir um mecanismo operacional de bloqueio/manutenção acordado.
