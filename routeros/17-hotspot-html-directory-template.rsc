@@ -3,8 +3,7 @@
 # Confirme o perfil Hotspot atual antes de executar.
 
 :local hsProfile "default"
-:local appRoot "hotspot-pix"
-:if ([:len [/file find where name="flash"]] > 0) do={ :set appRoot "flash/hotspot-pix" }
+:local appRoot "flash/ernestonet"
 :local portalDir ($appRoot . "/portal")
 :local pids [/ip hotspot profile find where name=$hsProfile]
 :if ([:len $pids] = 0) do={ :error ("Perfil Hotspot nao encontrado: " . $hsProfile) }
