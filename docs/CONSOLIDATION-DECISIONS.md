@@ -8,7 +8,7 @@ Objetivo: integrar componentes compatíveis, preservar as PRs de origem e não m
 
 | Origem | Aproveitado nesta branch | Não portado / motivo |
 |---|---|---|
-| PR #7 | Base operacional E50UG, Container existente ernestonet, scripts que preservam bridge/VETH/rootfs e rede existente | Runtime USB ext4 conflita com USB apenas para backup. Não declarar instalação final. |
+| PR #7 | Base operacional E50UG, Container existente ernestonet, scripts que preservam bridge/VETH/rootfs e rede existente | Runtime USB ext4 não cobre perfil interno sem USB; manter os dois perfis (interno e externo opcional) na arquitetura final. |
 | PR #8 | Auditoria somente leitura, prova JSON/HTTPS outbound e análise do limite de endpoints HTTP nativos | Migração integral para RouterOS nativo não resolve endpoints dinâmicos de cadastro/pagamento. |
 | PR #10 | Projeto do instalador assistido, validação de pré-requisitos, geração local de segredos e guardas de segurança foram revisados | Bootstrap referencia branch mutável e runtime USB; PowerShell altera placeholders incompatíveis com a PR #7. Não copiar sem reescrita. |
 | PR #11 | Checkpoints retomáveis foram analisados; semântica de estado não secreto documentada como padrão futuro | Instalador prepara NAND com limiar de 64 MiB que não comprova viabilidade; altera armazenamento e não transfere portal completo. Não portar seu runtime. |
@@ -32,4 +32,4 @@ A implementação atual da PR #11 cobre apenas perfil, NTP e diretórios; não r
 
 ## Estado desta branch
 
-Esta branch incorpora os dois scripts não destrutivos da PR #8 e a documentação de decisão. Não declara que o instalador one-click está pronto. A decisão de armazenamento e a homologação física continuam bloqueadores.
+Esta branch incorpora os dois scripts não destrutivos da PR #8 e a documentação de decisão. Não declara que o instalador one-click está pronto. Os dois perfis de armazenamento foram definidos. A implementação do provisionamento e a homologação física de cada perfil continuam pendentes.
