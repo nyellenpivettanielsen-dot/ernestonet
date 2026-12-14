@@ -11,11 +11,17 @@
 
 Fontes: manual hEX Refresh e manual RouterOS Containers.
 
-## Decisão vigente de armazenamento
+## Decisão vigente de armazenamento — bloqueada pelo requisito USB opcional
+
+O requisito atual do produto determina que USB/microSD seja apenas backup opcional. O Container local descrito neste documento depende de root-dir externo e, portanto, não atende ao requisito enquanto o USB for obrigatório. A NAND interna não está aprovada como substituta: o RouterOS recomenda usar disco externo para volumes Container e evitar armazenamento interno. O diagnóstico histórico de 104 MiB livres não comprova desempenho, espaço de atualização, vida útil ou recuperação.
+
+A decisão formal e os caminhos possíveis estão em [ARCHITECTURE-DECISION-USB-OPTIONAL.md](ARCHITECTURE-DECISION-USB-OPTIONAL.md). Até que o proprietário aprove uma arquitetura compatível e ela seja homologada fisicamente, o instalador só pode diagnosticar; não deve criar, mover, iniciar ou atualizar o Container.
+
+## Diagnóstico físico histórico (não é aprovação de runtime)
 
 A proposta inicial de usar NAND para runtime foi substituída após o preflight registrar aproximadamente 104 MiB livres. A margem não foi considerada segura para pull, extração, dados e atualização.
 
-O Kingston atualmente conectado foi identificado como ext4 (não FAT32), USB 2.0, com aproximadamente 3,51 GiB livres. O filesystem é apropriado para rootfs Linux, mas o barramento USB 2.0 e o desempenho real do pendrive ainda não foram homologados. A arquitetura exige volume externo ext4 aprovado para root-dir, tmpdir, dados persistentes e certificados. Para produção, preferir SSD externo adequado e medir desempenho/estabilidade reais.
+O Kingston atualmente conectado foi identificado como ext4 (não FAT32), USB 2.0, com aproximadamente 3,51 GiB livres. O filesystem é apropriado para rootfs Linux, mas o barramento USB 2.0 e o desempenho real do pendrive ainda não foram homologados. A configuração antiga da PR #7 exige volume externo ext4 para root-dir, tmpdir, dados persistentes e certificados. Essa configuração é incompatível com o requisito atual de USB apenas como backup e não deve ser apresentada como solução final.
 
 Não formatar, particionar ou apagar o Kingston durante o diagnóstico. O volume usado para runtime não substitui uma segunda cópia de backup em outro dispositivo físico.
 
