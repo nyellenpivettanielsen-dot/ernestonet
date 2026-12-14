@@ -15,6 +15,10 @@ grep -q 'ext4' "$installer"
 grep -q '01-hotspot-profile.rsc' "$installer"
 grep -q '11-time-sync-template.rsc' "$installer"
 grep -q '16-create-local-directories-template.rsc' "$installer"
+grep -q 'state.txt' "$installer"
+grep -q 'profile=done' "$installer"
+grep -q 'storage=done' "$installer"
+grep -q 'ready-for-manual-homologation' "$installer"
 # The first-stage installer must never perform destructive or network-exposure actions.
 if grep -Eiq '/disk[[:space:]]+(format|partition|eject)|/container[[:space:]]+(add|remove|import)|/interface[[:space:]]+(bridge|veth)[[:space:]]+add|/ip firewall[[:space:]]+(filter|nat)[[:space:]]+add|/ip service[[:space:]]+set|/file[[:space:]]+remove' "$bootstrap" "$installer"; then
   echo "Unsafe command found in first-stage installer."
