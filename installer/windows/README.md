@@ -10,7 +10,7 @@ Aplicação WinForms/.NET 8 para Windows 10/11, com interface em português. Est
 - Credenciais solicitadas durante a execução; senha removida do campo após a consulta.
 - Preferência de armazenamento Automático / Interno / Externo registrada apenas para planejamento.
 
-**Não é um instalador de produção.** Não gera bootstrap, não envia comandos, não transfere arquivos, não instala Container, não configura rede/HotSpot/WireGuard, não executa backup/rollback e não habilita pagamentos. A escolha de armazenamento nesta versão não mede nem provisiona mídia.
+**Não é um instalador de produção.** Não gera bootstrap, não envia comandos, não transfere arquivos, não instala Container, não configura rede/HotSpot/WireGuard, não executa backup/rollback e não habilita pagamentos. A escolha de armazenamento nesta versão não mede nem provisiona mídia. Há uma primeira classe de domínio `StorageAssessment.cs`, com testes automatizados para resultados PASS/FAIL/INCONCLUSIVE, mas ela ainda não está conectada à coleta RouterOS nem à interface gráfica.
 
 ## Build local
 
