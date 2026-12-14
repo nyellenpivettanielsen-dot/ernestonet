@@ -1,13 +1,13 @@
 # EXPORTA o certificado publico para o Container e reinicia somente quando mudar.
-# Salvar este arquivo no MikroTik como hotspot-pix/refresh-api-cert.rsc.
+# Salvar este arquivo no MikroTik como usb1-part1/ernestonet/refresh-api-cert.rsc.
 # O script detecta automaticamente o prefixo flash/ da NAND.
 # Container deve ter mount de certDir em /certs.
-# A chave privada exportada fica sem senha na NAND para o Go carregar; proteja acesso e backup.
+# A chave privada exportada fica sem senha no volume persistente; proteja o disco e o backup.
 
 :global lastPixFingerprint
 :local certName "hotspot-pix-public"
-:local appRoot "hotspot-pix"
-:if ([:len [/file find where name="flash"]] > 0) do={ :set appRoot "flash/hotspot-pix" }
+:local appRoot "usb1-part1/ernestonet"
+:if ([:len [/file find where name=($appRoot . "/certs")]] = 0) do={ :error "Diretorio persistente de certificados ausente." }
 :local certDir ($appRoot . "/certs")
 :local containerName "hotspot-pix-service"
 :local certIDs [/certificate find where name=$certName]
