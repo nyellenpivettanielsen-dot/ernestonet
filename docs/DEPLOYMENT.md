@@ -19,7 +19,7 @@ Roteador Wi-Fi em AP/Bridge — sem DHCP/NAT próprios
 Clientes
 ```
 
-Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. Runtime, root-dir, tmpdir e dados exigem volume externo ext4 aprovado. A NAND não é destino aprovado; o Kingston atual FAT32/USB 2.0 está bloqueado para runtime. Consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
+Portal, backend, estado, credenciais cifradas e certificados ficam no MikroTik. O runtime, root-dir, tmpdir, dados e certificados são planejados em `flash/ernestonet` na NAND interna do E50UG. Pendrive/microSD é opcional e serve apenas para backup/exportação; nunca é requisito de funcionamento. Atenção: a MikroTik recomenda disco anexado e desaconselha Containers na memória interna. A execução no E50UG só será liberada após medir espaço livre, extração, I/O, desgaste e estabilidade. Consulte `docs/USB-RUNTIME-AND-BACKUP-PLAN.md`. Mercado Pago/InfinitePay, IP Cloud/Let's Encrypt, DNS e NTP são serviços externos inevitáveis; não existe VPS ou banco de aplicação externo.
 
 ## Etapa 0 — preservar e diagnosticar
 
@@ -32,15 +32,15 @@ Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.m
 5. Confirmar com o provedor DHCP, PPPoE, IP estático, VLAN ou vínculo de MAC.
 6. Redigir números de série, MACs e IPs públicos antes de compartilhar o diagnóstico.
 
-## Etapa 1 — preparar armazenamento externo e device-mode
+## Etapa 1 — preparar flash interna e device-mode
 
-1. Não usar a NAND interna como `root-dir` ou `tmpdir`: o diagnóstico encontrou aproximadamente 104 MiB livres, sem margem segura para extração.
-2. Executar `routeros/23-usb-storage-preflight.rsc` (somente leitura). O Kingston atual está em FAT32 e deve ser bloqueado para runtime.
+1. O alvo é `flash/ernestonet` na NAND interna. O instalador exige pelo menos 64 MiB livres como guarda inicial; o valor não substitui homologação.
+2. Executar `routeros/23-usb-storage-preflight.rsc` (somente leitura) apenas para detectar mídia removível opcional para backup.
 3. Antes de qualquer conversão destrutiva, copiar o conteúdo do Kingston para outro dispositivo/computador e verificar os arquivos por tamanho/hash.
-4. A conversão FAT32 → ext4 exige formatação e apaga o conteúdo. Não existe conversão in-place presumida; esta operação requer autorização explícita posterior.
-5. O Kingston é USB 2.0, abaixo da recomendação sequencial de 100 MB/s e 10 mil IOPS do fabricante. Mesmo após ext4, somente homologação experimental, nunca produção sem teste real de desempenho e estabilidade.
-6. Para produção, preferir SSD externo com adaptador USB-SATA adequado e filesystem ext4. A interface do roteador ainda limita a velocidade máxima.
-7. Depois de filesystem e armazenamento aprovados, revisar o template 16 e instalar o pacote Container compatível com RouterOS 7.20.8/ARM.
+4. FAT32 não será usado para rootfs de Container. Não há conversão ou formatação prevista.
+5. O uso da NAND interna também é uma exceção a ser homologada: a documentação MikroTik recomenda disco anexado e evita flash interna para Containers.
+6. O objetivo comercial não depende de mídia externa. Se a NAND não suportar o runtime com segurança, será necessário rever a arquitetura do backend, não obrigar o cliente a comprar USB.
+7. Revisar template 16, espaço disponível e pacote Container compatível com RouterOS 7.20.8/ARM.
 8. Habilitar `hotspot=yes`, `container=yes` e `scheduler=yes` com `routeros/07`; seguir a confirmação física do device-mode (toque breve no RESET, sem segurar para reset de fábrica).
 
 ## Etapa 2 — diretórios e portal
@@ -75,12 +75,12 @@ Para o fluxo assistido de uma importação, consulte [docs/ONE-CLICK-INSTALLER.m
 4. Copie a chave pública do servidor exibida pelo RouterOS para o peer do celular. Configure no app: Address `10.77.77.2/32`, DNS `192.168.88.1`, Endpoint `<IP público ou hostname IP Cloud>:13231`, AllowedIPs `192.168.88.1/32` e PersistentKeepalive `25`.
 5. No template 18, mantenha `ADMIN_ALLOWED_CIDRS=10.77.77.0/24` (ou ajuste para a sub-rede VPN escolhida). Teste primeiro o handshake e depois `https://<dns-name-ip-cloud>:8443/admin/login` pelo celular com VPN ativa. Confirme que TCP/8443 não está acessível pela WAN.
 
-## Etapa 6 — Container remoto GHCR em armazenamento externo
+## Etapa 6 — Container remoto GHCR na flash interna
 
 1. Ainda não há release/imagem GHCR publicada para instalação no roteador. Primeiro auditar e validar o código; depois publicar uma versão criando e enviando uma tag Git `vMAJOR.MINOR.PATCH`. O workflow `.github/workflows/release-container.yml` testa o serviço e publica a imagem ARMv5 no GHCR.
 2. Depois da primeira publicação, configure o pacote `ernestonet` como Public em GitHub Packages. Sem isso o MikroTik não conseguirá baixar a imagem sem credenciais.
-3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston FAT32 atual não está aprovado; a interface USB 2.0 também fica abaixo da velocidade sequencial recomendada pelo fabricante.
-4. O template `routeros/18-create-local-container-template.rsc` exige ext4, 1 GiB livre e opt-in explícito `enableExternalRuntime=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
+3. Confirme filesystem compatível e margem suficiente no armazenamento externo aprovado para pull, extração, dados e temporários. O Kingston não será runtime; mídia removível fica reservada a backup opcional.
+4. O template `routeros/18-create-local-container-template.rsc` exige pelo menos 64 MiB livres e opt-in explícito `enableInternalRuntime=YES`; não habilite esse opt-in para produção no Kingston USB 2.0. Preencha os placeholders apenas localmente, incluindo `ADMIN_OWNER_PHONE` com o telefone normalizado da conta principal cadastrada e `ADMIN_ALLOWED_CIDRS` conforme o desenho de VPN/firewall. Não existe `ADMIN_PASSWORD` global no modelo atual: cada pessoa usa sua própria conta e papel. Ele configura `registry-url=https://ghcr.io`, `tmpdir` e `root-dir` no volume externo e cria o Container com uma tag versionada publicada.
 5. O template usa a sintaxe de mounts adotada para RouterOS 7.20.8 (`/container/mounts`, `mounts=` e `envlists=`); validar por importação de teste no aparelho antes de implantação. A documentação atual do RouterOS pode refletir sintaxe de versões posteriores.
 6. O serviço usa mounts persistentes appRoot/data → /var/lib/hotspot e appRoot/certs → /certs. Tokens e API Keys não ficam no envlist; configurar o provedor ativo pelo painel /admin depois do primeiro start.
 7. A senha REST, DATA_ENCRYPTION_KEY, ADMIN_OWNER_PHONE e ADMIN_ALLOWED_CIDRS são configurações locais; nunca enviar credenciais reais ao GitHub ou chat. ADMIN_ALLOWED_CIDRS deve corresponder à sub-rede VPN administrativa.
@@ -100,7 +100,7 @@ Atualizações posteriores da imagem: seguir `docs/UPDATES.md` e executar `route
 7. Aprovar todos os testes de aceitação.
 8. Somente depois conectar roteador Wi-Fi em AP/Bridge.
 
-Procedimento de restauração: `docs/USB-BACKUP-RESTORE.md`.
+Procedimento de restauração: `docs/USB-BACKUP-RESTORE.md` (mídia removível opcional).
 
 ## Webhook InfinitePay e CGNAT
 
