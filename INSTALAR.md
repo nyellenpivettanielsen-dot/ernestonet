@@ -20,9 +20,9 @@ Se o serviço de gerenciamento seguro necessário estiver desativado, o assisten
 
 ## Bloqueio atual do E50UG
 
-O produto exige que USB/microSD seja apenas backup opcional. A PR #7 usa USB ext4 como runtime e, por isso, não atende ao requisito. A alternativa de Container na NAND da PR #11 ainda não foi homologada. RouterOS nativo também não substitui o backend dinâmico de cadastro e pagamentos.
+O produto oferecerá dois perfis: armazenamento interno (sem USB) e armazenamento externo (USB/SSD opcional). O assistente detectará e medirá ambos, apresentará Automático / Interno / Externo e validará espaço, margem de atualização, I/O, persistência, reboot e restauração. A recomendação de disco externo da MikroTik orienta desempenho e homologação, mas não torna o disco obrigatório para todos. O modo interno deve ser implementado e qualificado no E50UG; o modo externo também exige qualificação do dispositivo escolhido.
 
-Até existir uma arquitetura local aprovada e testada sem USB obrigatório, o instalador não pode fazer alterações de produção. A branch de consolidação é de revisão e os scripts técnicos existentes não são um instalador final.
+A branch de consolidação ainda é de revisão e os scripts técnicos existentes não são um instalador final. A versão atual do assistente é somente diagnóstico e não aplica a seleção de armazenamento.
 
 ## Requisitos do produto
 
@@ -57,4 +57,4 @@ Até existir uma arquitetura local aprovada e testada sem USB obrigatório, o in
 
 ## Assistente gráfico — versão inicial
 
-O repositório contém uma primeira aplicação Windows em `installer/windows/`, limitada a diagnóstico somente leitura via REST/HTTPS. Ela não instala nem altera o MikroTik. Para construir em Windows com .NET 8, consulte `installer/windows/README.md`. A instalação automática completa permanece bloqueada até a homologação do runtime sem USB obrigatório.
+O repositório contém uma primeira aplicação Windows em `installer/windows/`, limitada a diagnóstico somente leitura via REST/HTTPS. Ela não instala nem altera o MikroTik. Para construir em Windows com .NET 8, consulte `installer/windows/README.md`. A instalação automática completa permanece em desenvolvimento até implementar e homologar os perfis interno e externo.
