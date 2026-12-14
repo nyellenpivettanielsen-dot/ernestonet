@@ -1,49 +1,24 @@
-# BACKUP MANUAL — destino no volume externo montado.
-# Copia config RouterOS, data, certs, portal e Hotspot original.
-# NAO copia rootfs: a imagem deve ser recuperada do GHCR por tag imutavel/versionada.
-# Nao agendar antes de testar backup e restauracao. Nao incluir segredos neste arquivo.
-# Edite backupLabel e backupPassword LOCALMENTE. Nao commitar o arquivo preenchido.
-# O backup na mesma unidade do runtime NAO substitui uma segunda copia offline.
-
-:local mountPoint "usb1-part1"
-:local appRoot ($mountPoint . "/ernestonet")
+# BACKUP OPCIONAL do runtime local flash/ernestonet para USB/microSD detectado.
+# Nao requer ext4; o destino precisa estar montado e gravavel pelo RouterOS.
+# Edite backupLabel e backupPassword localmente. Nunca commitar valores reais.
+:local appRoot "flash/ernestonet"
 :local backupLabel "backup-AAAA-MM-DD"
 :local backupPassword "SUBSTITUA-POR-SENHA-FORTE-LOCAL"
-
-:if ($backupLabel = "backup-AAAA-MM-DD") do={ :error "Edite backupLabel localmente." }
-:if ($backupPassword = "SUBSTITUA-POR-SENHA-FORTE-LOCAL") do={ :error "Defina senha forte localmente." }
-:local diskIds [/disk find where mount-point=$mountPoint]
-:if ([:len $diskIds] = 0) do={ :error ("Disco nao montado em " . $mountPoint) }
-:local diskId [:pick $diskIds 0]
-:if ([/disk get $diskId fs] != "ext4") do={ :error "Backup/runtime combinado requer volume ext4 aprovado." }
-:if ([:len [/file find where name=($appRoot . "/data")]] = 0) do={ :error "Diretorio data ausente." }
-:if ([:len [/file find where name=($appRoot . "/certs")]] = 0) do={ :error "Diretorio certs ausente." }
-:if ([:len [/file find where name=($appRoot . "/portal")]] = 0) do={ :error "Diretorio portal ausente." }
-
-:local backupRoot ($mountPoint . "/backups")
+:if ($backupLabel = "backup-AAAA-MM-DD" || $backupPassword = "SUBSTITUA-POR-SENHA-FORTE-LOCAL") do={ :error "Defina label exclusivo e senha forte localmente." }
+:if ([:len [/file find where name=($appRoot . "/data")]] = 0 || [:len [/file find where name=($appRoot . "/certs")]] = 0 || [:len [/file find where name=($appRoot . "/portal")]] = 0) do={ :error "Dados locais incompletos; backup interrompido." }
+:local diskIds [/disk find]
+:if ([:len $diskIds] = 0) do={ :error "Nenhuma midia removivel detectada. Runtime continua local; backup nao executado." }
+:local selected [:pick $diskIds 0]
+:local mountPoint [/disk get $selected mount-point]
+:local backupRoot ($mountPoint . "/ernestonet-backups")
 :if ([:len [/file find where name=$backupRoot]] = 0) do={ /file add name=$backupRoot type=directory }
 :local backupDir ($backupRoot . "/" . $backupLabel)
 :if ([:len [/file find where name=$backupDir]] > 0) do={ :error ("Backup ja existe: " . $backupDir) }
 /file add name=$backupDir type=directory
-
-# Backup binario protegido por senha; especifico deste equipamento.
 /system backup save name=($backupDir . "/router-config") password=$backupPassword
-
-# Diretorios sao copiados recursivamente pelo RouterOS.
 /file copy ($appRoot . "/data") name=($backupDir . "/data")
 /file copy ($appRoot . "/certs") name=($backupDir . "/certs")
 /file copy ($appRoot . "/portal") name=($backupDir . "/portal")
-:if ([:len [/file find where name="hotspot"]] > 0) do={
-    /file copy "hotspot" name=($backupDir . "/hotspot-original")
-}
-:if ([:len [/file find where name=($appRoot . "/refresh-api-cert.rsc")]] > 0) do={
-    /file copy ($appRoot . "/refresh-api-cert.rsc") name=($backupDir . "/refresh-api-cert.rsc")
-}
-:if ([:len [/file find where name="login.html"]] > 0) do={
-    /file copy "login.html" name=($backupDir . "/login.html")
-}
-
-:put ("Backup local criado em " . $backupDir)
-:put "Confira tamanhos e datas em /file print detail."
-:put "COPIE a pasta completa para outro dispositivo/computador e verifique hashes fora do roteador."
-:put "Guarde DATA_ENCRYPTION_KEY e senha do backup em gerenciador seguro separado."
+:if ([:len [/file find where name="hotspot"]] > 0) do={ /file copy "hotspot" name=($backupDir . "/hotspot-original") }
+:put ("Backup opcional gravado em " . $backupDir)
+:put "Copie tambem para outro local fisico e valide integridade. Midia removivel nao e runtime."
