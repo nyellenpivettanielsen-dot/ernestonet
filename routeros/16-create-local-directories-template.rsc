@@ -1,7 +1,7 @@
 # PREPARA a estrutura do ErnestoNet no armazenamento externo aprovado.
-# RouterOS 7.20.8 / hEX Refresh. Nao formata, apaga ou sobrescreve arquivos.
+# RouterOS 7.x / hEX Refresh. Nao formata, apaga ou sobrescreve arquivos.
 # O volume precisa estar montado em usb1-part1 e formatado em ext4.
-# O Kingston atualmente observado esta em FAT32: este script DEVE PARAR nele.
+# O script consulta o filesystem real e interrompe se nao for ext4; nao presume o formato do dispositivo.
 # Antes de executar: backup externo verificado e autorizacao para criar diretorios no volume.
 
 :local mountPoint "usb1-part1"
