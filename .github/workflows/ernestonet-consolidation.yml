@@ -37,3 +37,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate selective consolidation assets
         run: bash scripts/test-consolidation.sh
+
+  windows-installer-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build self-contained Windows GUI
+        run: dotnet publish installer/windows/ErnestoNet.Setup.csproj -c Release -r win-x64 --self-contained true
