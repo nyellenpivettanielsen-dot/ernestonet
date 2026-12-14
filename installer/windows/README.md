@@ -37,3 +37,13 @@ This is not yet the one-click production installer. It is a GUI shell and safe r
 ## CI artifact
 
 The `ernestonet-consolidation` workflow uploads `ErnestoNet.Setup.exe` as the short-lived artifact `ErnestoNet-Setup-preview-win-x64` (14-day retention). This is an unsigned diagnostic preview, not a production installer or stable release. Download it from the successful workflow run's Artifacts section.
+
+## Target installation experience: one-command bootstrap
+
+The product target permits at most one manually copied bootstrap command in RouterOS Terminal, only when needed to establish the authenticated installation channel. The command must be generated for an immutable release, validate HTTPS and bootstrap authenticity, contain no secrets, and perform no destructive or broad configuration changes itself. After it succeeds, ErnestoNet Setup must automatically inventory, back up, plan, configure the complete required MikroTik network/service stack, deploy only the minimum production package, validate, and offer rollback. No further manual commands or imports are allowed. This target is specified but not implemented in preview 0.1.0.
+
+The installer must plan and configure required WAN/LAN, bridge, addressing, DHCP, DNS, NTP, routes, NAT, firewall, management access, approved runtime, certificates, HotSpot, Walled Garden, portal, backend, and WireGuard according to the actual router topology. It must preserve existing settings, show a create/reuse/adjust/preserve plan, and stop on ambiguous conflicts. Administrative services must never be exposed to the WAN.
+
+## Current limitation
+
+This is not yet the one-command-assisted production installer. Bootstrap generation/execution, full router configuration, external backup verification, immutable release download/signature verification, runtime provisioning, minimal package staging, checkpoints, rollback, health checks, and E50UG physical acceptance tests remain unimplemented. Do not distribute preview 0.1.0 as a production installer.
