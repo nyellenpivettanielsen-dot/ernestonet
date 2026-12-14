@@ -1,5 +1,5 @@
 # CERTIFICADO INTERNO para Container -> RouterOS REST por HTTPS.
-# Exporta somente a CA publica para o volume externo ext4 persistente.
+# Exporta somente a CA publica para a flash interna persistente.
 # Reutiliza certificados existentes; nunca apaga ou recria uma CA/certificado existente.
 
 :local restIP "172.31.255.1"
@@ -7,11 +7,7 @@
 :local serverName "hotspot-pix-rest-tls"
 :local appRoot "flash/ernestonet"
 :local certDir ($appRoot . "/certs")
-:local diskIds [/disk find where mount-point="usb1-part1"]
-:if ([:len $diskIds] = 0) do={ :error "Volume usb1-part1 ausente." }
-:local diskId [:pick $diskIds 0]
-:if ([/disk get $diskId fs] != "ext4") do={ :error "Certificados persistentes exigem volume ext4 aprovado." }
-:if ([:len [/file find where name=$certDir]] = 0) do={ :error ("Diretorio de certificados ausente: " . $certDir . ". Execute etapa de diretorios apos validar ext4.") }
+:if ([:len [/file find where name=$certDir]] = 0) do={ :error ("Diretorio de certificados ausente: " . $certDir . ". Execute etapa de diretorios apos validar flash interna.") }
 :if ([:len [/ip address find where address~"172.31.255.1/"]] = 0) do={ :error "IP REST 172.31.255.1 nao encontrado; confira a rede privada existente." }
 
 :if ([:len [/certificate find where name=$caName]] = 0) do={
