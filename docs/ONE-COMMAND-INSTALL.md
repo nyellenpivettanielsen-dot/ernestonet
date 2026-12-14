@@ -1,0 +1,55 @@
+# Instalação com um único comando
+
+## Objetivo
+
+A pessoa não precisa baixar vários arquivos no computador nem enviá-los um por um pelo WinBox. O RouterOS busca o bootstrap por HTTPS e o bootstrap baixa os scripts RouterOS e os arquivos estáticos do portal diretamente para o USB.
+
+## Antes de executar
+
+- MikroTik hEX Refresh **E50UG** com RouterOS 7.x.
+- Acesso local ao terminal pelo WinBox.
+- USB conectado e montado como `usb1-part1`, com pelo menos 10 MiB livres.
+- Internet funcionando e relógio do MikroTik correto.
+- Certificados públicos confiáveis disponíveis no RouterOS.
+
+O comando exige validação TLS (`check-certificate=yes`). **Não troque por `no` para contornar erro de certificado.** Se falhar, corrija primeiro relógio/NTP, DNS ou trust store.
+
+## Comando único
+
+Cole esta linha inteira no Terminal do WinBox:
+
+```routeros
+/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
+```
+
+## O que acontece
+
+1. Baixa o bootstrap por HTTPS com validação de certificado.
+2. Confere modelo E50UG, RouterOS 7.x, USB montado e espaço livre.
+3. Baixa 34 arquivos de RouterOS e do portal, de um commit fixo do repositório.
+4. Organiza os arquivos em `usb1-part1/ernestonet-installer-64df55f/`.
+5. Mostra a quantidade baixada e o caminho da pasta.
+
+A pasta contém os scripts e arquivos estáticos necessários para as próximas fases. O computador não precisa fazer upload individual pelo WinBox.
+
+## Limites importantes
+
+**Este comando é um instalador de arquivos (staging), não aplica a configuração completa.** Ele não altera WAN/LAN, DHCP, firewall, Hotspot, Container, certificados, usuários, Device Mode ou discos. Não reinicia o roteador nem formata/apaga o USB.
+
+A instalação efetiva ainda precisa de um orquestrador por fases. Algumas etapas exigem confirmação física no Device Mode, pacote Container compatível com a versão exata do RouterOS, certificados e dados do proprietário. Não é seguro importar todos os scripts em lote.
+
+O serviço Container ARMv5 também não é baixado por este bootstrap: o RouterOS deverá puxar uma imagem versionada do GHCR depois que a publicação e a homologação forem aprovadas. Não existe ainda uma imagem de produção homologada para autorizar essa etapa.
+
+## Se ocorrer erro
+
+- **USB não montado:** confira `/disk print detail`; não formate o disco.
+- **Pouco espaço:** libere espaço manualmente após conferir o conteúdo; o bootstrap não apaga arquivos.
+- **Falha TLS/certificado:** confira `/system clock print`, NTP, DNS e certificados confiáveis. Não desative a validação TLS.
+- **Download interrompido:** veja a pasta `ernestonet-installer-64df55f` no WinBox > Files e a mensagem de erro. Não execute módulos incompletos.
+- **Modelo/RouterOS diferente:** pare; não tente forçar a instalação.
+
+## Fonte e reprodutibilidade
+
+O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `64df55f0f3916adfb3e03e8b08a6aafff4399bf7`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
+
+Consulte também [Estado de implementação](IMPLEMENTATION-STATUS.md) e [Testes de aceitação](ACCEPTANCE-TESTS.md). CI verde não substitui teste físico no E50UG.
