@@ -3,12 +3,12 @@
 FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS build
 WORKDIR /src
 COPY go.mod ./
-RUN go mod download
 COPY . .
 ARG TARGETOS=linux
 ARG TARGETARCH=arm
 ARG TARGETARM=5
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETARM} \
+RUN go mod tidy \
+    && CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETARM} \
     go build -trimpath -ldflags="-s -w -buildid=" -o /out/payment-service . \
     && mkdir -p /out/certs /out/var/lib/hotspot
 
