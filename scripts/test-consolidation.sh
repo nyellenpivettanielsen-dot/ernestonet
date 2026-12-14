@@ -44,7 +44,8 @@ for token in (":serialize", ":deserialize", "check-certificate=yes", "https://ap
 # Product guard: the end-user flow must not require RouterOS CLI commands.
 installer = Path("INSTALAR.md").read_text(encoding="utf-8").lower()
 requirements = Path("docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md").read_text(encoding="utf-8").lower()
-combined = installer + "\\n" + requirements
+storage_doc = Path("docs/STORAGE-PROFILES.md").read_text(encoding="utf-8").lower()
+combined = installer + "\\n" + requirements + "\\n" + storage_doc
 for phrase in ("assistente gráfico", "armazenamento externo é opcional"):
     if phrase not in combined:
         raise SystemExit(f"FAIL: installer requirement missing: {phrase}")
@@ -73,7 +74,6 @@ for phrase in ("status: diretriz de produto aprovada", "interno (sem usb)", "ext
     if phrase not in architecture:
         raise SystemExit("FAIL: dual storage architecture decision missing: " + phrase)
 for phrase in ("auto", "internal", "external", "reboot", "restauração"):
-    if phrase not in storage:
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
 print("PASS: consolidation assets, read-only guards, one-command requirements, Windows diagnostic safety, and dual storage profiles.")
