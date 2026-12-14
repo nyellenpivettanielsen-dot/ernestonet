@@ -74,7 +74,7 @@ Alvo inicial:
 - **Equipamento:** MikroTik hEX Refresh (E50UG).
 - **RouterOS:** 7.20.8 Long-term.
 - **Container:** imagem Linux ARMv5, serviço Go.
-- **Armazenamento:** USB externo ext4 para rootfs, dados, certificados, portal e arquivos de runtime.
+- **Armazenamento:** arquitetura ainda bloqueada; USB/microSD deve ser somente backup opcional, nunca runtime obrigatório. NAND não homologada.
 - **Portas da aplicação:** API/portal em TCP 8443 e listener de webhook InfinitePay em TCP 8444.
 - **Rede:** Container conectado à rede local já existente no E50UG; os scripts desta linha foram preparados para preservar a bridge/VETH/NAT existentes, sem recriá-los.
 
@@ -129,7 +129,7 @@ O CI desta revisão terminou com sucesso: verificação de JavaScript, guarda de
 - [Guia do painel administrativo](docs/GUIA-PAINEL-ADMIN.md)
 - [Testes de aceitação](docs/ACCEPTANCE-TESTS.md)
 - [Backup e restauração USB](docs/USB-BACKUP-RESTORE.md)
-- [Plano do instalador simplificado](docs/PLANO-INSTALADOR-SIMPLES.md)
+- [Requisitos do instalador gráfico automático](docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md)\n- [Plano do instalador automático](docs/PLANO-INSTALADOR-SIMPLES.md)
 - [Inventário de branches e decisões](docs/BRANCH-AUDIT.md)
 - [Releases](https://github.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/releases)
 
