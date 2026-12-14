@@ -107,4 +107,4 @@ Os templates são código versionado, não comandos homologados. Devem ser revis
 
 ## Status
 
-**Planejamento e templates no GitHub apenas.** O Kingston segue intacto, FAT32, montado em `usb1-part1`, e continua bloqueado para runtime. Nenhuma mudança foi aplicada ao MikroTik.
+**Planejamento e templates no GitHub apenas.** O Kingston segue intacto, EXT4, montado em `usb1-part1`, USB 2.0 e aproximadamente 3,77 GB livres. Continua bloqueado para runtime até medições de desempenho/IOPS, estabilidade, persistência após reboot e restauração independente. Nenhuma mudança foi aplicada ao MikroTik.
