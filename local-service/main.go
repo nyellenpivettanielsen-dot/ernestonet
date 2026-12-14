@@ -42,6 +42,7 @@ type app struct {
 	audit *auditLogger
 	mcpToken string
 	proposals *supervisorProposalStore
+	supervisorWriteEnabled bool
 }
 
 func main() {
@@ -137,6 +138,7 @@ func main() {
 		audit:audit,
 		mcpToken:mcpToken,
 		proposals:proposals,
+		supervisorWriteEnabled: strings.EqualFold(strings.TrimSpace(os.Getenv("SUPERVISOR_WRITE_ENABLED")), "true"),
 	}
 	go a.runWorker()
 
@@ -184,6 +186,7 @@ func main() {
 	mux.Handle("GET /admin/api/supervisor/proposals", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.supervisorProposalList))))
 	mux.Handle("POST /admin/api/supervisor/proposals/{id}/approve", a.adminAuthenticated(a.ownerOnly(a.supervisorProposalReview(true))))
 	mux.Handle("POST /admin/api/supervisor/proposals/{id}/reject", a.adminAuthenticated(a.ownerOnly(a.supervisorProposalReview(false))))
+	mux.Handle("POST /admin/api/supervisor/proposals/{id}/execute", a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.supervisorProposalExecute))))
 	mux.Handle("/mcp", http.HandlerFunc(a.mcpHTTP))
 	mux.Handle("POST /admin/api/accounts/block", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminBlockAccount))))
 	mux.Handle("POST /admin/api/accounts/release", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.adminReleaseAccount))))
