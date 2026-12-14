@@ -40,7 +40,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   safety:
@@ -67,3 +67,33 @@ jobs:
           path: installer/windows/bin/Release/net8.0-windows/win-x64/publish/ErnestoNet.Setup.exe
           if-no-files-found: error
           retention-days: 14
+
+  publish-diagnostic-prerelease:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')
+    needs: windows-installer-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the Windows diagnostic preview
+        uses: actions/download-artifact@v4
+        with:
+          name: ErnestoNet-Setup-preview-win-x64
+          path: dist
+      - name: Generate SHA-256 manifest
+        run: |
+          test -s dist/ErnestoNet.Setup.exe
+          cd dist
+          sha256sum ErnestoNet.Setup.exe > SHA256SUMS.txt
+      - name: Publish a clearly labeled GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          TAG="setup-preview-0.1.0-${GITHUB_RUN_NUMBER}"
+          NOTES="Diagnostic-only Windows preview. This is NOT a production installer. It performs read-only RouterOS REST inventory over HTTPS and does not install, configure, back up, roll back, or enable payments. Unsigned preview; use only for controlled evaluation."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/ErnestoNet.Setup.exe dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ErnestoNet Setup 0.1.0 — diagnóstico" --notes "$NOTES"
+          fi
