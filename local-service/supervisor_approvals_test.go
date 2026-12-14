@@ -56,7 +56,7 @@ func TestSupervisorProposalRejectsUnknownOrInvalidOperation(t *testing.T) {
 		{"set_dns_servers", "not-an-ip"},
 		{"set_dns_servers", "1.1.1.1,2.2.2.2,3.3.3.3,4.4.4.4"},
 	} {
-		if _, err := store.Create(tc.op, map[string]string{"servers":tc.servers}, "requester", time.Now()); err == nil {
+		if _, err := store.Create(tc.op, map[string]string{"servers":tc.servers}, "8.8.4.4", "requester", time.Now()); err == nil {
 			t.Fatalf("invalid operation accepted: %#v", tc)
 		}
 	}
