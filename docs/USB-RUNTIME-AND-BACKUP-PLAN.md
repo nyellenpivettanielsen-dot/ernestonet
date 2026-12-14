@@ -1,5 +1,7 @@
 # Armazenamento e backup — ErnestoNet / E50UG
 
+> **Decisão atual:** o USB descrito abaixo é somente o estado físico histórico da instalação anterior. Ele não está aprovado como runtime e não pode ser obrigatório no produto final. O root-dir atual no USB é uma dependência que precisa ser removida por uma arquitetura aprovada, não por migração automática para NAND. Consulte [ARCHITECTURE-DECISION-USB-OPTIONAL.md](ARCHITECTURE-DECISION-USB-OPTIONAL.md).
+
 ## Diagnóstico físico mais recente
 
 - Kingston DataTraveler G3, USB 2.0.
