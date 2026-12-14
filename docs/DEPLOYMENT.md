@@ -108,7 +108,7 @@ O Container escuta o webhook em HTTPS TCP/8444 com um handler isolado que não e
 
 ## Backup USB
 
-`routeros/06-usb-backup-template.rsc` cria um backup opcional na mídia removível detectada, com backup binário RouterOS criptografado e cópias recursivas dos diretórios de dados, certificados e portal. Não copia `rootfs`: a imagem é recuperada do GHCR por tag versionada. Defina label e senha localmente. Sem mídia removível, o runtime continua independente; copie o backup para outro dispositivo e valide sua integridade. A mesma unidade física não é uma segunda cópia de segurança.
+`routeros/06-usb-backup-template.rsc` está bloqueado porque a cópia recursiva e a restauração ainda não foram homologadas. Não o execute nem considere que há backup automatizado. Até a validação, mantenha cópia independente manual e verificada. USB/microSD é opcional.
 
 ## Bloqueios que exigem hardware
 
