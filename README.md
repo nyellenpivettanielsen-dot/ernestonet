@@ -73,7 +73,7 @@ Consulte [docs/STORAGE-PROFILES.md](docs/STORAGE-PROFILES.md).
 ## O que ainda falta
 
 ### Pode avançar sem o MikroTik físico
-1. Implementar um avaliador de compatibilidade de armazenamento com critérios explícitos, margem de atualização e decisões sem fallback silencioso.
+1. **Primeira base implementada:** `installer/windows/StorageAssessment.cs` calcula espaço requerido e classifica medições como PASS / FAIL / INCONCLUSIVE, incluindo filesystem, leitura/escrita, persistência, reboot, estabilidade e limites de desempenho configuráveis. O teste automatizado está em `installer/windows.tests/`. Ainda não está conectado ao coletor RouterOS nem à interface; portanto, não mede o roteador nem libera instalação.
 2. Implementar planejamento de instalação, inventário tipado, validação de pré-requisitos e relatórios de conflito.
 3. Implementar download imutável, verificação de hash/assinatura e staging local do pacote.
 4. Implementar máquina de estados, checkpoints, idempotência, logs sanitizados e recuperação de falhas.
