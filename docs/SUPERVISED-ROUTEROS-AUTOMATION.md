@@ -125,3 +125,37 @@ A automação não deve ser instalada antes de concluir a conferência do estado
 Definir `MCP_BEARER_TOKEN` como segredo de ambiente gerado aleatoriamente com pelo menos 32 caracteres. Nunca colocar o valor no Git, em scripts públicos, no navegador ou nesta conversa. O endpoint deve ser publicado por túnel/relay com regra de roteamento exclusiva para `/mcp`; não encaminhar o listener inteiro nem publicar a REST do RouterOS.
 
 **Ainda não habilitar no E50UG:** a implantação física do serviço, o caminho de túnel e a compatibilidade da conta ChatGPT precisam ser validados. O plano Go não tem a conexão personalizada MCP documentada para Business e Enterprise/Edu. A implementação atual é uma base de servidor MCP de diagnóstico, não uma conexão ativa com esta conversa.
+
+
+## Decisão de arquitetura — ponte sob demanda no próprio E50UG
+
+**Requisito do proprietário (2026-12-14):** não manter um PC ligado, não contratar VPS e usar a ponte apenas quando precisar. A instalação deve ser feita uma vez; depois, o proprietário quer ativar o acesso supervisionado sob demanda.
+
+### O que é tecnicamente possível
+
+- O serviço MCP pode ficar no Container do MikroTik e falar com RouterOS pela REST HTTPS privada.
+- Como o roteador está atrás de NAT, o ChatGPT não consegue abrir uma conexão direta até o endereço privado do E50UG. Para acesso remoto é necessário um canal iniciado de dentro da rede (túnel de saída) ou outro relay alcançável.
+- Cloudflare Tunnel é uma alternativa gerenciada que não exige administrar uma VPS própria, mas depende de conta Cloudflare, domínio configurado e do daemon `cloudflared`. A documentação oficial publica um binário Linux ARM genérico, mas isso **não comprova compatibilidade com ARMv5**. Antes de qualquer instalação, o artefato exato deve ser inspecionado (arquitetura/ABI), executado em teste isolado e ter hash verificado. Não baixar nem executar um binário ARM genérico no E50UG por suposição.
+- Um túnel parado não pode ser ativado remotamente pelo próprio ChatGPT: se o canal estiver desligado, é necessário um acionamento local (painel LAN/RouterOS) ou um mecanismo de ativação sempre disponível. Esse trade-off precisa ser explicado ao proprietário antes da implantação.
+- A documentação atual da OpenAI informa que conexões MCP personalizadas estão disponíveis para ChatGPT Business e Enterprise/Edu na web; não documenta Go como plano compatível. A conexão não pode ser declarada pronta para a conta atual sem verificar a disponibilidade real na interface do usuário.
+- O Secure MCP Tunnel da OpenAI é uma opção própria para conectar servidores locais em produtos compatíveis; não presumir que seja instalável/operável no RouterOS ou disponível no plano Go.
+
+### Política escolhida para o ErnestoNet
+
+1. **Nenhum serviço administrativo RouterOS será publicado na WAN.** WinBox, SSH e REST do RouterOS permanecem privados.
+2. Se um túnel for homologado, ele encaminhará somente `/mcp` para o serviço local; nunca o listener administrativo inteiro.
+3. O MCP continuará desativado por padrão até que TLS, autenticação, compatibilidade do cliente, limitação de rota e auditoria sejam comprovados.
+4. A primeira conexão externa oferecerá somente `router_diagnostics` (leitura). Nenhuma ferramenta de terminal, caminho REST arbitrário ou execução de script.
+5. Alterações exigirão proposta imutável, aprovação explícita do owner e executor com operações fechadas; a confirmação do ChatGPT não substitui a autorização local exigida pelo ErnestoNet.
+6. Se o túnel estiver desligado, o proprietário precisará ativá-lo pela rede local. Não será criada uma porta de entrada pública para permitir "ligar remotamente" o túnel.
+7. Falha, queda ou atualização do túnel não poderá interromper HotSpot, DHCP, autenticação ou pagamentos.
+
+### Bloqueios antes de instalar no equipamento
+
+- Confirmar a arquitetura real do userspace do Container e testar o binário de túnel para ARMv5; a etiqueta `arm` sozinha não é suficiente.
+- Confirmar se o Container do ErnestoNet está instalado e saudável. No último estado físico informado, a lista de Containers estava vazia; o TAR e `rootfs-v2` devem ser preservados.
+- Confirmar domínio/conta e política do provedor de túnel, caso Cloudflare seja escolhido.
+- Confirmar que a conta ChatGPT usada tem suporte a custom MCP ou Secure MCP Tunnel.
+- Validar o transporte MCP com cliente real e testar apenas em ambiente isolado antes de conectar o roteador de produção.
+
+**Resultado desta decisão:** a implementação no GitHub prepara o servidor e os limites de segurança, mas não ativa túnel, não cria serviço no RouterOS e não altera a configuração física. O requisito "sem PC e sem VPS própria" permanece desejado; sua viabilidade depende dos testes acima e de um relay gerenciado, se necessário.
