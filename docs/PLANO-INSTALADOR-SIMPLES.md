@@ -2,7 +2,7 @@
 
 ## Requisito inegociável
 
-O cliente final não deve precisar abrir o Terminal/CLI do MikroTik, digitar ou colar comandos, importar arquivos RSC, criar recursos de rede, configurar certificados ou copiar manualmente arquivos. A instalação será feita por um assistente gráfico no computador, em português, com autenticação local no MikroTik e execução automática das etapas suportadas.
+O cliente final não deve configurar o MikroTik manualmente. Se necessário para iniciar o canal seguro, poderá copiar e colar um único comando bootstrap; não haverá comandos adicionais nem importação manual de RSC. A instalação será conduzida pelo assistente gráfico no computador, em português.
 
 A experiência esperada é: baixar e abrir o instalador oficial, conectar ao roteador, informar credenciais, revisar o diagnóstico, confirmar a instalação e acompanhar o progresso. Ao concluir, o assistente abre o painel ErnestoNet. A operação cotidiana será feita pelo painel, sem terminal.
 
