@@ -31,8 +31,8 @@
 :if ([:len [/ip hotspot user profile find where name="plano-30d"]] = 0) do={ :error "Perfil plano-30d ausente." }
 :if ([:len [/container find where name=$containerName]] > 0) do={ :error "Container existente detectado; migracao manual obrigatoria. Nada foi alterado." }
 :if ([:len [/container envs find where list=$envList]] > 0) do={ :error "Envlist existente; revise antes de continuar." }
-/container mounts add name=$dataMount src=$dataDir dst=/var/lib/hotspot
-/container mounts add name=$certMount src=$certDir dst=/certs
+/container mounts add list=$dataMount src=$dataDir dst=/var/lib/hotspot
+/container mounts add list=$certMount src=$certDir dst=/certs
 /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
@@ -48,6 +48,6 @@
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
 /container envs add list=$envList key=PRICE_CENTS value="1500"
 /container/config set registry-url=https://ghcr.io tmpdir=$tmpDir
-/container add remote-image=$image interface=veth-pix root-dir=$rootDir mounts=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes auto-restart-interval=10s
+/container add remote-image=$image interface=veth-pix root-dir=$rootDir mountlists=($dataMount . "," . $certMount) envlists=$envList dns=1.1.1.1,1.0.0.1 name=$containerName start-on-boot=yes restart-policy=always
 :put "Pull interno iniciado. Acompanhe espaco NAND e status do Container."
 :put "AVISO: uso de NAND para Container nao e recomendado pela MikroTik; homologacao fisica obrigatoria."
