@@ -7,6 +7,9 @@ test -s routeros/31-native-primitives-probe.rsc
 test -s docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md
 test -s docs/CONSOLIDATION-DECISIONS.md
 test -s docs/INSTALLER-STATE-MACHINE.md
+test -s docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md
+test -s docs/PLANO-INSTALADOR-SIMPLES.md
+test -s INSTALAR.md
 
 python3 - <<'PY'
 from pathlib import Path
@@ -31,6 +34,17 @@ for token in (":serialize", ":deserialize", "check-certificate=yes", "https://ap
     if token not in probe:
         raise SystemExit(f"FAIL: probe missing {token}")
 
-print("PASS: consolidation assets and read-only safety guards.")
+
+# Product guard: the end-user flow must not require RouterOS CLI commands.
+installer = Path("INSTALAR.md").read_text(encoding="utf-8").lower()
+requirements = Path("docs/ONE-CLICK-INSTALLER-REQUIREMENTS.md").read_text(encoding="utf-8").lower()
+combined = installer + "\\n" + requirements
+for phrase in ("terminal/cli do mikrotik", "assistente gráfico", "usb/microsd seja apenas backup opcional"):
+    if phrase not in combined:
+        raise SystemExit(f"FAIL: installer requirement missing: {phrase}")
+if "executar um único comando de instalação" in installer:
+    raise SystemExit("FAIL: user-facing install guide still requires a RouterOS command")
+
+print("PASS: consolidation assets, read-only guards, and zero-CLI product requirements.")
 print("LIMIT: static checks do not parse RouterOS or replace E50UG validation.")
 PY
