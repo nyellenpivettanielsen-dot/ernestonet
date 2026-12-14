@@ -4,7 +4,7 @@ Portal cativo com cadastro, cobrança e controle de acesso para MikroTik hEX Ref
 
 O objetivo do projeto é oferecer uma instalação assistida por **um único comando**, com configuração automática por etapas, checkpoints e retomada após reinicialização. O portal e o serviço local são projetados para executar no próprio MikroTik, sem VPS ou banco de dados externo.
 
-> **Estado atual — importante:** o comando abaixo já automatiza o download e a preparação dos arquivos no USB. Ele **ainda não instala sozinho toda a rede, Hotspot, Container, certificados, VPN e pagamentos**. O orquestrador completo está em desenvolvimento. Não considere o equipamento pronto para produção apenas porque o download terminou.
+> **Estado atual — importante:** o comando abaixo baixa os arquivos e inicia automaticamente um preflight seguro, que classifica a configuração e grava um checkpoint. Ele **ainda não instala sozinho toda a rede, Hotspot, Container, certificados, VPN e pagamentos**. As etapas de configuração e retomada estão em desenvolvimento. Não considere o equipamento pronto para produção apenas porque o download terminou.
 
 ## Recursos do sistema
 
@@ -53,13 +53,13 @@ Não é necessário enviar os arquivos individualmente pelo WinBox.
 
 - Confere se o equipamento é E50UG e se está usando RouterOS 7.x.
 - Confere se o volume USB está montado e possui espaço mínimo.
-- Baixa por HTTPS validado os scripts RouterOS e os arquivos estáticos do portal, incluindo `alogin.html` e `api.json`.
+- Baixa por HTTPS validado os scripts RouterOS e os arquivos estáticos do portal, incluindo `alogin.html`, `api.json` e o orquestrador.\n- Importa o orquestrador automaticamente para executar o preflight sem alterar a rede ou os serviços.\n- Salva `INSTALL-STATE.txt` com o resultado e as contagens de configuração.
 - Organiza os arquivos em uma pasta de preparação própria.
 - Protege arquivos fora dessa pasta e interrompe se encontrar uma pasta preexistente sem o marcador de propriedade do instalador.
 
 ### O que ainda NÃO é automático nesta versão
 
-O bootstrap atual é somente a fase de preparação (staging). Ele **não aplica** as configurações abaixo:
+O bootstrap atual prepara os arquivos e executa o preflight/checkpoint. Ele **não aplica** as configurações abaixo:
 
 - WAN DHCP em `ether1`, bridge LAN em `ether2`–`ether5`, DHCP, DNS, NAT e firewall.
 - Device Mode e confirmação física exigida pelo RouterOS.
