@@ -70,7 +70,7 @@ jobs:
 
   publish-diagnostic-prerelease:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')
-    needs: windows-installer-build
+    needs: [safety, windows-installer-build]
     runs-on: ubuntu-latest
     steps:
       - name: Download the Windows diagnostic preview
