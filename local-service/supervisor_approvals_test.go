@@ -19,7 +19,7 @@ func TestSupervisorProposalPersistsAndRequiresSingleOwnerReview(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	approved, err := reloaded.Review(p.ID, "owner-phone", true, now.Add(time.Minute))
 	if err != nil { t.Fatal(err) }
-	if approved.Status != "approved" || approved.ReviewedBy != "owner-phone" { t.Fatalf("unexpected review: %#v", approved) }
+	if approved.Status != "authorized_not_executable" || approved.ReviewedBy != "owner-phone" { t.Fatalf("unexpected review: %#v", approved) }
 	if _, err := reloaded.Review(p.ID, "owner-phone", true, now.Add(2*time.Minute)); err == nil { t.Fatal("proposal was approved twice") }
 }
 
