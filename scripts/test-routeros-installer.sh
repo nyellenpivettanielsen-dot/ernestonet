@@ -20,6 +20,11 @@ grep -q '/container mounts add list=' routeros/18-create-local-container-templat
 grep -q 'restart-policy=always' routeros/18-create-local-container-template.rsc
 ! grep -q 'auto-restart-interval' routeros/18-create-local-container-template.rsc
 grep -q 'Nenhuma midia removivel detectada' routeros/23-usb-storage-preflight.rsc
+grep -q 'BACKUP AUTOMATICO AINDA NAO HOMOLOGADO' routeros/06-usb-backup-template.rsc
+! grep -q '/file copy' routeros/06-usb-backup-template.rsc
+grep -q 'flash/ernestonet' docs/IMPLEMENTATION-STATUS.md
+grep -q 'viabilidade do Container na NAND não comprovada' docs/IMPLEMENTATION-STATUS.md
+! grep -q 'volume externo ext4 aprovado' README.md docs/FEASIBILITY.md docs/IMPLEMENTATION-STATUS.md
 ! grep -q 'usb1-part1' routeros/16-create-local-directories-template.rsc
 ! grep -q 'usb1-part1' routeros/18-create-local-container-template.rsc
 grep -q '01-hotspot-profile.rsc' "$installer"
