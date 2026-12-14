@@ -1,4 +1,4 @@
-# CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.20.8.
+# CRIA mounts, envlist e Container remoto GHCR para RouterOS 7.24.8 (observado).
 # Destino externo: usb1-part1/ernestonet (ext4). Nao usa NAND para rootfs/tmpdir/dados.
 # O Kingston observado e EXT4/USB 2.0; filesystem correto, mas runtime NAO aprovado.
 # Este template permanece bloqueado por padrao. So habilite o opt-in local apos:
@@ -26,6 +26,7 @@
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
 :local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
+:local tlsKeyPassphrase "SUBSTITUA_PELA_NOVA_SENHA_DA_CHAVE_TLS"
 
 :if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
 :local diskIds [/disk find where mount-point=$mountPoint]
