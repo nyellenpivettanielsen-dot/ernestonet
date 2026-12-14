@@ -73,7 +73,7 @@ storage = Path("docs/STORAGE-PROFILES.md").read_text(encoding="utf-8").lower()
 for phrase in ("status: diretriz de produto aprovada", "interno (sem usb)", "externo (usb/ssd)", "não formatar automaticamente"):
     if phrase not in architecture:
         raise SystemExit("FAIL: dual storage architecture decision missing: " + phrase)
-for phrase in ("auto", "internal", "external", "reboot", "restauração"):
+for phrase in ("automático", "interno", "externo", "reboot", "restauração"):
         raise SystemExit("FAIL: storage profile qualification missing: " + phrase)
 
 print("PASS: consolidation assets, read-only guards, one-command requirements, Windows diagnostic safety, and dual storage profiles.")
