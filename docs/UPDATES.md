@@ -26,7 +26,7 @@ O template `routeros/18-create-local-container-template.rsc` usa `remote-image` 
 - tag versionada real publicada no GHCR;
 - preenchimento local de variáveis e segredos.
 
-A NAND do E50UG tinha aproximadamente 104 MiB livres, sem margem segura. O Kingston atual está em FAT32 e USB 2.0; não está aprovado para runtime. Não formatar nem apagar. Para produção, preferir SSD externo adequado, ext4 e desempenho medido. Uma unidade usada para runtime e backup continua sendo ponto único de falha; manter segunda cópia em outro dispositivo físico.
+A NAND do E50UG tinha aproximadamente 104 MiB livres, sem margem segura. O Kingston atual está em EXT4 e USB 2.0, com aproximadamente 3,77 GB livres; filesystem e espaço atendem aos pré-requisitos iniciais, mas a unidade não está aprovada para runtime por falta de medições de desempenho/IOPS, estabilidade, persistência e restauração independente. Não formatar nem apagar. Para produção, preferir SSD externo adequado, ext4 e desempenho medido. Uma unidade usada para runtime e backup continua sendo ponto único de falha; manter segunda cópia em outro dispositivo físico.
 
 ## Instalação e atualização
 
