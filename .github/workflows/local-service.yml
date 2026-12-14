@@ -36,6 +36,10 @@ on:
       - "docs/IMPLEMENTATION-STATUS.md"
       - "scripts/validate-routeros-paths.py"
 
+concurrency:
+  group: local-service-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
