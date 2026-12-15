@@ -16,6 +16,8 @@ Este pacote transforma as quatro pendências em etapas verificáveis. O objetivo
 
 ## Fase A — inventário e pré-instalação (somente leitura)
 
+Contrato de estados, bloqueios e idempotência: [INSTALLER-STATE-MACHINE.md](INSTALLER-STATE-MACHINE.md).
+
 1. Executar o bootstrap HTTPS existente: [ONE-COMMAND-INSTALL.md](ONE-COMMAND-INSTALL.md).
 2. Ler `INSTALL-STATE.txt` e guardar uma cópia fora do roteador.
 3. Executar o endpoint autenticado de diagnóstico, quando o serviço local estiver instalado e a rota REST estiver homologada.
