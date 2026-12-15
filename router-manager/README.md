@@ -13,7 +13,7 @@ Este módulo é uma implementação independente do legado de captive portal. N�
 
 ## Variáveis obrigatórias
 
-`LISTEN_ADDR` (padrão `127.0.0.1:8443`), `TLS_CERT_FILE`, `TLS_KEY_FILE`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (mínimo 16 caracteres), `ADMIN_ALLOWED_CIDRS`, `ROUTEROS_REST_URL` (HTTPS), `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`. `ROUTEROS_CA_FILE` é opcional quando a CA já é confiável no sistema.
+`LISTEN_ADDR` (padrão `:8443`; restrinja por firewall e `ADMIN_ALLOWED_CIDRS`), `TLS_CERT_FILE`, `TLS_KEY_FILE`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (mínimo 16 caracteres), `ADMIN_ALLOWED_CIDRS`, `ROUTEROS_REST_URL` (HTTPS), `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`. `ROUTEROS_CA_FILE` é opcional quando a CA já é confiável no sistema.
 
 Use um usuário RouterOS exclusivo, com política de leitura mínima e acesso REST limitado à rede do serviço. Não reutilize a senha do administrador principal do roteador. Não exponha REST nem painel na WAN.
 
