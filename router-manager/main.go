@@ -52,7 +52,7 @@ func (c *routerClient) get(ctx context.Context,path string)([]map[string]any,err
 	req,e:=http.NewRequestWithContext(ctx,http.MethodGet,c.base+path,nil);if e!=nil{return nil,e};req.SetBasicAuth(c.user,c.pass)
 	resp,e:=c.http.Do(req);if e!=nil{return nil,e};defer resp.Body.Close()
 	if resp.StatusCode<200||resp.StatusCode>=300{return nil,fmt.Errorf("RouterOS respondeu HTTP %d",resp.StatusCode)}
-	var rows []map[string]any;if e=json.NewDecoder(io.LimitReader(resp.Body,1<<20)).Decode(&rows);e!=nil{return nil,e};return rows,nil
+	body,e:=io.ReadAll(io.LimitReader(resp.Body,(1<<20)+1));if e!=nil{return nil,e};if len(body)>1<<20{return nil,errors.New("resposta RouterOS excede 1 MiB")};var rows []map[string]any;if e=json.Unmarshal(body,&rows);e!=nil{return nil,e};return rows,nil
 }
 func pick(rows []map[string]any,fields ...string)[]map[string]any{
 	out:=make([]map[string]any,0,len(rows));for _,r:=range rows{x:=map[string]any{};for _,f:=range fields{if v,ok:=r[f];ok{x[f]=v}};out=append(out,x)};return out
