@@ -9,8 +9,7 @@ func TestParseNetworksRejectsOpenAccess(t *testing.T) {
 }
 func TestParseNetworksAndAllowed(t *testing.T) {
 	nets,err:=parseNetworks("192.168.88.0/24,10.10.0.0/24");if err!=nil{t.Fatal(err)}
-	a:=app{networks:nets}
-	if !a.allowed("192.168.88.10:443"){t.Fatal("LAN host should be allowed")}
+	if !ipAllowed(nets,"192.168.88.10:443"){t.Fatal("LAN host should be allowed")}
 	if !ipAllowed(nets,"10.10.0.2:443"){t.Fatal("VPN host should be allowed")}
 	if ipAllowed(nets,"8.8.8.8:443"){t.Fatal("public host must be denied")}
 	if ipAllowed(nets,"invalid"){t.Fatal("invalid remote address must be denied")}
