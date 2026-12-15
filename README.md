@@ -17,7 +17,7 @@ O módulo independente `router-manager/` é a nova base do produto e não depend
 - Script de preflight RouterOS somente leitura, validado automaticamente.
 - Dockerfile mínimo para ARM32/v5, construído no CI como artefato (ainda não é instalador RouterOS).
 
-**Estado atual: MVP de consulta somente leitura.** Ainda não altera configurações, não cria backup, não instala Container e não deve ser implantado em produção. O runtime legado continua no repositório durante a migração e não é o produto final.
+**Estado atual: MVP de consulta somente leitura com exportação textual opcional.** Não altera a configuração de rede nem oferece backup binário/restauração; a exportação `.rsc` usa uma conta RouterOS temporária de permissão elevada e a apaga do roteador ao concluir. Não instala Container e não deve ser implantado em produção. O runtime legado continua no repositório durante a migração e não é o produto final.
 
 Consulte [guia do Container](router-manager/CONTAINER-DEPLOYMENT.md), [router-manager/README.md](router-manager/README.md), [segurança](docs/ROUTER-MANAGER-SECURITY.md), [plano seguro do instalador](docs/INSTALLER-SAFETY-PLAN.md), [preflight somente leitura](routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc) e [escopo/aceite](docs/PRODUCT-SCOPE-ROUTER-MANAGER.md).
 
