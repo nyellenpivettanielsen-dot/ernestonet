@@ -134,10 +134,6 @@ func (s *fileStore) putAccount(a account) error {
 		if !validUsername(a.Username) { return errors.New("invalid username") }
 		for phone, existing := range s.data.Accounts { if phone != a.Phone && normalizeUsername(existing.Username) == a.Username { return errors.New("username already exists") } }
 	}
-	if old, ok := s.data.Accounts[a.Phone]; ok {
-	} else if a.CreatedAt.IsZero() {
-		a.CreatedAt = now
-	}
 	a.UpdatedAt = now
 	old, hadOld := s.data.Accounts[a.Phone]
 	s.data.Accounts[a.Phone] = a
