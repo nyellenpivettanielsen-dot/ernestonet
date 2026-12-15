@@ -34,7 +34,7 @@ O usuário de integração deve ter apenas as políticas `read,api,rest-api`; n�
 
 Antes de executar, confira se o grupo/usuário já existem e se o RouterOS aceita a sintaxe na versão instalada. Restrinja também o serviço `www-ssl` para a origem do Container e mantenha TLS com certificado confiável. Não habilite `www` HTTP.
 
-## Rede
+## Exportação textual opcional\n\nA função de exportação textual exige credenciais temporárias de uma conta RouterOS separada com `read,write,ftp,test,api,rest-api`. A política `write` é ampla no RouterOS; não use essa conta para o funcionamento normal do painel, não a grave no envlist e restrinja seu campo `address` ao IP do Container. O operador informa a credencial no momento da exportação; o app não a persiste. O arquivo `.rsc` é lido em blocos e apagado do roteador ao final. Essa função não cria backup binário nem restaura configuração.\n\n## Rede
 
 - Coloque o Container em rede/veth isolada com rota até o IP de gerenciamento do RouterOS.
 - Permita TCP 8443 somente da LAN/VPN.
