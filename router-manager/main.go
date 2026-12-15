@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
