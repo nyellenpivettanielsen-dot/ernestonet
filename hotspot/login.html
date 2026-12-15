@@ -38,11 +38,11 @@ $(endif)
 <p class="help">Entre para consultar seu plano, seus aparelhos e conectar à internet.</p>
 <form name="login" action="https://$(hostname)/login" method="post" onsubmit="return window.accountPortalLogin(event)">
 <input type="hidden" name="dst" value="$(link-orig)"><input type="hidden" name="popup" value="true">
-<label class="field-label" for="username">Nome de usuário</label><input class="field" id="username" name="username" type="text" inputmode="text" placeholder="Seu nome de usuário" autocomplete="username" maxlength="32" required>
+<label class="field-label" for="username">Telefone ou nome de usuário</label><input class="field" id="username" name="username" type="text" inputmode="text" placeholder="DDD + telefone ou nome de usuário" autocomplete="username" maxlength="32" required>
 <label class="field-label" for="password">Senha</label><input class="field" id="password" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" required>
 <button class="submit" id="account-login" type="submit">Entrar na minha conta</button>
 </form>
-<div id="account-result" class="notice" aria-live="polite">Ao entrar, você verá o painel da sua conta. Contas antigas sem nome de usuário podem usar o telefone uma última vez para migrar.</div>
+<div id="account-result" class="notice" aria-live="polite">Ao entrar, você verá o painel da sua conta. Você pode entrar usando seu telefone ou nome de usuário, sempre com a mesma senha.</div>
 <div id="legacy-username-panel" class="dashboard-card" hidden><h2>Atualize seu acesso</h2><p class="help">Esta conta é antiga e ainda não tem nome de usuário. Escolha um agora; nas próximas vezes, entre com ele.</p><form id="legacy-username-form"><label class="field-label" for="legacy-username">Novo nome de usuário</label><input class="field" id="legacy-username" type="text" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" autocomplete="username" required><button class="submit" type="submit">Salvar nome de usuário</button></form><div id="legacy-username-result" class="notice" aria-live="polite"></div></div>
 <div id="account-dashboard" hidden>
 <div class="dashboard-card"><h2>Minha conta</h2><div id="account-status" class="notice"></div><div class="muted">Nome: <strong id="account-name"></strong></div><div class="muted">Telefone: <strong id="account-phone"></strong></div><div class="muted">E-mail: <strong id="account-email"></strong></div></div>
