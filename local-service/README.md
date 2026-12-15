@@ -7,7 +7,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro e
 ## Funcionalidades no código
 
 - Plano inicial de R$ 15,00 por 30 dias corridos; o administrador altera o preço pelo painel e o valor fica persistido no `state.json`.
-- Cadastro obrigatório com nome de usuário único, nome completo, telefone, e-mail e senha; cadastro não libera internet.
+- Cadastro atual exige nome de usuário único, nome completo, telefone, e-mail e senha; cadastro não libera internet. **Telefone/e-mail ainda não são opcionais nesta versão** e o desacoplamento do telefone da identidade Hotspot está registrado como bloqueador antes da produção.
 - Login de clientes e administradores por nome de usuário. O telefone permanece como contato e identificador técnico do Hotspot; contas antigas sem username têm compatibilidade temporária por telefone até migração.
 - Até três MACs persistentes por conta e até três sessões simultâneas; o MAC e o IP vêm da sessão ativa observada no RouterOS.
 - Painel do cliente com validade, tempo restante e aparelhos; painel administrativo com clientes, pagamentos e sessões atuais.
