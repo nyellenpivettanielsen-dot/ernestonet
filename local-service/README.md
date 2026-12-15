@@ -8,7 +8,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro e
 
 - Plano inicial de R$ 15,00 por 30 dias corridos; o administrador altera o preço pelo painel e o valor fica persistido no `state.json`.
 - Cadastro atual exige nome de usuário único, nome completo, telefone, e-mail e senha; cadastro não libera internet. **Telefone/e-mail ainda não são opcionais nesta versão** e o desacoplamento do telefone da identidade Hotspot está registrado como bloqueador antes da produção.
-- Login de clientes e administradores por nome de usuário. O telefone permanece como contato e identificador técnico do Hotspot; contas antigas sem username têm compatibilidade temporária por telefone até migração.
+- Login de clientes e administradores por telefone cadastrado **ou** nome de usuário, com a mesma senha. O telefone continua válido mesmo depois da criação/migração do username; o RouterOS ainda usa o telefone como identidade técnica do Hotspot nesta versão.
 - Até três MACs persistentes por conta e até três sessões simultâneas; o MAC e o IP vêm da sessão ativa observada no RouterOS.
 - Painel do cliente com validade, tempo restante e aparelhos; painel administrativo com clientes, pagamentos e sessões atuais.
 - Identificação do dispositivo por nome escolhido pelo cliente ou hostname DHCP real. Se o RouterOS não fornecer nome, o painel informa que não foi identificado; nunca inventa fabricante/modelo.
@@ -18,7 +18,7 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro e
 - Provisionamento no RouterOS somente após confirmação server-side; pagamento pendente, recusado, vencido ou não confirmado não libera usuário Hotspot.
 - Ledger de créditos de 30 dias, renovação, expiração automática, reconciliação do Mercado Pago e tratamento de estorno conforme capacidade de cada provedor.
 - Janela de acesso temporário de 10 minutos por MAC para o cliente abrir o portal e concluir o pagamento. Não é degustação, plano gratuito nem comprovante de pagamento.
-- Painel administrativo com login individual por nome de usuário/senha, sessão aleatória em cookie Secure/HttpOnly/SameSite=Strict por oito horas, rate limit e allowlist CIDR opcional. Acesso remoto deve usar WireGuard e HTTPS; admins promovidos têm permissões limitadas e acesso gratuito.
+- Painel administrativo com login individual por telefone ou nome de usuário e senha, sessão aleatória em cookie Secure/HttpOnly/SameSite=Strict por oito horas, rate limit e allowlist CIDR opcional. Acesso remoto deve usar WireGuard e HTTPS; admins promovidos têm permissões limitadas e acesso gratuito.
 
 ## Provedores e limites de confirmação
 
@@ -47,7 +47,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `LISTEN_ADDR`: API local em `:8443`.
 - `INFINITEPAY_WEBHOOK_URL`: opcional; padrão `PORTAL_ORIGIN:8444/api/v1/webhooks/infinitepay`. Deve ser HTTPS público e encaminhado ao listener isolado.
 - `ADMIN_OWNER_PHONE`: telefone normalizado da conta principal cadastrada no portal; continua obrigatório enquanto o RouterOS usa esse valor como usuário técnico do Hotspot.
-- `ADMIN_OWNER_USERNAME`: nome de usuário da conta proprietária para login no portal e painel.
+- `ADMIN_OWNER_USERNAME`: nome de usuário da conta proprietária; o login administrativo aceita também o telefone cadastrado.
 - `BOOTSTRAP_OWNER_PASSWORD`: senha temporária de primeiro provisionamento; usada apenas quando o registro owner ainda não existe.
 - `BOOTSTRAP_TEST_USERNAME`, `BOOTSTRAP_TEST_PHONE`, `BOOTSTRAP_TEST_EMAIL`, `BOOTSTRAP_TEST_PASSWORD`: criam `Ernestoteste` como cliente bloqueado, sem plano e protegido contra promoção/liberação gratuita. Configure dados de contato válidos localmente.
 - Após confirmar as duas contas no painel, execute `routeros/28-remove-bootstrap-secrets.rsc`: ele remove as variáveis temporárias do envlist e apaga as cópias editadas dos templates 18 e 14, que podem conter segredos. As senhas cifradas e os dados permanecem em `state.json`; não remova `DATA_ENCRYPTION_KEY` nem `state.json.key`.
@@ -57,7 +57,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 
 - `GET /healthz`
 - `GET /api/v1/config`
-- `POST /api/v1/accounts/register`, `POST /api/v1/accounts/dashboard` e `POST /api/v1/accounts/username` (migração única de contas antigas).
+- `POST /api/v1/accounts/register`, `POST /api/v1/accounts/dashboard` (telefone ou username) e `POST /api/v1/accounts/username` (migração única de contas antigas; o telefone permanece aceito depois dela).
 - `POST /api/v1/payments`, `POST /api/v1/payments/recover`, `GET /api/v1/payments/{id}`
 - `POST /api/v1/payments/infinitepay/confirm` (retorno do checkout)
 - Listener HTTPS isolado `:8444`: `POST /api/v1/webhooks/infinitepay` somente
@@ -78,7 +78,7 @@ A imagem é `scratch`, binário estático e CA bundle; sem shell ou gerenciador 
 - E50UG/EN7562CT aceita imagens arm32v5.
 - A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston ext4/USB 2.0 atual ainda precisa de testes de desempenho e estabilidade.
 - O serviço Container usa REST com permissões amplas de escrita; restringir por IP, firewall e certificado.
-- `ADMIN_OWNER_PHONE` identifica o usuário técnico do Hotspot e `ADMIN_OWNER_USERNAME` identifica o login humano do owner. Contas antigas sem username podem usar telefone uma última vez para migrar.
+- `ADMIN_OWNER_PHONE` identifica o usuário técnico do Hotspot. `ADMIN_OWNER_USERNAME` é uma segunda forma de login humano; telefone e username continuam aceitos para a mesma conta.
 - O JSON local usa gravação atômica, mas não é banco transacional multi-arquivo.
 - O webhook InfinitePay depende de conectividade pública de entrada; CGNAT impede esse caminho.
 - Nenhum teste automatizado substitui teste real do E50UG, certificados, operadora, DHCP, Hotspot, pagamento e restauração USB.
