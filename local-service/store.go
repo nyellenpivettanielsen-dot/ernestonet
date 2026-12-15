@@ -237,11 +237,13 @@ func (s *fileStore) getAccountByUsername(username string) (account, bool) {
 	return account{}, false
 }
 
-// Legacy records without username can authenticate by phone only during migration.
+// Customers may authenticate with either their username or registered phone.
+// Phone remains supported after username migration so existing habits and saved
+// credentials continue working. Username lookup runs first for backward compatibility.
 func (s *fileStore) getAccountForLogin(identifier string) (account, bool) {
 	if acct, ok := s.getAccountByUsername(identifier); ok { return acct, true }
 	phone := normalizePhone(identifier)
-	if validPhone(phone) { if acct, ok := s.getAccount(phone); ok && acct.Username == "" { return acct, true } }
+	if validPhone(phone) { if acct, ok := s.getAccount(phone); ok { return acct, true } }
 	return account{}, false
 }
 
