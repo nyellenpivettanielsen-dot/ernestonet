@@ -19,6 +19,7 @@
 :local portalOrigin "https://hme0b2p34as.sn.mynetname.net"
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_DA_CONTA_OWNER_COM_DDI"
+:local ownerUsername "ernestogm"
 :local adminCIDRs "10.77.77.0/24"
 :local routerPassword "SENHA_REST_FORTE_COM_32_CARACTERES_OU_MAIS"
 :local tlsKeyPassphrase "PREENCHER_LOCALMENTE"
