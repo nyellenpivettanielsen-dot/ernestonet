@@ -155,6 +155,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.health)
+	mux.Handle("GET /admin/api/supervisor/diagnostics", a.adminAuthenticated(a.adminAccess(http.HandlerFunc(a.supervisorDiagnostics))))
 	mux.HandleFunc("GET /api/v1/config", a.publicConfig)
 	mux.HandleFunc("POST /api/v1/accounts/register", a.registerAccount)
 	mux.HandleFunc("POST /api/v1/accounts/dashboard", a.accountDashboard)
