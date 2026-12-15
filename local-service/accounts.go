@@ -99,7 +99,7 @@ func (a *app) setAccountUsername(w http.ResponseWriter, r *http.Request) {
 	if acct.Username!="" { writeJSON(w,http.StatusConflict,map[string]string{"error":"esta conta já possui nome de usuário"}); return }
 	password,err:=a.vault.open(acct.PasswordCipher)
 	if err!=nil||subtle.ConstantTimeCompare([]byte(password),[]byte(req.Password))!=1 {
-		writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"}); return
+		writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"usuário ou senha não conferem"}); return
 	}
 	acct.Username=req.Username
 	if err:=a.store.putAccount(acct); err!=nil {
@@ -124,10 +124,10 @@ func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	identifier:=normalizeUsername(req.Username); if identifier=="" { identifier=normalizePhone(req.Phone) }
 	if identifier==""||len(req.Password)<8||len(req.Password)>72 { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"nome de usuário ou senha inválidos"}); return }
 	acct,ok:=a.store.getAccountForLogin(identifier)
-	if !ok { writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"}); return }
+	if !ok { writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"usuário ou senha não conferem"}); return }
 	password,err:=a.vault.open(acct.PasswordCipher)
 	if err!=nil||subtle.ConstantTimeCompare([]byte(password),[]byte(req.Password))!=1 {
-		writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"}); return
+		writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"usuário ou senha não conferem"}); return
 	}
 	now:=time.Now().UTC()
 	status:="no_plan"
