@@ -25,7 +25,7 @@ O objetivo do projeto é oferecer uma instalação assistida por **um único com
 - MikroTik hEX Refresh **E50UG**.
 - RouterOS **7.x**.
 - Acesso local ao equipamento pelo WinBox.
-- USB conectado e montado como `usb1-part1`, com pelo menos 10 MiB livres.
+- USB conectado e montado como `usb1-part1`, com pelo menos 10 MiB livres **somente para baixar os arquivos de bootstrap**. Isso não aprova o dispositivo para `root-dir`/runtime do Container: o template de runtime exige no mínimo 1 GiB livre, ext4, backup independente e homologação de desempenho/persistência.
 - Internet funcionando pela WAN.
 - Data/hora corretas, DNS funcionando e certificados públicos confiáveis instalados no RouterOS.
 
@@ -37,7 +37,7 @@ Este é o método indicado se você prefere usar o Terminal do WinBox:
 
 1. Conecte o computador ao MikroTik pela rede local e abra o **WinBox**.
 2. Entre em **New Terminal**.
-3. Confirme que o roteador tem internet, DNS e relógio corretos e que o USB aparece montado como `usb1-part1`.
+3. Para baixar o bootstrap, confirme internet, DNS, relógio correto e USB montado como `usb1-part1`. A configuração de rede poderá ser preparada offline em uma etapa posterior; o download inicial do GitHub não é offline.
 4. Copie o bloco abaixo inteiro, cole uma única vez no Terminal e pressione **Enter**:
 
 ```routeros
