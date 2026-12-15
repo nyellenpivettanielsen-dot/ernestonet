@@ -174,6 +174,7 @@ func (a *app) adminReleaseAccount(w http.ResponseWriter, r *http.Request) {
 	acct, ok := a.store.getAccount(phone)
 	if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"cliente não encontrado"}); return }
 	if isPrivilegedAccount(acct) { writeJSON(w,http.StatusConflict,map[string]string{"error":"administradores têm acesso gratuito; rebaixe a conta antes de conceder um plano"}); return }
+	if acct.ProtectedFromPromotion { writeJSON(w,http.StatusConflict,map[string]string{"error":"a conta de teste deve obter acesso exclusivamente por pagamento aprovado"}); return }
 	now := time.Now().UTC()
 	if !acct.ExpiresAt.After(now) {
 		manualID, err := randomID()
