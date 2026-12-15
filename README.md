@@ -17,7 +17,7 @@ O módulo independente `router-manager/` é a nova base do produto e não depend
 - Script de preflight RouterOS somente leitura, validado automaticamente.
 - Dockerfile mínimo para ARM32/v5, construído no CI como artefato (ainda não é instalador RouterOS).
 
-**Estado atual: MVP de consulta somente leitura com exportação textual opcional.** Não altera a configuração de rede nem oferece backup binário/restauração; a exportação `.rsc` usa uma conta RouterOS temporária de permissão elevada e a apaga do roteador ao concluir. Não instala Container e não deve ser implantado em produção. O runtime legado continua no repositório durante a migração e não é o produto final.
+**Estado atual: MVP de diagnóstico com exportação textual opcional.** Não altera a configuração de rede nem oferece backup binário/restauração; a exportação `.rsc` usa uma conta RouterOS temporária de permissão elevada, apaga o arquivo temporário ao concluir e não persiste a senha no app. Não instala Container e não deve ser implantado em produção. O runtime legado continua no repositório durante a migração e não é o produto final.
 
 Consulte [guia do Container](router-manager/CONTAINER-DEPLOYMENT.md), [router-manager/README.md](router-manager/README.md), [segurança](docs/ROUTER-MANAGER-SECURITY.md), [plano seguro do instalador](docs/INSTALLER-SAFETY-PLAN.md), [preflight somente leitura](routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc) e [escopo/aceite](docs/PRODUCT-SCOPE-ROUTER-MANAGER.md).
 
@@ -26,7 +26,7 @@ Consulte [guia do Container](router-manager/CONTAINER-DEPLOYMENT.md), [router-ma
 1. Validar o MVP com mocks e CI; testar REST contra RouterOS real.
 2. Integrar e homologar o cliente REST com versões RouterOS suportadas; provisionar credenciais com privilégio mínimo.
 3. Ampliar diagnóstico sem expor dados sensíveis.
-4. Implementar backup/export, validação e restauração testada.
+4. Implementar backup binário seguro, verificação, restauração e rollback testados.
 5. Implementar ações tipadas, cada uma com confirmação, auditoria e rollback.
 6. Criar instalador que detecte hardware, RouterOS, Device Mode, portas e armazenamento, preservando a rede existente.
 7. Remover/depreciar o runtime de pagamentos/assinantes e atualizar releases.
