@@ -85,6 +85,7 @@ func (c *routerClient) exportText(ctx context.Context)(content []byte,filename s
 	return out.Bytes(),fileName,nil
 }
 func (a *app) exportConfiguration(w http.ResponseWriter,r *http.Request) {
+	select {case a.backupSem<-struct{}{}:defer func(){<-a.backupSem}();default:http.Error(w,"já existe uma exportação em andamento",http.StatusTooManyRequests);return}
 	r.Body=http.MaxBytesReader(w,r.Body,4096)
 	var input struct {Username string `json:"username"`;Password string `json:"password"`}
 	dec:=json.NewDecoder(r.Body);dec.DisallowUnknownFields()
