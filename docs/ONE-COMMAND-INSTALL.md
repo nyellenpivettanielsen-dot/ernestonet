@@ -1,13 +1,26 @@
-# Instalação com um único comando
+# Instalação sem copiar comandos no Terminal
 
-## Objetivo
+## Método automático por SFTP
 
-A pessoa não precisa baixar vários arquivos no computador nem enviá-los um por um pelo WinBox. O RouterOS busca o bootstrap por HTTPS e o bootstrap baixa os scripts RouterOS e os arquivos estáticos do portal diretamente para o USB e inicia o preflight seguro ao final.
+O RouterOS possui Auto Import: um arquivo com extensão `.auto.rsc`, enviado por FTP ou SFTP, é executado automaticamente após o upload. Para evitar FTP, use SFTP (SSH) pela rede local.
+
+1. Confirme no WinBox, em **IP > Services**, que **SSH** está habilitado. Restrinja o acesso à sua rede local; não exponha SSH na WAN.
+2. No computador, abra WinSCP e crie uma conexão com protocolo **SFTP**, endereço IP LAN do MikroTik, porta **22**, usuário e senha do roteador.
+3. Abra a pasta raiz de arquivos do MikroTik.
+4. Envie o arquivo [ERNESTONET-INSTALADOR.auto.rsc](../routeros/ERNESTONET-INSTALADOR.auto.rsc) sem mudar o nome. O nome no roteador deve ser exatamente `ERNESTONET-INSTALADOR.auto.rsc`.
+5. O RouterOS executa o arquivo automaticamente. Confira `ERNESTONET-INSTALADOR.auto.log` na lista Files para ver o resultado.
+6. Se o download/preflight terminar, consulte `usb1-part1/ernestonet-installer-01d891f/INSTALL-STATE.txt`.
+
+**Importante:** enviar o arquivo pelo WinBox Files ou baixá-lo com `/tool fetch` não dispara Auto Import. O gatilho automático documentado é o upload por FTP/SFTP. Não habilite FTP para contornar isso; use SFTP na LAN.
+
+## O que esta versão executa
+
+O arquivo automático verifica modelo E50UG e RouterOS 7.x, baixa o bootstrap oficial por HTTPS com validação de certificado, prepara os arquivos no USB e executa o preflight/checkpoint. Não aplica configuração de rede, firewall, Hotspot, Container, certificados, usuários ou VPN.
 
 ## Antes de executar
 
 - MikroTik hEX Refresh **E50UG** com RouterOS 7.x.
-- Acesso local ao terminal pelo WinBox.
+- Acesso ao MikroTik pela rede local e serviço SSH/SFTP habilitado.
 - USB conectado e montado como `usb1-part1`, com pelo menos 10 MiB livres.
 - Internet funcionando e relógio do MikroTik correto.
 - Certificados públicos confiáveis disponíveis no RouterOS.
