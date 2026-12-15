@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -22,7 +21,7 @@ type config struct {
 	listen, certFile, keyFile, routerURL, routerUser, routerPass, routerCA, adminUser, adminPass, allowedCIDRs string
 }
 type routerClient struct { base, user, pass string; http *http.Client }
-type app struct { cfg config; router *routerClient; networks []*net.IPNet }
+type app struct { cfg config; router *routerClient; networks []*net.IPNet; sessions *sessionStore }
 
 var readPaths = []string{"/system/resource", "/system/routerboard", "/interface", "/ip/address", "/ip/route", "/ip/dhcp-server", "/ip/firewall/filter", "/ip/firewall/nat", "/ip/service", "/disk"}
 
@@ -30,7 +29,8 @@ func loadConfig() (config,error) {
 	c:=config{listen:env("LISTEN_ADDR",":8443"),certFile:os.Getenv("TLS_CERT_FILE"),keyFile:os.Getenv("TLS_KEY_FILE"),routerURL:os.Getenv("ROUTEROS_REST_URL"),routerUser:os.Getenv("ROUTEROS_USERNAME"),routerPass:os.Getenv("ROUTEROS_PASSWORD"),routerCA:os.Getenv("ROUTEROS_CA_FILE"),adminUser:os.Getenv("ADMIN_USERNAME"),adminPass:os.Getenv("ADMIN_PASSWORD"),allowedCIDRs:os.Getenv("ADMIN_ALLOWED_CIDRS")}
 	if c.certFile==""||c.keyFile=="" { return c,errors.New("TLS_CERT_FILE e TLS_KEY_FILE são obrigatórios") }
 	if c.adminUser==""||len(c.adminPass)<16 { return c,errors.New("defina ADMIN_USERNAME e ADMIN_PASSWORD com pelo menos 16 caracteres") }
-	u,err:=url.Parse(strings.TrimRight(c.routerURL,"/")); if err!=nil||u.Scheme!="https"||u.Host==""||c.routerUser==""||c.routerPass=="" { return c,errors.New("ROUTEROS_REST_URL HTTPS e credenciais RouterOS são obrigatórios") }
+	u,err:=url.Parse(strings.TrimRight(c.routerURL,"/"))
+	if err!=nil||u.Scheme!="https"||u.Host==""||u.User!=nil||u.RawQuery!=""||u.Fragment!=""||(u.Path!=""&&u.Path!="/")||c.routerUser==""||c.routerPass=="" { return c,errors.New("ROUTEROS_REST_URL deve ser uma origem HTTPS sem caminho, query ou credenciais embutidas") }
 	if _,err:=os.Stat(c.certFile);err!=nil{return c,fmt.Errorf("certificado TLS: %w",err)}
 	if _,err:=os.Stat(c.keyFile);err!=nil{return c,fmt.Errorf("chave TLS: %w",err)}
 	return c,nil
@@ -45,7 +45,7 @@ func parseNetworks(raw string)([]*net.IPNet,error){
 func newRouter(c config)(*routerClient,error){
 	roots,e:=x509.SystemCertPool();if e!=nil||roots==nil{roots=x509.NewCertPool()}
 	if c.routerCA!=""{b,e:=os.ReadFile(c.routerCA);if e!=nil{return nil,e};if !roots.AppendCertsFromPEM(b){return nil,errors.New("ROUTEROS_CA_FILE não contém CA válida")}}
-	return &routerClient{base:strings.TrimRight(c.routerURL,"/"),user:c.routerUser,pass:c.routerPass,http:&http.Client{Timeout:6*time.Second,Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12},MaxIdleConns:8,IdleConnTimeout:30*time.Second}}},nil
+	return &routerClient{base:strings.TrimRight(c.routerURL,"/"),user:c.routerUser,pass:c.routerPass,http:&http.Client{Timeout:6*time.Second,CheckRedirect:func(req *http.Request,via []*http.Request)error{return http.ErrUseLastResponse},Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12},MaxIdleConns:8,IdleConnTimeout:30*time.Second}}},nil
 }
 func (c *routerClient) get(ctx context.Context,path string)([]map[string]any,error){
 	allowed:=false;for _,p:=range readPaths{if path==p{allowed=true;break}};if !allowed{return nil,errors.New("path não permitido")}
@@ -58,12 +58,6 @@ func pick(rows []map[string]any,fields ...string)[]map[string]any{
 	out:=make([]map[string]any,0,len(rows));for _,r:=range rows{x:=map[string]any{};for _,f:=range fields{if v,ok:=r[f];ok{x[f]=v}};out=append(out,x)};return out
 }
 func first(rows []map[string]any,fields ...string)map[string]any{if len(rows)==0{return map[string]any{}};return pick(rows[:1],fields...)[0]}
-func (a *app) allowed(remote string)bool{h,_,e:=net.SplitHostPort(remote);if e!=nil{h=remote};ip:=net.ParseIP(h);if ip==nil{return false};for _,n:=range a.networks{if n.Contains(ip){return true}};return false}
-func (a *app) auth(next http.Handler)http.Handler{return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
-	if r.TLS==nil{http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return};if !a.allowed(r.RemoteAddr){http.Error(w,"not found",http.StatusNotFound);return}
-	u,p,ok:=r.BasicAuth();if !ok||subtle.ConstantTimeCompare([]byte(u),[]byte(a.cfg.adminUser))!=1||subtle.ConstantTimeCompare([]byte(p),[]byte(a.cfg.adminPass))!=1{w.Header().Set("WWW-Authenticate",`Basic realm="ErnestoNet", charset="UTF-8"`);http.Error(w,"autenticação necessária",http.StatusUnauthorized);return}
-	next.ServeHTTP(w,r)
-})}
 func writeJSON(w http.ResponseWriter,status int,v any){w.Header().Set("Content-Type","application/json; charset=utf-8");w.Header().Set("Cache-Control","no-store");w.WriteHeader(status);_ = json.NewEncoder(w).Encode(v)}
 func (a *app) overview(w http.ResponseWriter,r *http.Request){
 	ctx,cancel:=context.WithTimeout(r.Context(),12*time.Second);defer cancel()
@@ -87,19 +81,28 @@ func main(){
 	cfg,e:=loadConfig();if e!=nil{log.Fatal(e)}
 	nets,e:=parseNetworks(cfg.allowedCIDRs);if e!=nil{log.Fatal(e)}
 	router,e:=newRouter(cfg);if e!=nil{log.Fatal(e)}
-	a:=&app{cfg:cfg,router:router,networks:nets}
+	a:=&app{cfg:cfg,router:router,networks:nets,sessions:newSessionStore()}
 	mux:=http.NewServeMux()
 	mux.HandleFunc("GET /healthz",func(w http.ResponseWriter,r *http.Request){writeJSON(w,http.StatusOK,map[string]string{"status":"ok"})})
-	mux.Handle("GET /api/v1/overview",a.auth(http.HandlerFunc(a.overview)))
-	mux.Handle("GET /",a.auth(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.Header().Set("Content-Type","text/html; charset=utf-8");w.Header().Set("Cache-Control","no-store");_,_=w.Write([]byte(indexHTML))})))
+	mux.Handle("POST /api/v1/session/login",secureNetwork(nets,http.HandlerFunc(a.login)))
+	mux.Handle("POST /api/v1/session/logout",secureNetwork(nets,a.session(http.HandlerFunc(a.logout))))
+	mux.Handle("GET /api/v1/overview",secureNetwork(nets,a.session(http.HandlerFunc(a.overview))))
+	mux.Handle("GET /",secureNetwork(nets,http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.Header().Set("Content-Type","text/html; charset=utf-8");w.Header().Set("Cache-Control","no-store");_,_=w.Write([]byte(indexHTML))})))
 	s:=&http.Server{Addr:cfg.listen,Handler:mux,ReadHeaderTimeout:5*time.Second,ReadTimeout:15*time.Second,WriteTimeout:20*time.Second,IdleTimeout:45*time.Second,TLSConfig:&tls.Config{MinVersion:tls.VersionTLS12}}
 	log.Printf("ErnestoNet Router Manager read-only listening on %s",cfg.listen)
 	log.Fatal(s.ListenAndServeTLS(cfg.certFile,cfg.keyFile))
 }
 
 const indexHTML = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ErnestoNet • MikroTik</title><style>
-:root{color-scheme:dark;font:15px system-ui;background:#10151d;color:#e8edf5}body{max-width:1100px;margin:35px auto;padding:0 18px}h1{font-size:26px}.muted{color:#9ba9bb}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card{background:#1b2430;border:1px solid #303d4d;border-radius:12px;padding:16px;overflow:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#c5d4e5}button{padding:10px 14px;border:0;border-radius:8px;background:#8db9ff;color:#102039;font-weight:650;cursor:pointer}
-</style><h1>ErnestoNet <span class="muted">/ Gerenciador MikroTik</span></h1><p class="muted">Painel local • modo de consulta somente leitura</p><button onclick="load()">Atualizar diagnóstico</button><p id="status" class="muted">Carregando…</p><div id="cards" class="grid"></div><script>
-async function load(){let s=document.getElementById('status');s.textContent='Consultando RouterOS…';try{let r=await fetch('/api/v1/overview',{cache:'no-store'});if(!r.ok)throw Error('Falha HTTP '+r.status);let d=await r.json();let entries=[['Roteador',d.router],['Placa',d.board],['Interfaces',d.interfaces],['Endereços IP',d.addresses],['Rotas',d.routes],['DHCP',d.dhcp_servers],['Firewall • filtros',d.firewall_filter],['Firewall • NAT',d.firewall_nat],['Serviços',d.services],['Armazenamento',d.disks]];document.getElementById('cards').innerHTML=entries.map(([k,v])=>'<section class="card"><b>'+esc(k)+'</b><pre>'+esc(JSON.stringify(v,null,2))+'</pre></section>').join('');s.textContent='Atualizado em '+new Date(d.checked_at).toLocaleString('pt-BR')}catch(e){s.textContent=e.message}}
-function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}load();
+:root{color-scheme:dark;font:15px system-ui;background:#10151d;color:#e8edf5}body{max-width:1100px;margin:35px auto;padding:0 18px}h1{font-size:26px}.muted{color:#9ba9bb}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card{background:#1b2430;border:1px solid #303d4d;border-radius:12px;padding:16px;overflow:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#c5d4e5}button{padding:10px 14px;border:0;border-radius:8px;background:#8db9ff;color:#102039;font-weight:650;cursor:pointer}input{display:block;width:min(100%,340px);box-sizing:border-box;margin:8px 0 14px;padding:11px;border-radius:7px;border:1px solid #526174;background:#17212d;color:#fff}.panel{background:#1b2430;border:1px solid #303d4d;border-radius:12px;padding:22px;max-width:390px}
+</style><h1>ErnestoNet <span class="muted">/ Gerenciador MikroTik</span></h1><p class="muted">Painel local • diagnóstico somente leitura</p>
+<section id="login" class="panel"><h2>Acesso administrativo</h2><form id="loginForm"><label>Usuário<input id="username" autocomplete="username" required></label><label>Senha<input id="password" type="password" autocomplete="current-password" required></label><button type="submit">Entrar</button></form></section>
+<section id="dashboard" hidden><button onclick="load()">Atualizar diagnóstico</button> <button onclick="logout()">Sair</button><p id="status" class="muted">Conectando…</p><div id="cards" class="grid"></div></section>
+<p id="message" class="muted" role="status"></p><script>
+let csrfToken='';
+const loginBox=document.getElementById('login'),dashboard=document.getElementById('dashboard'),message=document.getElementById('message');
+document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();message.textContent='Validando acesso…';try{const r=await fetch('/api/v1/session/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});if(!r.ok)throw Error(r.status===429?'Muitas tentativas. Aguarde cinco minutos.':'Não foi possível autenticar.');const d=await r.json();csrfToken=d.csrf_token;document.getElementById('password').value='';loginBox.hidden=true;dashboard.hidden=false;message.textContent='';await load()}catch(e){message.textContent=e.message}});
+async function load(){const s=document.getElementById('status');s.textContent='Consultando RouterOS…';try{const r=await fetch('/api/v1/overview',{cache:'no-store',credentials:'same-origin'});if(r.status===401){csrfToken='';dashboard.hidden=true;loginBox.hidden=false;throw Error('Sessão expirada. Entre novamente.')}if(!r.ok)throw Error('Falha HTTP '+r.status);const d=await r.json();const entries=[['Roteador',d.router],['Placa',d.board],['Interfaces',d.interfaces],['Endereços IP',d.addresses],['Rotas',d.routes],['DHCP',d.dhcp_servers],['Firewall • filtros',d.firewall_filter],['Firewall • NAT',d.firewall_nat],['Serviços',d.services],['Armazenamento',d.disks]];document.getElementById('cards').innerHTML=entries.map(([k,v])=>'<section class="card"><b>'+esc(k)+'</b><pre>'+esc(JSON.stringify(v,null,2))+'</pre></section>').join('');s.textContent='Atualizado em '+new Date(d.checked_at).toLocaleString('pt-BR')}catch(e){s.textContent=e.message}}
+async function logout(){try{await fetch('/api/v1/session/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken}})}finally{csrfToken='';dashboard.hidden=true;loginBox.hidden=false;document.getElementById('cards').replaceChildren();message.textContent='Sessão encerrada.'}}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 </script></html>`
