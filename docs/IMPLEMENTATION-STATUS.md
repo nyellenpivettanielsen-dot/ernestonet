@@ -4,8 +4,8 @@ Atualizado em 14/12/2026.
 
 ## O que existe no código
 
-- Portal Hotspot com cadastro, login, painel de cliente, consulta e gestão de dispositivos.
-- Serviço local Go, preparado para `linux/arm/v5`.
+- Portal Hotspot com cadastro, login por telefone **ou** nome de usuário (mesma senha), painel de cliente, consulta e gestão de dispositivos. O telefone continua aceito após a criação do username e segue como identificador técnico do Hotspot/RouterOS.
+- Serviço local Go, preparado para `linux/arm/v5`; cadastro verifica unicidade de username sem diferenciar maiúsculas/minúsculas e mantém compatibilidade com contas antigas que só possuem telefone.
 - Mercado Pago Pix com confirmação server-side e validação de identidade/valor.
 - InfinitePay Checkout com retorno do comprador e webhook HTTPS isolado; confirmação server-side via consulta ao provedor.
 - Plano padrão de R$ 15,00 por 30 dias, preço editável e persistido.
@@ -28,6 +28,8 @@ Atualizado em 14/12/2026.
 - **Instalação automática completa em um único comando ainda não implementada.** A próxima entrega deve implementar etapas idempotentes com retomada, mas só após validação da sintaxe RouterOS e da segurança de cada módulo.
 
 ## Próximos blocos necessários
+
+- O login por telefone ou username está implementado na branch `feature/phone-or-username-login`, com testes automatizados. O checkout continua usando telefone como identificador de cobrança/Hotspot; o painel aceita username e traduz a conta para o telefone técnico do RouterOS.
 
 1. Integrar a rede base ao orquestrador de entrada e validar detecção de conflito WAN/LAN.
 2. Automatizar Device Mode com pausa e instrução para confirmação física.
