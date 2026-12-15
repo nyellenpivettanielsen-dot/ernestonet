@@ -21,8 +21,8 @@ func (c *routerClient) request(ctx context.Context,method,path string,payload an
 	if method==http.MethodPost && path!="/export" && path!="/file/read" {
 		return nil,errors.New("comando RouterOS não permitido")
 	}
-	if method!=http.MethodPost && method!=http.MethodDelete {
-		return nil,errors.New("método RouterOS não permitido")
+	if method!=http.MethodPost {
+		return nil,errors.New("somente POST tipado é permitido nesta operação")
 	}
 	endpoint:=c.base+path
 	var body io.Reader
@@ -40,9 +40,12 @@ func (c *routerClient) request(ctx context.Context,method,path string,payload an
 	return data,nil
 }
 func (c *routerClient) deleteExport(ctx context.Context,filename string)error {
-	if !strings.HasPrefix(filename,"ernestonet-export-")||!strings.HasSuffix(filename,".rsc")||strings.ContainsAny(filename,"/\\") {
+	if !strings.HasPrefix(filename,"ernestonet-export-")||!strings.HasSuffix(filename,".rsc") {
 		return errors.New("nome de arquivo temporário inválido")
 	}
+	core:=strings.TrimSuffix(strings.TrimPrefix(filename,"ernestonet-export-"),".rsc")
+	if core=="" {return errors.New("nome de arquivo temporário inválido")}
+	for _,ch:=range core {if !(ch>='a'&&ch<='z')&&!(ch>='A'&&ch<='Z')&&!(ch>='0'&&ch<='9')&&ch!='-'&&ch!='_' {return errors.New("nome de arquivo temporário inválido")}}
 	endpoint:=c.base+"/file/"+url.PathEscape(filename)
 	req,err:=http.NewRequestWithContext(ctx,http.MethodDelete,endpoint,nil);if err!=nil{return err}
 	req.SetBasicAuth(c.user,c.pass)
