@@ -16,16 +16,15 @@ func ensureOwnerAccount(ctx context.Context, router *routerOSClient, vault *pass
 	existing, exists := store.getAccount(phone)
 	if exists {
 		if existing.Role != "owner" { return errors.New("ADMIN_OWNER_PHONE belongs to a non-owner account") }
+		changed := false
 		if username != "" {
 			if !validUsername(username) { return errors.New("ADMIN_OWNER_USERNAME is invalid") }
 			if existing.Username != "" && normalizeUsername(existing.Username) != username { return errors.New("stored owner username differs from ADMIN_OWNER_USERNAME") }
 			if other, ok := store.getAccountByUsername(username); ok && other.Phone != phone { return errors.New("ADMIN_OWNER_USERNAME belongs to another account") }
-			existing.Username = username
+			if existing.Username == "" { existing.Username = username; changed = true }
 		}
-		if existing.Disabled || existing.Username != "" {
-			existing.Disabled = false
-			return store.putAccount(existing)
-		}
+		if existing.Disabled { existing.Disabled = false; changed = true }
+		if changed { return store.putAccount(existing) }
 		return nil // legacy owner remains recoverable by phone until an owner username is configured.
 	}
 	if !validUsername(username) { return errors.New("ADMIN_OWNER_USERNAME is required for first-time owner provisioning") }
