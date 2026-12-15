@@ -74,6 +74,7 @@ func (s *sessionStore) create(now time.Time)(string,string,error) {
 	key,ok:=tokenKey(token);if !ok{return "","",errors.New("falha ao criar sessão")}
 	s.mu.Lock();defer s.mu.Unlock()
 	for k,v:=range s.sessions {if !now.Before(v.expires){delete(s.sessions,k)}}
+	if len(s.sessions)>=256{return "","",errors.New("limite de sessões simultâneas atingido")}
 	s.sessions[key]=sessionRecord{csrf:csrf,expires:now.Add(sessionTTL)}
 	return token,csrf,nil
 }
@@ -102,6 +103,11 @@ func ipAllowed(networks []*net.IPNet,remote string)bool {
 }
 func secureNetwork(networks []*net.IPNet,next http.Handler)http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.Header().Set("X-Content-Type-Options","nosniff")
+		w.Header().Set("X-Frame-Options","DENY")
+		w.Header().Set("Referrer-Policy","no-referrer")
+		w.Header().Set("Cache-Control","no-store")
+		w.Header().Set("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		if r.TLS==nil {http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return}
 		if !ipAllowed(networks,r.RemoteAddr) {http.Error(w,"not found",http.StatusNotFound);return}
 		next.ServeHTTP(w,r)
