@@ -24,14 +24,21 @@ type config struct {
 type routerClient struct { base, user, pass string; http *http.Client }
 type app struct { cfg config; router *routerClient; networks []*net.IPNet; sessions *sessionStore }
 
-var readPaths = []string{"/system/resource", "/system/routerboard", "/interface", "/ip/address", "/ip/route", "/ip/dhcp-server", "/ip/firewall/filter", "/ip/firewall/nat", "/ip/service", "/disk"}
+var readPaths = []string{"/system/resource", "/system/routerboard", "/system/identity", "/system/clock", "/interface", "/interface/bridge", "/ip/address", "/ip/route", "/ip/dhcp-client", "/ip/dhcp-server", "/ip/dhcp-server/lease", "/ip/arp", "/ip/dns", "/ip/firewall/filter", "/ip/firewall/nat", "/ip/service", "/disk"}
 var readFields = map[string]string{
 	"/system/resource":"version,board-name,architecture-name,cpu-load,free-memory,total-memory,free-hdd-space,total-hdd-space,uptime",
 	"/system/routerboard":"model,serial-number,firmware-type,factory-firmware,current-firmware,upgrade-firmware",
+	"/system/identity":"name",
+	"/system/clock":"date,time,time-zone-name,gmt-offset",
 	"/interface":"name,type,running,disabled,mtu,mac-address,rx-byte,tx-byte",
+	"/interface/bridge":"name,mtu,actual-mtu,mac-address,protocol-mode,vlan-filtering",
 	"/ip/address":"address,network,interface,disabled",
 	"/ip/route":"dst-address,gateway,active,disabled,distance",
+	"/ip/dhcp-client":"interface,status,address,gateway,use-peer-dns,add-default-route,disabled",
 	"/ip/dhcp-server":"name,interface,disabled",
+	"/ip/dhcp-server/lease":"address,mac-address,host-name,status,server,last-seen,expires-after",
+	"/ip/arp":"address,mac-address,interface,complete,dynamic",
+	"/ip/dns":"servers,dynamic-servers,allow-remote-requests",
 	"/ip/firewall/filter":"chain,action,protocol,dst-port,in-interface-list,out-interface-list,disabled",
 	"/ip/firewall/nat":"chain,action,protocol,dst-port,in-interface-list,out-interface-list,to-addresses,to-ports,disabled",
 	"/ip/service":"name,port,disabled,address",
@@ -94,10 +101,17 @@ func (a *app) overview(w http.ResponseWriter,r *http.Request){
 		"checked_at":time.Now().UTC().Format(time.RFC3339),
 		"router":first(paths["/system/resource"],"version","board-name","architecture-name","cpu-load","free-memory","total-memory","free-hdd-space","total-hdd-space","uptime"),
 		"board":first(paths["/system/routerboard"],"model","serial-number","firmware-type","factory-firmware","current-firmware","upgrade-firmware"),
+		"identity":first(paths["/system/identity"],"name"),
+		"clock":first(paths["/system/clock"],"date","time","time-zone-name","gmt-offset"),
 		"interfaces":pick(paths["/interface"],"name","type","running","disabled","mtu","mac-address","rx-byte","tx-byte"),
 		"addresses":pick(paths["/ip/address"],"address","network","interface","disabled"),
 		"routes":pick(paths["/ip/route"],"dst-address","gateway","active","disabled","distance"),
+		"dhcp_clients":pick(paths["/ip/dhcp-client"],"interface","status","address","gateway","use-peer-dns","add-default-route","disabled"),
 		"dhcp_servers":pick(paths["/ip/dhcp-server"],"name","interface","disabled"),
+		"dhcp_leases":pick(paths["/ip/dhcp-server/lease"],"address","mac-address","host-name","status","server","last-seen","expires-after"),
+		"bridges":pick(paths["/interface/bridge"],"name","mtu","actual-mtu","mac-address","protocol-mode","vlan-filtering"),
+		"arp":pick(paths["/ip/arp"],"address","mac-address","interface","complete","dynamic"),
+		"dns":first(paths["/ip/dns"],"servers","dynamic-servers","allow-remote-requests"),
 		"firewall_filter":pick(paths["/ip/firewall/filter"],"chain","action","protocol","dst-port","in-interface-list","out-interface-list","disabled"),
 		"firewall_nat":pick(paths["/ip/firewall/nat"],"chain","action","protocol","dst-port","in-interface-list","out-interface-list","to-addresses","to-ports","disabled"),
 		"services":pick(paths["/ip/service"],"name","port","disabled","address"),
@@ -131,7 +145,7 @@ const indexHTML = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta
 let csrfToken='';
 const loginBox=document.getElementById('login'),dashboard=document.getElementById('dashboard'),message=document.getElementById('message');
 document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();message.textContent='Validando acesso…';try{const r=await fetch('/api/v1/session/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});if(!r.ok)throw Error(r.status===429?'Muitas tentativas. Aguarde cinco minutos.':'Não foi possível autenticar.');const d=await r.json();csrfToken=d.csrf_token;document.getElementById('password').value='';loginBox.hidden=true;dashboard.hidden=false;message.textContent='';await load()}catch(e){message.textContent=e.message}});
-async function load(){const s=document.getElementById('status');s.textContent='Consultando RouterOS…';try{const r=await fetch('/api/v1/overview',{cache:'no-store',credentials:'same-origin'});if(r.status===401){csrfToken='';dashboard.hidden=true;loginBox.hidden=false;throw Error('Sessão expirada. Entre novamente.')}if(!r.ok)throw Error('Falha HTTP '+r.status);const d=await r.json();const entries=[['Roteador',d.router],['Placa',d.board],['Interfaces',d.interfaces],['Endereços IP',d.addresses],['Rotas',d.routes],['DHCP',d.dhcp_servers],['Firewall • filtros',d.firewall_filter],['Firewall • NAT',d.firewall_nat],['Serviços',d.services],['Armazenamento',d.disks]];document.getElementById('cards').innerHTML=entries.map(([k,v])=>'<section class="card"><b>'+esc(k)+'</b><pre>'+esc(JSON.stringify(v,null,2))+'</pre></section>').join('');s.textContent='Atualizado em '+new Date(d.checked_at).toLocaleString('pt-BR')}catch(e){s.textContent=e.message}}
+async function load(){const s=document.getElementById('status');s.textContent='Consultando RouterOS…';try{const r=await fetch('/api/v1/overview',{cache:'no-store',credentials:'same-origin'});if(r.status===401){csrfToken='';dashboard.hidden=true;loginBox.hidden=false;throw Error('Sessão expirada. Entre novamente.')}if(!r.ok)throw Error('Falha HTTP '+r.status);const d=await r.json();const entries=[['Roteador',d.router],['Placa',d.board],['Identidade',d.identity],['Relógio',d.clock],['Interfaces',d.interfaces],['Bridges',d.bridges],['Endereços IP',d.addresses],['Rotas',d.routes],['DHCP clients',d.dhcp_clients],['DHCP servers',d.dhcp_servers],['Leases DHCP',d.dhcp_leases],['ARP',d.arp],['DNS',d.dns],['Firewall • filtros',d.firewall_filter],['Firewall • NAT',d.firewall_nat],['Serviços',d.services],['Armazenamento',d.disks]];document.getElementById('cards').innerHTML=entries.map(([k,v])=>'<section class="card"><b>'+esc(k)+'</b><pre>'+esc(JSON.stringify(v,null,2))+'</pre></section>').join('');s.textContent='Atualizado em '+new Date(d.checked_at).toLocaleString('pt-BR')}catch(e){s.textContent=e.message}}
 async function logout(){try{await fetch('/api/v1/session/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrfToken}})}finally{csrfToken='';dashboard.hidden=true;loginBox.hidden=false;document.getElementById('cards').replaceChildren();message.textContent='Sessão encerrada.'}}
 async function bootstrap(){try{const r=await fetch("/api/v1/session",{credentials:"same-origin",cache:"no-store"});if(!r.ok)return;const d=await r.json();csrfToken=d.csrf_token;loginBox.hidden=true;dashboard.hidden=false;await load()}catch(e){message.textContent="Faça login para consultar o roteador."}}
 function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}bootstrap();
