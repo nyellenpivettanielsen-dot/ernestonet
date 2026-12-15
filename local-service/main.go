@@ -232,10 +232,23 @@ func parseAdminCIDRs(raw string) ([]*net.IPNet, error) {
 }
 
 func (a *app) adminIPAllowed(remote string) bool {
-	if len(a.adminCIDRs)==0 { return true }
-	host,_,err:=net.SplitHostPort(remote); if err!=nil { host=remote }
-	ip:=net.ParseIP(host); if ip==nil { return false }
-	for _,network:=range a.adminCIDRs { if network.Contains(ip) { return true } }
+	// Fail closed: an empty allowlist must never imply unrestricted admin access.
+	if len(a.adminCIDRs) == 0 {
+		return false
+	}
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	for _, network := range a.adminCIDRs {
+		if network.Contains(ip) {
+			return true
+		}
+	}
 	return false
 }
 
