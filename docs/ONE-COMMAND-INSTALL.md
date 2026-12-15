@@ -1,6 +1,28 @@
-# Instalação sem copiar comandos no Terminal
+# Guia de instalação do ErnestoNet no MikroTik
 
-## Método automático por SFTP
+## Método 1 — Terminal do WinBox (um único bloco)
+
+Este método baixa o bootstrap oficial por HTTPS e inicia o preflight. Ele não exige WinSCP nem upload manual de arquivos.
+
+1. Conecte-se ao MikroTik pela rede local e abra o WinBox.
+2. Abra **New Terminal**.
+3. Antes de executar, confirme que:
+   - o equipamento é o hEX Refresh E50UG com RouterOS 7.x;
+   - o USB está conectado e montado como `usb1-part1`, com pelo menos 10 MiB livres;
+   - a internet e o DNS funcionam;
+   - a data/hora do roteador estão corretas e os certificados confiáveis estão disponíveis.
+4. Copie o bloco inteiro abaixo, cole uma vez no Terminal e pressione Enter:
+
+```routeros
+/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
+```
+
+5. Aguarde o processo terminar. Leia as mensagens apresentadas no Terminal.
+6. No WinBox, abra **Files** e confira `usb1-part1/ernestonet-installer-01d891f/INSTALL-STATE.txt`.
+
+**Atenção:** o comando executa somente download, preparação dos arquivos e diagnóstico/preflight. Não aplica a configuração de rede, firewall, Hotspot, Container, certificados, usuários ou VPN. Não é ainda a instalação completa. Se o download falhar, não importe um arquivo incompleto. Corrija internet, DNS, relógio/NTP ou certificados confiáveis; nunca desative `check-certificate=yes`.
+
+## Método 2 — Auto Import por SFTP (sem usar Terminal)
 
 O RouterOS possui Auto Import: um arquivo com extensão `.auto.rsc`, enviado por FTP ou SFTP, é executado automaticamente após o upload. Para evitar FTP, use SFTP (SSH) pela rede local.
 
