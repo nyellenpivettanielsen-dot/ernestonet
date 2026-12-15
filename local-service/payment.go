@@ -95,6 +95,7 @@ type order struct {
 	PublicID string `json:"public_id"`
 	Name string `json:"name,omitempty"`
 	Username string `json:"username,omitempty"`
+	ProtectedFromPromotion bool `json:"protected_from_promotion,omitempty"`
 	ProviderID string `json:"provider_id"`
 	Phone string `json:"phone"`
 	Email string `json:"email,omitempty"`
