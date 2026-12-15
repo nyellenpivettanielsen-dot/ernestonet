@@ -52,7 +52,9 @@ Não é necessário enviar os arquivos individualmente pelo WinBox.
 
 - Confere se o equipamento é E50UG e se está usando RouterOS 7.x.
 - Confere se o volume USB está montado e possui espaço mínimo.
-- Baixa por HTTPS validado os scripts RouterOS e os arquivos estáticos do portal, incluindo `alogin.html`, `api.json` e o orquestrador.\n- Importa o orquestrador automaticamente para executar o preflight sem alterar a rede ou os serviços.\n- Salva `INSTALL-STATE.txt` com o resultado e as contagens de configuração.
+- Baixa por HTTPS validado os scripts RouterOS e os arquivos estáticos do portal, incluindo `alogin.html`, `api.json` e o orquestrador.
+- Importa o orquestrador automaticamente para executar o preflight sem alterar a rede ou os serviços.
+- Salva `INSTALL-STATE.txt` com o resultado e as contagens de configuração.
 - Organiza os arquivos em uma pasta de preparação própria.
 - Protege arquivos fora dessa pasta e interrompe se encontrar uma pasta preexistente sem o marcador de propriedade do instalador.
 
