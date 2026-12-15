@@ -17,7 +17,7 @@ Atualizado em 15/12/2026 (código + diagnóstico físico informado pelo operador
 ## Simplificação da instalação
 
 - Criado `routeros/BOOTSTRAP-ONLINE.rsc` e `docs/ONE-COMMAND-INSTALL.md`: um comando no Terminal do WinBox baixa por HTTPS validado 37 arquivos RouterOS e do portal, incluindo `alogin.html`, `api.json` e o orquestrador. Ao final, importa o orquestrador automaticamente para executar somente o preflight seguro e salvar `INSTALL-STATE.txt`; não aplica configuração de rede/serviços nem apaga dados.
-- O bootstrap baixa arquivos operacionais de um commit fixo (`6915ed16cfd7f67f77cefdba606027fbb21e6aab`) para tornar o pacote reprodutível.
+- O bootstrap baixa arquivos operacionais de um commit fixo (`1f6e97f86508de94c080f7cd59e0d4fe22d595e5`) para tornar o pacote reprodutível.
 - `routeros/INSTALAR-ERNESTONET.rsc` agora é o ponto de entrada do orquestrador: valida o staging/alvo, coleta contagens de configuração, classifica rede existente versus candidata limpa e grava checkpoint persistente. Continua sendo somente preflight; ainda não aplica as fases de instalação.
 - Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
 - O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Agora permite preparar a LAN sem lease WAN: cria o DHCP client em `ether1`, continua com a LAN enquanto a WAN está desconectada e verifica conflito `192.168.88.0/24` se já houver lease. Se a WAN estiver offline, a verificação de conflito deverá ser repetida após conectá-la. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
