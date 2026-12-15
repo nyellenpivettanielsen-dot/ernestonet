@@ -274,3 +274,23 @@ func TestPrimaryOwnerRegistrationCreatesFreeRouterOSUser(t *testing.T) {
  if !ok || got.Role!="owner" || got.Disabled || got.RouterOSUserID!="*OWN" { t.Fatalf("owner account not provisioned: %+v", got) }
  if created["comment"]!="ErnestoNet owner free access" || created["disabled"]!="false" { t.Fatalf("owner Hotspot user not configured for free access: %+v", created) }
 }
+
+func TestUsernameLookupIsCaseInsensitiveUniqueAndLegacyPhoneIsTemporary(t *testing.T) {
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	first := account{Phone:"51999990001", Username:"ErnestoTeste", PasswordCipher:"cipher"}
+	if err := store.putAccount(first); err != nil { t.Fatal(err) }
+	got, ok := store.getAccountForLogin("ernestoteste")
+	if !ok || got.Phone != first.Phone || got.Username != "ErnestoTeste" { t.Fatalf("username lookup failed: %+v, %v", got, ok) }
+	if err := store.putAccount(account{Phone:"51999990002", Username:"ERNESTOTESTE", PasswordCipher:"cipher"}); err == nil {
+		t.Fatal("case-insensitive duplicate username must be rejected")
+	}
+	legacy := account{Phone:"51999990003", PasswordCipher:"cipher"}
+	if err := store.putAccount(legacy); err != nil { t.Fatal(err) }
+	if got, ok := store.getAccountForLogin(legacy.Phone); !ok || got.Phone != legacy.Phone {
+		t.Fatal("legacy account without username must remain accessible during migration")
+	}
+	if _, ok := store.getAccountForLogin("51999990001"); ok {
+		t.Fatal("phone fallback must not override an account that already has a username")
+	}
+}
