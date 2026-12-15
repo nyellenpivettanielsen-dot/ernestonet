@@ -49,7 +49,7 @@
 }
 
 :local networkClass "EXISTING_CONFIG_REQUIRES_REVIEW"
-:if ($ipCount = 0 && $bridgeCount = 0 && $dhcpServerCount = 0 && $filterCount = 0 && $natCount = 0) do={
+:if ($ipCount = 0 && $bridgeCount = 0 && $dhcpServerCount = 0 && $dhcpClientCount = 0 && $filterCount = 0 && $natCount = 0 && $hotspotCount = 0 && $containerCount = 0) do={
     :set networkClass "CLEAN_BASE_CANDIDATE"
 }
 
@@ -71,7 +71,7 @@
 :put ("Resultado: " . $result)
 :put ("Modelo: " . $model . " | RouterOS: " . $rosVersion . " | arquitetura: " . $architecture)
 :put ("Rede: " . $networkClass)
-:put ("IPs=" . $ipCount . " bridges=" . $bridgeCount . " DHCP servers=" . $dhcpServerCount)
+:put ("IPs=" . $ipCount . " bridges=" . $bridgeCount . " DHCP servers=" . $dhcpServerCount . " DHCP clients=" . $dhcpClientCount)
 :put ("Firewall filter=" . $filterCount . " NAT=" . $natCount . " Hotspot=" . $hotspotCount . " Containers=" . $containerCount)
 :put ("Armazenamento: " . $diskState)
 :put ("Checkpoint salvo em: " . $statePath)
