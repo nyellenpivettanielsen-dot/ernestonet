@@ -21,7 +21,18 @@ Configure via RouterOS envlist, sem colocar segredos em scripts públicos:
 - `ROUTEROS_PASSWORD=<segredo exclusivo do usuário REST>`
 - `ROUTEROS_CA_FILE=/run/secrets/router-ca.crt` (quando a CA não estiver no bundle do sistema)
 
-Monte o certificado e a chave do painel como volumes somente leitura. A imagem roda como UID/GID 65532, não grava configuração em disco e mantém sessões apenas em memória.
+Monte o certificado e a chave do painel como volumes somente leitura e garanta que sejam legíveis pelo UID/GID 65532. A imagem não grava configuração em disco e mantém sessões apenas em memória.
+
+## Usuário REST somente leitura
+
+O usuário de integração deve ter apenas as políticas `read,api,rest-api`; não use os grupos padrão `full` ou `write` e não conceda `sensitive`. Exemplo conceitual (substitua os nomes e o IP de origem pelo IP real do veth do Container, e crie uma senha exclusiva fora do repositório):
+
+```routeros
+/user/group/add name=ernestonet-read policy=read,api,rest-api
+/user/add name=ernestonet-ro group=ernestonet-read password="SENHA_UNICA_FORTE" address=IP_DO_CONTAINER/32
+```
+
+Antes de executar, confira se o grupo/usuário já existem e se o RouterOS aceita a sintaxe na versão instalada. Restrinja também o serviço `www-ssl` para a origem do Container e mantenha TLS com certificado confiável. Não habilite `www` HTTP.
 
 ## Rede
 
