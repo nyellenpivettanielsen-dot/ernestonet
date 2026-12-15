@@ -34,7 +34,7 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"))
 	if err!=nil{t.Fatal(err)}
 	a:=&app{router:router,vault:vault,store:store,deviceLimiter:newRateLimiter(20,time.Minute)}
-	registerBody,_:=json.Marshal(registerAccountRequest{Name:"Cliente de Teste",Phone:"51999998888",Email:"cliente@example.com",Password:"password-123"})
+	registerBody,_:=json.Marshal(registerAccountRequest{Name:"Cliente de Teste",Username:"cliente.teste",Phone:"51999998888",Email:"cliente@example.com",Password:"password-123"})
 	req:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/register",bytes.NewReader(registerBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec:=httptest.NewRecorder()
@@ -42,14 +42,14 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	if rec.Code!=http.StatusCreated{t.Fatalf("register status=%d body=%s",rec.Code,rec.Body.String())}
 	acct,ok:=store.getAccount("51999998888")
 	if !ok||acct.Name!="Cliente de Teste"||!acct.Disabled||!acct.ExpiresAt.IsZero(){t.Fatalf("new account must not receive internet entitlement: %+v",acct)}
-	duplicateEmail,_:=json.Marshal(registerAccountRequest{Name:"Outra Pessoa",Phone:"51999997777",Email:"CLIENTE@example.com",Password:"password-456"})
+	duplicateEmail,_:=json.Marshal(registerAccountRequest{Name:"Outra Pessoa",Username:"outra.pessoa",Phone:"51999997777",Email:"CLIENTE@example.com",Password:"password-456"})
 	duplicateReq:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/register",bytes.NewReader(duplicateEmail))
 	duplicateReq.RemoteAddr="192.0.2.11:12345"
 	duplicateRec:=httptest.NewRecorder()
 	a.registerAccount(duplicateRec,duplicateReq)
 	if duplicateRec.Code!=http.StatusConflict { t.Fatalf("duplicate email status=%d body=%s",duplicateRec.Code,duplicateRec.Body.String()) }
 
-	loginBody,_:=json.Marshal(map[string]string{"phone":"51999998888","password":"password-123"})
+	loginBody,_:=json.Marshal(map[string]string{"username":"cliente.teste","password":"password-123"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec=httptest.NewRecorder()
@@ -59,7 +59,7 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	if err:=json.Unmarshal(rec.Body.Bytes(),&dashboard);err!=nil{t.Fatal(err)}
 	if dashboard["status"]!="no_plan"{t.Fatalf("new account dashboard status=%v",dashboard["status"])}
 	if dashboard["name"]!="Cliente de Teste"{t.Fatalf("dashboard name=%v",dashboard["name"])}
-	loginBody,_=json.Marshal(map[string]string{"phone":"51999998888","password":"incorrect-password"})
+	loginBody,_=json.Marshal(map[string]string{"username":"cliente.teste","password":"incorrect-password"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec=httptest.NewRecorder()
@@ -265,7 +265,7 @@ func TestPrimaryOwnerRegistrationCreatesFreeRouterOSUser(t *testing.T) {
  if err != nil { t.Fatal(err) }
  ownerPhone := "55599990000"
  a := &app{router:router, vault:vault, store:store, ownerPhone:ownerPhone, profile:"plano-30d", deviceLimiter:newRateLimiter(20,time.Minute)}
- body, _ := json.Marshal(registerAccountRequest{Name:"Proprietária",Phone:ownerPhone,Email:"owner@example.com",Password:"owner-password"})
+ body, _ := json.Marshal(registerAccountRequest{Name:"Proprietária",Username:"proprietaria",Phone:ownerPhone,Email:"owner@example.com",Password:"owner-password"})
  req := httptest.NewRequest(http.MethodPost, "https://portal.example/api/v1/accounts/register", bytes.NewReader(body))
  rec := httptest.NewRecorder()
  a.registerAccount(rec, req)
@@ -273,4 +273,49 @@ func TestPrimaryOwnerRegistrationCreatesFreeRouterOSUser(t *testing.T) {
  got, ok := store.getAccount(ownerPhone)
  if !ok || got.Role!="owner" || got.Disabled || got.RouterOSUserID!="*OWN" { t.Fatalf("owner account not provisioned: %+v", got) }
  if created["comment"]!="ErnestoNet owner free access" || created["disabled"]!="false" { t.Fatalf("owner Hotspot user not configured for free access: %+v", created) }
+}
+
+func TestUsernameLookupIsCaseInsensitiveUniqueAndLegacyPhoneIsTemporary(t *testing.T) {
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	first := account{Phone:"51999990001", Username:"ErnestoTeste", PasswordCipher:"cipher"}
+	if err := store.putAccount(first); err != nil { t.Fatal(err) }
+	got, ok := store.getAccountForLogin("ernestoteste")
+	if !ok || got.Phone != first.Phone || got.Username != "ErnestoTeste" { t.Fatalf("username lookup failed: %+v, %v", got, ok) }
+	if err := store.putAccount(account{Phone:"51999990002", Username:"ERNESTOTESTE", PasswordCipher:"cipher"}); err == nil {
+		t.Fatal("case-insensitive duplicate username must be rejected")
+	}
+	legacy := account{Phone:"51999990003", PasswordCipher:"cipher"}
+	if err := store.putAccount(legacy); err != nil { t.Fatal(err) }
+	if got, ok := store.getAccountForLogin(legacy.Phone); !ok || got.Phone != legacy.Phone {
+		t.Fatal("legacy account without username must remain accessible during migration")
+	}
+	if _, ok := store.getAccountForLogin("51999990001"); ok {
+		t.Fatal("phone fallback must not override an account that already has a username")
+	}
+}
+
+func TestLegacyAccountCanClaimUsernameOnceWithPassword(t *testing.T) {
+	vault, err := newPasswordVault("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	if err != nil { t.Fatal(err) }
+	cipher, err := vault.seal("legacy-password")
+	if err != nil { t.Fatal(err) }
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	legacy := account{Phone:"51999990004", PasswordCipher:cipher, Disabled:true}
+	if err := store.putAccount(legacy); err != nil { t.Fatal(err) }
+	a := &app{store:store, vault:vault, deviceLimiter:newRateLimiter(20,time.Minute)}
+	body, _ := json.Marshal(setAccountUsernameRequest{Phone:legacy.Phone, Username:"cliente.migrado", Password:"legacy-password"})
+	req := httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/username",bytes.NewReader(body))
+	req.RemoteAddr="192.0.2.30:12345"
+	rec := httptest.NewRecorder()
+	a.setAccountUsername(rec,req)
+	if rec.Code!=http.StatusOK { t.Fatalf("claim status=%d body=%s",rec.Code,rec.Body.String()) }
+	got,ok:=store.getAccountForLogin("CLIENTE.MIGRADO")
+	if !ok || got.Phone!=legacy.Phone { t.Fatalf("username was not persisted: %+v",got) }
+	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/username",bytes.NewReader(body))
+	req.RemoteAddr="192.0.2.30:12345"
+	rec=httptest.NewRecorder()
+	a.setAccountUsername(rec,req)
+	if rec.Code!=http.StatusConflict { t.Fatalf("second claim should be rejected, got %d: %s",rec.Code,rec.Body.String()) }
 }
