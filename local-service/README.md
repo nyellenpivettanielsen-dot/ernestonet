@@ -7,7 +7,8 @@ Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, 
 ## Funcionalidades no código
 
 - Plano inicial de R$ 15,00 por 30 dias corridos; o administrador altera o preço pelo painel e o valor fica persistido no `state.json`.
-- Cadastro obrigatório com nome completo, telefone, e-mail e senha; cadastro não libera internet.
+- Cadastro obrigatório com nome de usuário único, nome completo, telefone, e-mail e senha; cadastro não libera internet.
+- Login de clientes e administradores por nome de usuário. O telefone permanece como contato e identificador técnico do Hotspot; contas antigas sem username têm compatibilidade temporária por telefone até migração.
 - Até três MACs persistentes por conta e até três sessões simultâneas; o MAC e o IP vêm da sessão ativa observada no RouterOS.
 - Painel do cliente com validade, tempo restante e aparelhos; painel administrativo com clientes, pagamentos e sessões atuais.
 - Identificação do dispositivo por nome escolhido pelo cliente ou hostname DHCP real. Se o RouterOS não fornecer nome, o painel informa que não foi identificado; nunca inventa fabricante/modelo.
@@ -45,7 +46,8 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `DATA_FILE`: padrão `/var/lib/hotspot/state.json`.
 - `LISTEN_ADDR`: API local em `:8443`.
 - `INFINITEPAY_WEBHOOK_URL`: opcional; padrão `PORTAL_ORIGIN:8444/api/v1/webhooks/infinitepay`. Deve ser HTTPS público e encaminhado ao listener isolado.
-- `ADMIN_OWNER_PHONE`: telefone normalizado da conta principal cadastrada no portal; obrigatório para inicializar o serviço e atribuir o papel owner.
+- `ADMIN_OWNER_PHONE`: telefone normalizado da conta principal cadastrada no portal; continua obrigatório enquanto o RouterOS usa esse valor como usuário técnico do Hotspot.
+- `ADMIN_OWNER_USERNAME`: nome de usuário da conta proprietária para login no portal e painel; defina localmente, sem colocar senha no Git.
 - `ADMIN_ALLOWED_CIDRS`: lista opcional de IPs/CIDRs administrativos. Se vazia, a proteção depende obrigatoriamente do firewall/VPN; não exponha a porta 8443 à WAN.
 
 ## Rotas
@@ -73,7 +75,7 @@ A imagem é `scratch`, binário estático e CA bundle; sem shell ou gerenciador 
 - E50UG/EN7562CT aceita imagens arm32v5.
 - A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston ext4/USB 2.0 atual ainda precisa de testes de desempenho e estabilidade.
 - O serviço Container usa REST com permissões amplas de escrita; restringir por IP, firewall e certificado.
-- `ADMIN_OWNER_PHONE` deve estar configurado e corresponder à conta principal cadastrada. Sem essa variável o serviço encerra na inicialização.
+- `ADMIN_OWNER_PHONE` deve corresponder à conta proprietária. Quando `ADMIN_OWNER_USERNAME` estiver definido, o nome de usuário armazenado também deve corresponder.
 - O JSON local usa gravação atômica, mas não é banco transacional multi-arquivo.
 - O webhook InfinitePay depende de conectividade pública de entrada; CGNAT impede esse caminho.
 - Nenhum teste automatizado substitui teste real do E50UG, certificados, operadora, DHCP, Hotspot, pagamento e restauração USB.
