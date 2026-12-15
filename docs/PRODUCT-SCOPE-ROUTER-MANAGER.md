@@ -20,7 +20,7 @@ O runtime antigo de captive portal/pagamentos permanece temporariamente no repos
 
 O módulo independente `router-manager/` inicia sem telefone do proprietário, gateway de pagamento ou cadastro de assinantes. Inclui painel HTTPS, sessões seguras com cookies protegidos, token CSRF para métodos não seguros, bloqueio temporário após falhas de login, allowlist de CIDRs privados, cliente REST com validação TLS e prefixo `/rest`, diagnóstico com propriedades explicitamente permitidas e preflight RouterOS somente leitura. Há Dockerfile ARM32/v5 e build de artefato no CI, ainda sem instalador RouterOS.
 
-A entrega continua **somente leitura**. O login por sessão foi implementado, mas ainda não há gerenciamento de escrita, backup, restauração, instalador ou homologação física. As credenciais ainda são configuradas por ambiente; o provisionamento inicial e a gestão multiusuário não existem.
+A entrega continua sem alterações de configuração. O login por sessão e uma exportação textual `.rsc` temporária foram implementados; ainda não há backup binário, restauração, auditoria persistente, instalador ou homologação física. As credenciais ainda são configuradas por ambiente; o provisionamento inicial e a gestão multiusuário não existem.
 
 ## Escopo funcional do produto
 
@@ -60,7 +60,8 @@ Não presumir WAN DHCP, bridge LAN, endereços IP, interfaces livres, reset de f
 - [x] Sessões seguras, CSRF e rate limit em memória.
 - [ ] Provisionamento inicial e gestão de usuários.
 - [ ] Testes de integração com RouterOS real (testes REST com servidor HTTPS simulado já existem).
-- [ ] Backup/export, verificação, restauração e rollback testados.
+- [x] Exportação textual `.rsc` com credencial temporária, leitura em blocos e remoção do arquivo temporário.
+- [ ] Backup binário, verificação, restauração e rollback testados.
 - [ ] Operações de escrita tipadas, confirmadas e auditadas.
 - [x] Preflight RouterOS somente leitura e validador CI.
 - [x] Dockerfile e build de imagem ARM32/v5 em CI.
