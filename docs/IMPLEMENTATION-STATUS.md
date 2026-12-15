@@ -7,7 +7,7 @@
 - Plano inicial R$ 15,00 por 30 dias corridos, preço persistente e editável pelo owner.
 - Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
 - Sem limite artificial de banda ou franquia de dados.
-- Cadastro com nome completo, telefone, e-mail e senha; telefone e e-mail duplicados são recusados, com comparação de e-mail sem diferenciar maiúsculas/minúsculas.
+- Cadastro com nome de usuário único, nome completo, telefone, e-mail e senha; username, telefone e e-mail duplicados são recusados. Login novo por username; compatibilidade temporária de telefone para contas antigas sem username.
 - Janela temporária de 10 minutos por MAC para concluir pagamento; não é plano gratuito.
 - Acesso pago somente após confirmação server-side do gateway.
 - Mercado Pago e InfinitePay implementados como provedores distintos.
@@ -25,7 +25,7 @@
 - Até três MACs persistentes por conta; backend valida usuário, IP e MAC contra sessão ativa RouterOS e desconecta o quarto dispositivo.
 - Login persistente: MAC-cookie do RouterOS após o primeiro login válido; reconexões ao mesmo Wi-Fi autenticam sem redigitar telefone/senha. Cookie limitado a 30 dias e revogado ao vencer/bloquear a conta ou remover o aparelho. Aparelhos que já estavam conectados precisam de um login normal único após ativar o recurso.
 - Painel administrativo com clientes, pagamentos, sessões, hostname DHCP quando disponível, bloqueio/liberação, alteração de preço e gestão de papéis.
-- Conta owner identificada por ADMIN_OWNER_PHONE; admin promovido tem acesso gratuito, mas não altera preço nem credenciais.
+- Conta owner identificada tecnicamente por ADMIN_OWNER_PHONE e, para autenticação humana, por ADMIN_OWNER_USERNAME; admin promovido tem acesso gratuito, mas não altera preço nem credenciais.
 - CI automatiza sintaxe JS, testes Go com race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
 - Hardening HTTP: limites explícitos de 16 KiB para headers nos listeners HTTPS 8443 e 8444.
 - Cadastro: unicidade de e-mail implementada no armazenamento local, com teste automatizado de duplicidade case-insensitive.
