@@ -27,6 +27,10 @@ Atualizado em 15/12/2026 (código + diagnóstico físico informado pelo operador
 - README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
 - **Instalação automática completa em um único comando ainda não implementada.** A próxima entrega deve implementar etapas idempotentes com retomada, mas só após validação da sintaxe RouterOS e da segurança de cada módulo.
 
+## Padrão de conta principal solicitado
+
+- Requisito de configuração: o nome de usuário da conta proprietária/administradora principal deve ser **`ernesto`**. O assistente de instalação deverá criar ou reservar esse usuário e solicitar a definição/alteração da senha de forma privada. Não gravar senha padrão universal, senha real ou segredo no repositório público. A conta owner deve continuar vinculada ao mecanismo `ADMIN_OWNER_PHONE` exigido pelo serviço até que a implementação seja alterada e testada para suportar username como identificador primário.
+
 ## Diagnóstico físico atualizado — 15/12/2026
 
 Coleta feita no E50UG com RouterOS 7.24.8:
@@ -38,8 +42,10 @@ Coleta feita no E50UG com RouterOS 7.24.8:
 - Rede privada `br-pix`/`veth-pix` configurada em `172.31.255.0/29`; o VETH está inativo enquanto o Container permanece parado.
 - CA REST interna aparece confiável; certificado de servidor tem SAN IP `172.31.255.1`. Falta verificar o serviço `www-ssl`, o certificado efetivamente associado e a validação TLS pelo Container.
 - Certificado ACME público cobre `hme0b2p34as.sn.mynetname.net`, mas `PORTAL_ORIGIN` está definido como `https://login.ernestonet.local`; corrigir a divergência de hostname/SAN antes da ativação.
-- DNS sem servidores configurados/recebidos na saída apresentada e nenhuma rota padrão visível na tabela de rotas apresentada. DHCP client ainda precisa ser verificado.
-- `ether1` está incluída na bridge LAN `bridge`, diferente da topologia planejada WAN em `ether1`. Não alterar remotamente sem preservar o acesso administrativo.
+- DHCP client `client1` está associado à bridge `bridge` e permanece `searching...`; não há lease WAN. DNS não mostra servidores estáticos ou dinâmicos, e a tabela de rotas apresentada não contém rota padrão ativa.
+- IP `192.168.88.1/24` da bridge está desabilitado; a bridge `bridge` contém `ether1` junto com `ether2`–`ether5`. A topologia atual não fornece WAN DHCP funcional na coleta.
+- `ether1` está incluída na bridge `bridge`, e o DHCP client está rodando sobre essa bridge, mas sem lease. A topologia planejada é WAN DHCP em `ether1` separada da LAN `ether2`–`ether5`. Não alterar remotamente sem preservar o acesso administrativo.
+- `www-ssl` está habilitado na porta 443 com certificado `ernestonet-rest-server`, limitado a `172.31.255.2/32`; serviço `www` HTTP porta 80 também aparece habilitado sem restrição de origem na saída. O grupo `hotspot-pix-rest` possui `read,write,api,rest-api` e não possui políticas administrativas como `!sensitive`? A coleta mostra `!sensitive`; revisar o princípio do menor privilégio. Firewall permite explicitamente `172.31.255.2` para `172.31.255.1:443`, e o NAT possui masquerade para a lista WAN, mas a lista WAN/saída ainda depende de corrigir a topologia.
 - `DATA_ENCRYPTION_KEY` vazia: o comportamento documentado do serviço é gerar e persistir chave em `state.json.key`; preservar esse arquivo junto com `state.json`. Não concluir falha apenas pelo valor vazio.
 - A passphrase TLS foi exposta na saída enviada; rotacionar o segredo no equipamento e evitar copiá-lo para issues, logs ou Git.
 
@@ -61,6 +67,9 @@ Os itens acima são observações, não homologação. Nenhum teste de rede, TLS
 ## Ainda não comprovado no E50UG físico
 
 - Sintaxe de todos os comandos do módulo de rede na versão RouterOS instalada.
+- Obtenção de lease DHCP na WAN, rota padrão, DNS funcional e saída para internet.
+- Separação segura de `ether1` (WAN) da bridge LAN e recuperação de acesso WinBox.
+- Login owner com username `ernesto` e fluxo de senha privada no assistente.
 - Device Mode e confirmação física.
 - Adequação da NAND/USB (espaço, I/O/IOPS, estabilidade e persistência).
 - WAN DHCP real, bridge, DHCP, NAT e firewall.
