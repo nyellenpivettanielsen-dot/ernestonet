@@ -38,7 +38,7 @@ Execute os scripts abaixo, nesta ordem, a partir de usb1-part1/ernestonet/script
 2. `09-rest-certificate-template.rsc` — cria CA interna e certificado HTTPS do REST RouterOS; exporta somente router-ca.crt.
 3. `12-public-acme-certificate-template.rsc` — reutiliza o certificado IP Cloud existente; só solicita novo ACME se não houver um para o DNS.
 4. `13-hotspot-https-profile-template.rsc` — associa o certificado IP Cloud ao perfil Hotspot.
-5. `14-export-api-cert-template.rsc` — exporta `api.crt/api.key` para o Container. A renovação automática diária ainda não está homologada: após renovação do certificado IP Cloud, baixe/edite/importa novamente o template 14 e reinicie o Container. Não use o template 15 atual; ele espera um arquivo `refresh-api-cert.rsc` que ainda não é gerado pelo fluxo.
+5. `14-export-api-cert-template.rsc` — exporta `api.crt/api.key` para o Container. A renovação automática diária ainda não está homologada: após renovação do certificado IP Cloud, baixe, edite e importe novamente o template 14 e reinicie o Container. Não use o template 15 atual; ele espera um arquivo `refresh-api-cert.rsc` que ainda não é gerado pelo fluxo.
 6. `17-hotspot-html-directory-template.rsc` — baixa automaticamente todas as páginas, CSS e JavaScript do portal para usb1-part1/ernestonet/portal.
 7. `01-hotspot-profile.rsc` — cria o perfil plano-30d, com até três sessões, sem rate-limit e com MAC-cookie persistente de 30 dias.
 
