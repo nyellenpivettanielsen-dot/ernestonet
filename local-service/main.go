@@ -90,6 +90,21 @@ func main() {
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
 
+	bootstrapCtx, bootstrapCancel := context.WithTimeout(context.Background(), 20*time.Second)
+	if err := ensureOwnerAccount(bootstrapCtx, router, vault, store, ownerPhone, ownerUsername, os.Getenv("BOOTSTRAP_OWNER_PASSWORD"), envOr("HOTSPOT_PROFILE", "plano-30d")); err != nil {
+		bootstrapCancel()
+		log.Fatalf("bootstrap owner account: %v", err)
+	}
+	bootstrapCancel()
+	testPhone := normalizePhone(os.Getenv("BOOTSTRAP_TEST_PHONE"))
+	testEmail := strings.TrimSpace(os.Getenv("BOOTSTRAP_TEST_EMAIL"))
+	testPassword := os.Getenv("BOOTSTRAP_TEST_PASSWORD")
+	if testPhone != "" || testEmail != "" || testPassword != "" {
+		if err := ensureTestAccount(vault, store, envOr("BOOTSTRAP_TEST_USERNAME", "Ernestoteste"), testPhone, testEmail, testPassword, ownerPhone); err != nil {
+			log.Fatalf("bootstrap test account: %v", err)
+		}
+	}
+
 	if ownerAcct, ok := store.getAccount(ownerPhone); ok {
 		if ownerAcct.Role != "owner" { log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment") }
 		if ownerUsername != "" && ownerAcct.Username != "" && normalizeUsername(ownerAcct.Username) != ownerUsername { log.Fatal("stored owner username differs from ADMIN_OWNER_USERNAME; migrate it deliberately before startup") }
