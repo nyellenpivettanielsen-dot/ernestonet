@@ -63,17 +63,17 @@ $(endif)
 </form><div id="register-result" class="notice" aria-live="polite"></div>
 </section>
 <section id="pix-panel" class="panel">
-<p class="help">Plano de 30 dias por <strong id="plan-price-label">R$ 15,00</strong>. Use o mesmo nome de usuário e senha do seu cadastro.</p>
+<p class="help">Plano de 30 dias por <strong id="plan-price-label">R$ 15,00</strong>. Use seu telefone ou nome de usuário e a senha do cadastro.</p>
 <form id="pix-form">
-<label class="field-label" for="pix-username">Nome de usuário</label><input class="field" id="pix-username" name="username" type="text" autocomplete="username" required>
+<label class="field-label" for="pix-username">Telefone ou nome de usuário</label><input class="field" id="pix-username" name="username" type="text" placeholder="DDD + telefone ou nome de usuário" autocomplete="username" required>
 <label id="pix-cpf-label" class="field-label" for="pix-cpf">CPF (necessário no Mercado Pago)</label><input class="field" id="pix-cpf" name="cpf" type="text" inputmode="numeric" placeholder="Somente números" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g, '')" minlength="11" maxlength="11">
 <label class="field-label" for="pix-email">E-mail</label><input class="field" id="pix-email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="email" required>
 <label class="field-label" for="pix-password">Senha da conta</label><input class="field" id="pix-password" name="password" type="password" placeholder="Sua senha cadastrada" autocomplete="current-password" minlength="8" maxlength="72" required>
 <button class="submit" id="pix-submit" type="submit" disabled>PIX ainda não configurado</button>
 </form>
-<div class="notice"><strong>Já gerou um PIX?</strong> Recupere a cobrança com o mesmo nome de usuário e senha.</div>
+<div class="notice"><strong>Já gerou um PIX?</strong> Recupere a cobrança com seu telefone ou nome de usuário e a mesma senha.</div>
 <form id="pix-recover-form">
-<label class="field-label" for="pix-recover-username">Nome de usuário</label><input class="field" id="pix-recover-username" name="username" type="text" autocomplete="username" required>
+<label class="field-label" for="pix-recover-username">Telefone ou nome de usuário</label><input class="field" id="pix-recover-username" name="username" type="text" placeholder="DDD + telefone ou nome de usuário" autocomplete="username" required>
 <label class="field-label" for="pix-recover-password">Senha</label><input class="field" id="pix-recover-password" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" minlength="8" maxlength="72" required>
 <button class="submit" id="pix-recover-submit" type="submit" disabled>Recuperar PIX</button>
 </form>
