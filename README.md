@@ -31,22 +31,38 @@ O objetivo do projeto é oferecer uma instalação assistida por **um único com
 
 Não execute em outro modelo ou versão sem adaptar e validar o instalador.
 
-### Etapa 1 — iniciar sem copiar comandos
+### Etapa 1A — executar pelo Terminal (um único bloco)
+
+Este é o método indicado se você prefere usar o Terminal do WinBox:
+
+1. Conecte o computador ao MikroTik pela rede local e abra o **WinBox**.
+2. Entre em **New Terminal**.
+3. Confirme que o roteador tem internet, DNS e relógio corretos e que o USB aparece montado como `usb1-part1`.
+4. Copie o bloco abaixo inteiro, cole uma única vez no Terminal e pressione **Enter**:
+
+```routeros
+/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
+```
+
+5. Aguarde o download e a execução terminarem. Não feche o WinBox durante o processo.
+6. Confira as mensagens no Terminal e abra **Files** para localizar `usb1-part1/ernestonet-installer-01d891f/INSTALL-STATE.txt`.
+
+**O que esperar:** este comando baixa os arquivos e executa somente o diagnóstico/preflight. Ele não instala toda a rede, Hotspot, Container, certificados, VPN ou pagamentos. Se o download falhar, não tente importar um arquivo incompleto; corrija primeiro internet, DNS, relógio/NTP ou certificados confiáveis. Mantenha `check-certificate=yes`.
+
+### Etapa 1B — iniciar sem copiar comandos (SFTP)
+
+Se preferir não usar o Terminal:
 
 1. No WinBox, abra **IP > Services** e confirme que SSH está habilitado e restrito à LAN.
 2. No computador, abra WinSCP e conecte por **SFTP**, porta 22, usando o IP LAN e suas credenciais do MikroTik.
 3. Envie o arquivo [ERNESTONET-INSTALADOR.auto.rsc](routeros/ERNESTONET-INSTALADOR.auto.rsc) para a raiz de arquivos do MikroTik, mantendo o nome exato.
-4. O RouterOS executará o arquivo automaticamente após o upload SFTP. Confira ERNESTONET-INSTALADOR.auto.log em **Files**.
-
-Não é necessário abrir o Terminal nem colar comandos.
+4. O RouterOS executará o arquivo automaticamente após o upload. Confira ERNESTONET-INSTALADOR.auto.log em **Files**.
 
 O lançador automático baixa o bootstrap por HTTPS com validação de certificado. O bootstrap verifica o modelo, a versão, o USB e o espaço livre; depois baixa os arquivos de instalação e do portal para:
 
 ```text
 usb1-part1/ernestonet-installer-01d891f/
 ```
-
-Não é necessário enviar os arquivos individualmente pelo WinBox.
 
 ### O que essa etapa faz automaticamente
 
