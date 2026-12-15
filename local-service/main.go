@@ -658,13 +658,19 @@ func (a *app) recoverPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
-	identifier:=normalizeUsername(req.Username); if identifier=="" { identifier=normalizePhone(req.Phone) }
-	acct, acctOK := a.store.getAccountForLogin(identifier)
-	if !acctOK || len(req.Password) < 8 || len(req.Password) > 72 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"telefone ou senha inválidos"})
-		return
+	var acct account
+	accountExists := false
+	phone := ""
+	if strings.TrimSpace(req.Username) != "" {
+		acct, accountExists = a.store.getAccountForLogin(req.Username)
+		if !accountExists { writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"usuário ou senha não conferem"}); return }
+		phone = acct.Phone
+	} else {
+		phone = normalizePhone(req.Phone)
+		if len(phone) < 10 || len(phone) > 13 { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"identificação da conta inválida"}); return }
+		acct, accountExists = a.store.getAccount(phone)
 	}
-	phone:=acct.Phone
+	if len(req.Password) < 8 || len(req.Password) > 72 { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"senha inválida"}); return }
 	if !a.recoverPhoneLimiter.allow(phone) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error":"muitas tentativas para este telefone; aguarde 15 minutos"})
 		return
@@ -677,7 +683,7 @@ func (a *app) recoverPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	passwordCipher := o.PasswordCipher
-	if acct, ok := a.store.getAccount(phone); ok && acct.PasswordCipher != "" {
+	if accountExists && acct.PasswordCipher != "" {
 		passwordCipher = acct.PasswordCipher
 		if o.Status == "approved" && o.Provisioned && !acct.ExpiresAt.After(time.Now().UTC()) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error":"não há cobrança ativa para esse telefone; faça uma nova compra se o acesso venceu"})
