@@ -20,11 +20,11 @@ Atualizado em 15/12/2026 (código + diagnóstico físico informado pelo operador
 - O bootstrap baixa arquivos operacionais de um commit fixo (`6915ed16cfd7f67f77cefdba606027fbb21e6aab`) para tornar o pacote reprodutível.
 - `routeros/INSTALAR-ERNESTONET.rsc` agora é o ponto de entrada do orquestrador: valida o staging/alvo, coleta contagens de configuração, classifica rede existente versus candidata limpa e grava checkpoint persistente. Continua sendo somente preflight; ainda não aplica as fases de instalação.
 - Criado `routeros/modules/01-rede-base-limpa.rsc`, primeiro módulo interno para a topologia definida: WAN DHCP em ether1 e LAN ether2–ether5 em bridge.
-- O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Foi acrescentado preflight: aguarda lease DHCP da WAN e aborta antes de criar a LAN se não houver lease ou se a WAN estiver em `192.168.88.0/24`. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
+- O módulo de rede exige configuração limpa, configura DHCP/DNS/NAT e firewall básico e restringe administração IP à LAN. Agora permite preparar a LAN sem lease WAN: cria o DHCP client em `ether1`, continua com a LAN enquanto a WAN está desconectada e verifica conflito `192.168.88.0/24` se já houver lease. Se a WAN estiver offline, a verificação de conflito deverá ser repetida após conectá-la. Ele ainda não está integrado ao arquivo de entrada e não foi executado em hardware.
 - O template 17 agora consulta o filesystem do disco com `/disk get ... fs`, em vez de presumir que `fs` pode ser usado como filtro em `/disk find`; interrompe antes de alterar o perfil se o volume não for ext4.
 - O validador estático de paths foi ampliado para verificar esses dois contratos de segurança; ele não é um parser RouterOS.
 - Corrigida a divergência de diretórios: os templates 09, 14, 15, 16, 17 e 18 agora apontam para `usb1-part1/ernestonet` e suas subpastas persistentes. Isso corrige a inconsistência anterior entre NAND e USB; ainda requer validação de sintaxe e execução no RouterOS.
-- README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
+- README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo. A preparação de rede pode ocorrer offline, mas o bootstrap que baixa os arquivos do GitHub continua exigindo internet em algum momento.
 - **Instalação automática completa em um único comando ainda não implementada.** A próxima entrega deve implementar etapas idempotentes com retomada, mas só após validação da sintaxe RouterOS e da segurança de cada módulo.
 
 ## Padrão de conta principal solicitado
