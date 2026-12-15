@@ -36,7 +36,7 @@ Execute os scripts abaixo, nesta ordem, a partir de usb1-part1/ernestonet/script
 2. `09-rest-certificate-template.rsc` — cria CA interna e certificado HTTPS do REST RouterOS; exporta somente router-ca.crt.
 3. `12-public-acme-certificate-template.rsc` — reutiliza o certificado IP Cloud existente; só solicita novo ACME se não houver um para o DNS.
 4. `13-hotspot-https-profile-template.rsc` — associa o certificado IP Cloud ao perfil Hotspot.
-5. `14-export-api-cert-template.rsc` — exporta api.crt/api.key para o Container e agenda renovação diária se o device-mode permitir scheduler.
+5. `14-export-api-cert-template.rsc` — exporta `api.crt/api.key` para o Container. A renovação automática diária ainda não está homologada: após renovação do certificado IP Cloud, baixe/edite/importa novamente o template 14 e reinicie o Container. Não use o template 15 atual; ele espera um arquivo `refresh-api-cert.rsc` que ainda não é gerado pelo fluxo.
 6. `17-hotspot-html-directory-template.rsc` — baixa automaticamente todas as páginas, CSS e JavaScript do portal para usb1-part1/ernestonet/portal.
 7. `01-hotspot-profile.rsc` — cria o perfil plano-30d, com até três sessões, sem rate-limit e com MAC-cookie persistente de 30 dias.
 
@@ -54,7 +54,7 @@ Após o primeiro login válido de um aparelho pago, o RouterOS grava um MAC-cook
    - Nunca envie o arquivo editado com segredos para GitHub.
 9. Importe `18-create-local-container-template.rsc`. Ele cria o usuário REST dedicado, restringe www-ssl ao IP 172.31.255.2/32, desativa serviços HTTP/API desnecessários, cria envlist/mounts e configura o Container existente. O bootstrap cria o owner gratuito `ernestogm` e a conta cliente `Ernestoteste`, que começa bloqueada/sem plano e só recebe acesso após pagamento confirmado. O usuário REST precisa de write por limitação de permissões do RouterOS; o risco é reduzido pelo /32, HTTPS e firewall.
 10. Importe `19-start-local-container-template.rsc`. Confirme status running e teste /healthz e /admin/login pela LAN/VPN. Confirme no painel que owner e Ernestoteste existem, que o teste está como cliente pagante e que nenhuma cobrança real foi criada.
-11. Depois da confirmação, importe `28-remove-bootstrap-secrets.rsc` para remover as senhas de bootstrap do envlist do RouterOS. As contas e as senhas cifradas permanecem no banco local; não apague DATA_ENCRYPTION_KEY nem state.json.key.
+11. Depois da confirmação, importe `28-remove-bootstrap-secrets.rsc` para remover as variáveis temporárias de bootstrap do envlist e apagar as cópias locais editadas dos templates 18 e 14, que podem conter senhas/chaves. As contas e as senhas cifradas permanecem no banco local; não apague DATA_ENCRYPTION_KEY nem state.json.key.
 12. Edite `24-wireguard-admin-template.rsc` com a chave pública do celular e importe. A chave privada fica somente no celular.
 13. Importe `25-existing-network-api-forwarding.rsc`. Ele configura DNS local/DHCP, NAT LAN/VPN para a API local 8443, REST interno e Walled Garden sem recriar a rede.
 14. Importe `03-walled-garden-mercadopago.rsc` para liberar somente domínios de checkout Mercado Pago/InfinitePay.
