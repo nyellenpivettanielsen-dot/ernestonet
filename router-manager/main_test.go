@@ -3,7 +3,7 @@ package main
 import "testing"
 
 func TestParseNetworksRejectsOpenAccess(t *testing.T) {
-	for _, raw := range []string{"", "0.0.0.0/0", "::/0", "not-a-cidr"} {
+	for _, raw := range []string{"", "0.0.0.0/0", "::/0", "8.8.8.0/24", "not-a-cidr"} {
 		if _, err := parseNetworks(raw); err == nil { t.Fatalf("expected rejection for %q", raw) }
 	}
 }
