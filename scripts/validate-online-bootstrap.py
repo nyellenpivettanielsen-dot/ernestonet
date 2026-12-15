@@ -35,7 +35,7 @@ if not match or '"api.json"' not in match.group(1):
 
 if "check-certificate=yes" not in source:
     errors.append("download HTTPS sem validacao obrigatoria de certificado")
-if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/6915ed16cfd7f67f77cefdba606027fbb21e6aab/" not in source:
+if "raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/20994143357063924a041788ab215f51f7c47391/" not in source:
     errors.append("origem nao esta fixada no commit esperado")
 if ':import file-name=($base . "/routeros/INSTALAR-ERNESTONET.rsc")' not in source and '/import file-name=($base . "/routeros/INSTALAR-ERNESTONET.rsc")' not in source:
     errors.append("bootstrap deve iniciar somente o orquestrador de preflight apos os downloads")
