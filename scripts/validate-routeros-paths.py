@@ -53,6 +53,19 @@ if network.is_file():
     if "192.168.88." not in network_text or 'get $wanClient status' not in network_text:
         errors.append("modulo de rede nao protege contra conflito WAN/LAN ou lease DHCP ausente")
 
+# Hotspot server profile and user plan are separate RouterOS objects.
+hotspot_server = ROOT / "routeros/20-hotspot-server-template.rsc"
+if hotspot_server.is_file():
+    hotspot_text = hotspot_server.read_text(encoding="utf-8")
+    for token in ('"ernestonet-server-profile"', 'hotspot-address=$hotspotAddress',
+                  'profile=$hsProfile', 'find where interface=$hsInterface and disabled=no'):
+        if token not in hotspot_text:
+            errors.append(f"routeros/20-hotspot-server-template.rsc nao contem o contrato esperado: {token}")
+    if 'local hsProfile "default"' in hotspot_text:
+        errors.append("routeros/20-hotspot-server-template.rsc nao pode presumir o perfil default")
+    if 'find where interface=$hsInterface and disabled=no' not in hotspot_text:
+        errors.append("routeros/20-hotspot-server-template.rsc deve validar DHCP ativo na LAN")
+
 if errors:
     print("Falha na verificacao estatica de caminhos RouterOS:")
     print("\n".join(f"- {item}" for item in errors))
