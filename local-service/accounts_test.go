@@ -59,6 +59,14 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	if err:=json.Unmarshal(rec.Body.Bytes(),&dashboard);err!=nil{t.Fatal(err)}
 	if dashboard["status"]!="no_plan"{t.Fatalf("new account dashboard status=%v",dashboard["status"])}
 	if dashboard["name"]!="Cliente de Teste"{t.Fatalf("dashboard name=%v",dashboard["name"])}
+
+	// Phone login must continue working even after a username has been added.
+	phoneLoginBody,_:=json.Marshal(map[string]string{"username":"(51) 99999-8888","password":"password-123"})
+	phoneLoginReq:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(phoneLoginBody))
+	phoneLoginReq.RemoteAddr="192.0.2.10:12345"
+	phoneLoginRec:=httptest.NewRecorder()
+	a.accountDashboard(phoneLoginRec,phoneLoginReq)
+	if phoneLoginRec.Code!=http.StatusOK { t.Fatalf("phone login status=%d body=%s",phoneLoginRec.Code,phoneLoginRec.Body.String()) }
 	loginBody,_=json.Marshal(map[string]string{"username":"cliente.teste","password":"incorrect-password"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
