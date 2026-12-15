@@ -104,6 +104,10 @@ func main() {
 			log.Fatalf("bootstrap test account: %v", err)
 		}
 	}
+	// Drop one-time bootstrap secrets from this process environment after use.
+	for _, key := range []string{"BOOTSTRAP_OWNER_PASSWORD", "BOOTSTRAP_TEST_USERNAME", "BOOTSTRAP_TEST_PHONE", "BOOTSTRAP_TEST_EMAIL", "BOOTSTRAP_TEST_PASSWORD"} {
+		_ = os.Unsetenv(key)
+	}
 
 	if ownerAcct, ok := store.getAccount(ownerPhone); ok {
 		if ownerAcct.Role != "owner" { log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment") }
