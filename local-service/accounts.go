@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -37,17 +38,39 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req registerAccountRequest
-	dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	dec.DisallowUnknownFields()
-	if err:=dec.Decode(&req); err!=nil {
-		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return
+	if err := dec.Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "corpo JSON inválido ou campos não reconhecidos", "field": "json"})
+		return
 	}
-	req.Name=strings.TrimSpace(req.Name)
-	req.Username=normalizeUsername(req.Username)
-	req.Phone=normalizePhone(req.Phone)
-	req.Email=strings.TrimSpace(req.Email)
-	if len([]rune(req.Name))<2||len([]rune(req.Name))>80||(req.Username!=""&&!validUsername(req.Username))||!validPhone(req.Phone)||!validEmail(req.Email)||len(req.Password)<8||len(req.Password)>72 {
-		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"informe telefone, e-mail válido e senha de 8 a 72 caracteres"}); return
+	// Reject a second JSON value instead of silently accepting a malformed request body.
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "envie somente um objeto JSON", "field": "json"})
+		return
+	}
+	req.Name = strings.TrimSpace(req.Name)
+	req.Username = normalizeUsername(req.Username)
+	req.Phone = normalizePhone(req.Phone)
+	req.Email = strings.TrimSpace(req.Email)
+	// Return a safe field identifier, never echo submitted personal data or passwords.
+	switch {
+	case len([]rune(req.Name)) < 2 || len([]rune(req.Name)) > 80:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "nome deve ter entre 2 e 80 caracteres", "field": "name"})
+		return
+	case req.Username != "" && !validUsername(req.Username):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "usuário deve ter 3 a 32 caracteres: letras, números, ponto, hífen ou sublinhado; inclua ao menos uma letra", "field": "username"})
+		return
+	case !validPhone(req.Phone):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "telefone deve conter de 10 a 13 dígitos", "field": "phone"})
+		return
+	case !validEmail(req.Email):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "e-mail inválido", "field": "email"})
+		return
+	case len(req.Password) < 8 || len(req.Password) > 72:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "senha deve ter de 8 a 72 caracteres", "field": "password"})
+		return
 	}
 	a.createMu.Lock()
 	defer a.createMu.Unlock()
