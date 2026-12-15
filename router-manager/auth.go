@@ -35,6 +35,7 @@ type sessionStore struct {
 	mu sync.Mutex
 	sessions map[[32]byte]sessionRecord
 	attempts map[string]loginAttempt
+	overflowBlockedUntil time.Time
 }
 func newSessionStore() *sessionStore {
 	return &sessionStore{sessions:make(map[[32]byte]sessionRecord),attempts:make(map[string]loginAttempt)}
@@ -55,10 +56,13 @@ func remoteIP(remote string) string {
 }
 func (s *sessionStore) locked(ip string,now time.Time) bool {
 	s.mu.Lock();defer s.mu.Unlock()
+	if now.Before(s.overflowBlockedUntil){return true}
 	a,ok:=s.attempts[ip];return ok&&now.Before(a.blockedUntil)
 }
 func (s *sessionStore) failed(ip string,now time.Time) {
 	s.mu.Lock();defer s.mu.Unlock()
+	for key,entry:=range s.attempts {if now.Sub(entry.windowStart)>2*loginWindow&&!now.Before(entry.blockedUntil){delete(s.attempts,key)}}
+	if _,exists:=s.attempts[ip];!exists&&len(s.attempts)>=4096 {s.overflowBlockedUntil=now.Add(loginWindow);return}
 	a:=s.attempts[ip]
 	if a.windowStart.IsZero()||now.Sub(a.windowStart)>loginWindow {a=loginAttempt{windowStart:now}}
 	a.failures++
