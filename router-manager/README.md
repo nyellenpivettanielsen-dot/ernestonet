@@ -12,7 +12,7 @@ Este módulo é uma implementação independente do legado de captive portal. N�
 - A URL REST deve ser completa, por exemplo `https://192.168.88.1/rest`.
 - Consultas GET em uma lista fechada: recursos, RouterBOARD, interfaces, endereços, rotas, DHCP, firewall/NAT, serviços e discos.
 - Resposta filtrada por campos permitidos e limitada a 1 MiB; não retorna senhas, tokens ou conteúdo arbitrário.
-- Nenhuma operação de escrita está implementada nesta etapa.
+- Nenhuma alteração de configuração RouterOS está implementada. Há uma exportação textual opcional: cria e apaga um arquivo `.rsc` temporário, usando credenciais temporárias fornecidas pelo operador; não é backup binário nem restauração.
 
 ## Variáveis obrigatórias
 
@@ -36,4 +36,4 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -o /tmp/ernestone
 
 ## Limitações
 
-Este MVP ainda não é um instalador, não configura certificados, firewall, usuários RouterOS ou Container. Também não executa mudanças no roteador. Antes de qualquer operação de escrita serão adicionados backup, confirmação, auditoria e verificação pós-ação. Ainda exige teste com RouterOS real e homologação física no E50UG.
+Este MVP ainda não é um instalador, não configura certificados, firewall, usuários RouterOS ou Container. Também não executa mudanças no roteador. Ainda faltam backup binário, restauração, confirmação/auditoria para alterações de configuração e verificação pós-ação. Ainda exige teste com RouterOS real e homologação física no E50UG.
