@@ -20,6 +20,9 @@ on:
       - "scripts/validate-routeros-paths.py"
       - "scripts/validate-online-bootstrap.py"
       - "scripts/validate-release-publish-guard.py"
+      - "scripts/validate-router-manager-preflight.py"
+      - "routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc"
+      - "docs/INSTALLER-SAFETY-PLAN.md"
       - ".github/workflows/release-container.yml"
       - ".github/workflows/promote-stable.yml"
       - ".github/workflows/local-service.yml"
@@ -39,6 +42,9 @@ on:
       - ".github/workflows/local-service.yml"
       - "docs/IMPLEMENTATION-STATUS.md"
       - "scripts/validate-routeros-paths.py"
+      - "scripts/validate-router-manager-preflight.py"
+      - "routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc"
+      - "docs/INSTALLER-SAFETY-PLAN.md"
 
 concurrency:
   group: local-service-${{ github.ref }}
@@ -50,6 +56,8 @@ permissions:
 jobs:
   router-manager:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: router-manager
@@ -59,8 +67,10 @@ jobs:
         with:
           go-version: "1.23.x"
           cache-dependency-path: router-manager/go.mod
-      - name: Format Go source
-        run: gofmt -w .
+      - name: Validate RouterOS preflight is read-only
+        run: python3 ../scripts/validate-router-manager-preflight.py
+      - name: Verify Go formatting
+        run: test -z "$(gofmt -l .)"
       - name: Unit tests
         run: go test -race -count=1 ./...
       - name: Static analysis
