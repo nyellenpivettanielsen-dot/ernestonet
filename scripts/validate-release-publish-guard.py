@@ -20,8 +20,16 @@ else:
     if not condition or condition.group(1).strip() != expected:
         errors.append("publicacao deve exigir push na branch main")
 
-if not re.search(r'(?m)^    branches: \[main, "feature/\*\*"\]$', text):
-    errors.append("CI de push deve cobrir main e feature/**")
+if not re.search(r'(?m)^    branches: \[main, "feature/\\*\\*", "refactor/\\*\\*"\]
+
+if errors:
+    print("Falha na protecao de publicacao:")
+    print("\n".join(f"- {error}" for error in errors))
+    sys.exit(1)
+
+print("Protecao de publicacao: OK (somente push em main pode substituir o asset estavel).")
+, text):
+    errors.append("CI de push deve cobrir main, feature/** e refactor/**")
 
 if errors:
     print("Falha na protecao de publicacao:")
