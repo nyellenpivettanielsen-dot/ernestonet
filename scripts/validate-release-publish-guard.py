@@ -9,7 +9,7 @@ text = workflow.read_text(encoding="utf-8")
 errors = []
 
 step = re.search(
-    r"(?ms)^      - name: Update ErnestoNetARMv5 release asset\n(?P<body>.*?)(?=^      - |^  [a-zA-Z0-9_-]+:|\Z)",
+    r"(?ms)^      - name: Update ErnestoNetARMv5 release asset\n(?P<body>.*?)(?=^      - |^  [a-zA-Z0-9_-]+:|\\Z)",
     text,
 )
 if not step:
@@ -20,15 +20,8 @@ else:
     if not condition or condition.group(1).strip() != expected:
         errors.append("publicacao deve exigir push na branch main")
 
-if not re.search(r'(?m)^    branches: \[main, "feature/\\*\\*", "refactor/\\*\\*"\]
-
-if errors:
-    print("Falha na protecao de publicacao:")
-    print("\n".join(f"- {error}" for error in errors))
-    sys.exit(1)
-
-print("Protecao de publicacao: OK (somente push em main pode substituir o asset estavel).")
-, text):
+expected_branches = '    branches: [main, "feature/**", "refactor/**"]'
+if expected_branches not in text:
     errors.append("CI de push deve cobrir main, feature/** e refactor/**")
 
 if errors:
