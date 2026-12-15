@@ -1,5 +1,5 @@
 # ErnestoNet — instalação E50UG / RouterOS 7.20.8
-Atualizado para o estado real do aparelho informado em 13/12/2026. Este guia substitui instruções antigas.
+Snapshot do aparelho informado em 13/12/2026. Reexecute o preflight somente de leitura antes de instalar; não presuma que o estado físico permaneceu igual.
 
 ## Estado confirmado
 
@@ -22,7 +22,7 @@ Atualizado para o estado real do aparelho informado em 13/12/2026. Este guia sub
 3. Copie e cole este bloco no Terminal do MikroTik:
 
 ```routeros
-/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/mikrotik-captive-portal/fix/e50ug-local-tar-routeros-7208/routeros/00-download-e50ug-scripts.rsc" dst-path="usb1-part1/ernestonet/00-download-e50ug-scripts.rsc" check-certificate=yes
+/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/integration/ernestonet-consolidation/routeros/00-download-e50ug-scripts.rsc" dst-path="usb1-part1/ernestonet/00-download-e50ug-scripts.rsc" check-certificate=yes
 /import file-name=usb1-part1/ernestonet/00-download-e50ug-scripts.rsc
 ```
 
@@ -43,11 +43,23 @@ Execute os scripts abaixo, nesta ordem, a partir de usb1-part1/ernestonet/script
 Após o primeiro login válido de um aparelho pago, o RouterOS grava um MAC-cookie. Nas reconexões ao mesmo Wi-Fi, o próprio HotSpot autentica esse MAC automaticamente, sem pedir telefone/senha. Não é uma senha guardada no navegador. Ao vencer/bloquear a conta ou remover o aparelho no painel, o serviço local apaga os MAC-cookies correspondentes e desconecta sessões. Depois de instalar essa atualização, cada aparelho que já estava conectado deve fazer um último login normal para receber seu MAC-cookie. Se Android/iOS trocar o MAC privado daquela rede, o roteador verá um aparelho novo e poderá pedir login novamente.
 8. Edite `18-create-local-container-template.rsc`:
    - portalOrigin: https:// seguido exatamente do dns-name em /ip cloud.
-   - encryptionKey: Base64 de 32 bytes aleatórios. Gere no Windows PowerShell com:\n\n     ```powershell\n     $b = New-Object byte[] 32\n     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)\n     [Convert]::ToBase64String($b)\n     ```\n   - ownerPhone: telefone da conta owner com DDI, somente números.
+   - encryptionKey: Base64 de 32 bytes aleatórios. Gere no Windows PowerShell com:\n\n     ```powershell\n     $b = New-Object byte[] 32\n     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)\n     [Convert]::ToBase64String($b)\n     ```\n   - ownerPhone: telefone técnico/contato da conta owner com DDI, somente números.
+   - ownerUsername: manter `ernestogm`, ou o nome de usuário proprietário escolhido.
+   - ownerBootstrapPassword: senha inicial forte do owner, mínimo 12 caracteres. Não reutilize a senha exposta em conversas anteriores.
+   - testUsername: manter `Ernestoteste`.
+   - testPhone e testEmail: dados de contato locais da conta de teste; o telefone deve ser diferente do owner.
+   - testPassword: senha inicial forte e exclusiva da conta de teste, mínimo 12 caracteres.
    - routerPassword: senha aleatória forte, com pelo menos 24 caracteres alfanuméricos.
    - adminCIDRs: manter 10.77.77.0/24 para a VPN WireGuard.
-9. Importe `18-create-local-container-template.rsc`. Ele cria o usuário REST dedicado, restringe www-ssl ao IP 172.31.255.2/32, desativa serviços HTTP/API desnecessários, cria envlist/mounts e configura o Container existente. O usuário REST precisa de write por limitação de permissões do RouterOS; o risco é reduzido pelo /32, HTTPS e firewall.
-10. Importe `19-start-local-container-template.rsc`. Confirme status running e teste /healthz antes de ativar Hotspot.
+   - Nunca envie o arquivo editado com segredos para GitHub.
+9. Importe `18-create-local-container-template.rsc`. Ele cria o usuário REST dedicado, restringe www-ssl ao IP 172.31.255.2/32, desativa serviços HTTP/API desnecessários, cria envlist/mounts e configura o Container existente. O bootstrap cria o owner gratuito `ernestogm` e a conta cliente `Ernestoteste`, que começa bloqueada/sem plano e só recebe acesso após pagamento confirmado. O usuário REST precisa de write por limitação de permissões do RouterOS; o risco é reduzido pelo /32, HTTPS e firewall.
+10. Importe `19-start-local-container-template.rsc`. Confirme status running e teste /healthz e /admin/login pela LAN/VPN. Confirme no painel que owner e Ernestoteste existem, que o teste está como cliente pagante e que nenhuma cobrança real foi criada.
+11. Depois da confirmação, importe `28-remove-bootstrap-secrets.rsc` para remover as senhas de bootstrap do envlist do RouterOS. As contas e as senhas cifradas permanecem no banco local; não apague DATA_ENCRYPTION_KEY nem state.json.key.
+12. Edite `24-wireguard-admin-template.rsc` com a chave pública do celular e importe. A chave privada fica somente no celular.
+13. Importe `25-existing-network-api-forwarding.rsc`. Ele configura DNS local/DHCP, NAT LAN/VPN para a API local 8443, REST interno e Walled Garden sem recriar a rede.
+14. Importe `03-walled-garden-mercadopago.rsc` para liberar somente domínios de checkout Mercado Pago/InfinitePay.
+15. Confirme que bridge tem DHCP ativo e importe `20-hotspot-server-template.rsc`.
+16. Importe `21-trial-10min-template.rsc` para habilitar a janela de pagamento de 10 minutos por MAC.
 11. Edite `24-wireguard-admin-template.rsc` com a chave pública do celular e importe. A chave privada fica somente no celular.
 12. Importe `25-existing-network-api-forwarding.rsc`. Ele configura DNS local/DHCP, NAT LAN/VPN para a API local 8443, REST interno e Walled Garden sem recriar a rede.
 13. Importe `03-walled-garden-mercadopago.rsc` para liberar somente domínios de checkout Mercado Pago/InfinitePay.
@@ -66,6 +78,8 @@ Comandos de importação, um por vez:
 /import file-name=usb1-part1/ernestonet/scripts/01-hotspot-profile.rsc
 /import file-name=usb1-part1/ernestonet/scripts/18-create-local-container-template.rsc
 /import file-name=usb1-part1/ernestonet/scripts/19-start-local-container-template.rsc
+# Somente depois de confirmar as duas contas:
+/import file-name=usb1-part1/ernestonet/scripts/28-remove-bootstrap-secrets.rsc
 /import file-name=usb1-part1/ernestonet/scripts/24-wireguard-admin-template.rsc
 /import file-name=usb1-part1/ernestonet/scripts/25-existing-network-api-forwarding.rsc
 /import file-name=usb1-part1/ernestonet/scripts/03-walled-garden-mercadopago.rsc
