@@ -579,7 +579,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	req.priceCents = a.payments.currentPrice()
 	req.durationDays = a.store.getPlanDurationDays()
 	intent := order{
-		PublicID:publicID, Name:req.Name, Username:account.Username, Phone:req.Phone, Email:req.Email,
+		PublicID:publicID, Name:req.Name, Username:account.Username, ProtectedFromPromotion:account.ProtectedFromPromotion, Phone:req.Phone, Email:req.Email,
 		PasswordCipher:passwordCipher, MPTokenCipher:tokenCipher, MPAccountID:mpAccountID,
 		Provider:provider, ProviderCredentialCipher:providerCredentialCipher, ProviderHandle:providerHandle,
 		Status:"creating", AmountCents:req.priceCents, DurationHours:a.store.getPlanDurationDays()*24,
@@ -835,7 +835,7 @@ func (a *app) provisionOrder(ctx context.Context, o order) error {
 			acct.LegacyUntil = acct.ExpiresAt
 		}
 	} else {
-		acct = account{Phone:current.Phone, Username:current.Username, PasswordCipher:current.PasswordCipher}
+		acct = account{Phone:current.Phone, Username:current.Username, PasswordCipher:current.PasswordCipher, ProtectedFromPromotion:current.ProtectedFromPromotion}
 	}
 	if acct.Email == "" { acct.Email = current.Email }
 	if !hasGrant(acct.Grants, current.PublicID) {
