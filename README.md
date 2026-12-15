@@ -4,7 +4,7 @@ Portal cativo com cadastro, cobrança e controle de acesso para MikroTik hEX Ref
 
 O objetivo do projeto é oferecer uma instalação assistida por **um único comando**, com configuração automática por etapas, checkpoints e retomada após reinicialização. O portal e o serviço local são projetados para executar no próprio MikroTik, sem VPS ou banco de dados externo.
 
-> **Estado atual — importante:** o comando abaixo baixa os arquivos e inicia automaticamente um preflight seguro, que classifica a configuração e grava um checkpoint. Ele **ainda não instala sozinho toda a rede, Hotspot, Container, certificados, VPN e pagamentos**. As etapas de configuração e retomada estão em desenvolvimento. Não considere o equipamento pronto para produção apenas porque o download terminou.
+> **Estado atual — importante:** há um lançador SFTP `.auto.rsc` que inicia o download e o preflight sem copiar comandos no Terminal. Ele **ainda não instala sozinho toda a rede, Hotspot, Container, certificados, VPN e pagamentos**. A instalação completa e retomável continua em desenvolvimento.
 
 ## Recursos do sistema
 
@@ -31,17 +31,16 @@ O objetivo do projeto é oferecer uma instalação assistida por **um único com
 
 Não execute em outro modelo ou versão sem adaptar e validar o instalador.
 
-### Etapa 1 — iniciar pelo WinBox
+### Etapa 1 — iniciar sem copiar comandos
 
-1. Conecte-se ao MikroTik pelo WinBox.
-2. Abra **New Terminal**.
-3. Copie e cole a linha inteira abaixo e pressione Enter:
+1. No WinBox, abra **IP > Services** e confirme que SSH está habilitado e restrito à LAN.
+2. No computador, abra WinSCP e conecte por **SFTP**, porta 22, usando o IP LAN e suas credenciais do MikroTik.
+3. Envie o arquivo [ERNESTONET-INSTALADOR.auto.rsc](routeros/ERNESTONET-INSTALADOR.auto.rsc) para a raiz de arquivos do MikroTik, mantendo o nome exato.
+4. O RouterOS executará o arquivo automaticamente após o upload SFTP. Confira ERNESTONET-INSTALADOR.auto.log em **Files**.
 
-```routeros
-/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
-```
+Não é necessário abrir o Terminal nem colar comandos.
 
-O RouterOS baixa o bootstrap por HTTPS com validação de certificado. O bootstrap verifica o modelo, a versão, o USB e o espaço livre; depois baixa os arquivos de instalação e do portal para:
+O lançador automático baixa o bootstrap por HTTPS com validação de certificado. O bootstrap verifica o modelo, a versão, o USB e o espaço livre; depois baixa os arquivos de instalação e do portal para:
 
 ```text
 usb1-part1/ernestonet-installer-01d891f/
