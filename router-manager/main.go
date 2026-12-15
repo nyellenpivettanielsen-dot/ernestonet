@@ -29,7 +29,7 @@ func loadConfig() (config,error) {
 	if c.certFile==""||c.keyFile=="" { return c,errors.New("TLS_CERT_FILE e TLS_KEY_FILE são obrigatórios") }
 	if c.adminUser==""||len(c.adminPass)<16 { return c,errors.New("defina ADMIN_USERNAME e ADMIN_PASSWORD com pelo menos 16 caracteres") }
 	u,err:=url.Parse(strings.TrimRight(c.routerURL,"/"))
-	if err!=nil||u.Scheme!="https"||u.Host==""||u.User!=nil||u.RawQuery!=""||u.Fragment!=""||(u.Path!=""&&u.Path!="/")||c.routerUser==""||c.routerPass=="" { return c,errors.New("ROUTEROS_REST_URL deve ser uma origem HTTPS sem caminho, query ou credenciais embutidas") }
+	if err!=nil||u.Scheme!="https"||u.Host==""||u.User!=nil||u.RawQuery!=""||u.Fragment!=""||strings.TrimRight(u.Path,"/")!="/rest"||c.routerUser==""||c.routerPass=="" { return c,errors.New("ROUTEROS_REST_URL deve terminar em /rest, usar HTTPS e não conter query ou credenciais embutidas") }
 	if _,err:=os.Stat(c.certFile);err!=nil{return c,fmt.Errorf("certificado TLS: %w",err)}
 	if _,err:=os.Stat(c.keyFile);err!=nil{return c,fmt.Errorf("chave TLS: %w",err)}
 	return c,nil
