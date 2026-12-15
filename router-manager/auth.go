@@ -150,3 +150,11 @@ func (a *app) logout(w http.ResponseWriter,r *http.Request) {
 	http.SetCookie(w,&http.Cookie{Name:sessionCookie,Value:"",Path:"/",Expires:time.Unix(1,0),MaxAge:-1,Secure:true,HttpOnly:true,SameSite:http.SameSiteStrictMode})
 	writeJSON(w,http.StatusOK,map[string]bool{"authenticated":false})
 }
+
+func (a *app) sessionInfo(w http.ResponseWriter,r *http.Request) {
+	cookie,err:=r.Cookie(sessionCookie)
+	if err!=nil {http.Error(w,"autenticação necessária",http.StatusUnauthorized);return}
+	record,ok:=a.sessions.valid(cookie.Value,time.Now())
+	if !ok {http.Error(w,"sessão expirada",http.StatusUnauthorized);return}
+	writeJSON(w,http.StatusOK,map[string]any{"authenticated":true,"csrf_token":record.csrf,"expires_at":record.expires.UTC().Format(time.RFC3339)})
+}
