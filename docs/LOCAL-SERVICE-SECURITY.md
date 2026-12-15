@@ -1,6 +1,6 @@
 # Segurança do serviço local ErnestoNet
 
-O serviço roda no próprio E50UG; não há backend de aplicação externo. Runtime, root-dir, tmpdir, state JSON, credenciais cifradas e certificados devem ficar em volume externo ext4 aprovado. A NAND observada tinha cerca de 104 MiB livres e não é destino aprovado para root-dir. O Kingston atual é FAT32/USB 2.0 e está bloqueado para runtime. Mantenha uma segunda cópia de backup em outro dispositivo físico.
+O serviço roda no próprio E50UG; não há backend de aplicação externo. Runtime, root-dir, tmpdir, state JSON, credenciais cifradas e certificados devem ficar em volume externo ext4 aprovado. A NAND observada tinha cerca de 104 MiB livres e não é destino aprovado para root-dir. O Kingston observado no diagnóstico de 15/12/2026 está em ext4, USB 2.0 e continua bloqueado para runtime até homologar desempenho, IOPS, estabilidade, persistência após reboot e restauração independente. Mantenha uma segunda cópia de backup em outro dispositivo físico.
 
 ## Segredos
 
