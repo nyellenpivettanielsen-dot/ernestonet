@@ -14,14 +14,14 @@ func TestRouterClientGETUsesTLSAndAllowlist(t *testing.T) {
 	var gotAuth string
 	srv:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.Method!=http.MethodGet {t.Errorf("method=%s",r.Method)}
-		if r.URL.Path!="/system/resource" {t.Errorf("path=%s",r.URL.Path)}
+		if r.URL.Path!="/rest/system/resource" {t.Errorf("path=%s",r.URL.Path)}
 		gotAuth=r.Header.Get("Authorization")
 		w.Header().Set("Content-Type","application/json")
 		_ = json.NewEncoder(w).Encode([]map[string]any{{"version":"7.20.8","password":"must-not-be-exposed"}})
 	}))
 	defer srv.Close()
 	roots:=x509.NewCertPool();roots.AddCert(srv.Certificate())
-	client:=&routerClient{base:srv.URL,user:"readonly",pass:"secret",http:&http.Client{Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12}}}}
+	client:=&routerClient{base:srv.URL+"/rest",user:"readonly",pass:"secret",http:&http.Client{Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12}}}}
 	rows,err:=client.get(context.Background(),"/system/resource");if err!=nil{t.Fatal(err)}
 	if len(rows)!=1||rows[0]["version"]!="7.20.8"{t.Fatalf("unexpected result: %#v",rows)}
 	if gotAuth==""{t.Fatal("RouterOS basic auth header missing")}
