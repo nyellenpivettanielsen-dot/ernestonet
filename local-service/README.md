@@ -1,6 +1,6 @@
 # ErnestoNet — serviço local de pagamentos e Hotspot
 
-Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, estado e certificados ficam no MikroTik; não há VPS nem banco de aplicação externo. Runtime, root-dir, tmpdir, estado e certificados exigem volume externo ext4 aprovado. O Kingston observado é FAT32/USB 2.0 e está bloqueado para runtime.
+Backend Go para o Container ARMv5 do MikroTik E50UG. Portal, backend, cadastro, estado e certificados ficam no MikroTik; não há VPS nem banco de aplicação externo. Runtime, root-dir, tmpdir, estado e certificados exigem volume externo ext4 aprovado. A coleta física de 15/12/2026 identificou Kingston DataTraveler G3 ext4, ~3,93 GB totais/~3,77 GB livres; desempenho e estabilidade ainda não homologados.
 
 **Status: código em integração e ainda não homologado no E50UG físico. Não ativar cobranças reais antes de concluir os testes de aceitação.**
 
@@ -71,7 +71,7 @@ docker buildx build --platform linux/arm/v5 -t ernestonet:dev --load .
 A imagem é `scratch`, binário estático e CA bundle; sem shell ou gerenciador de pacotes. O CI verifica sintaxe JS, testes Go, race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
 
 - E50UG/EN7562CT aceita imagens arm32v5.
-- A MikroTik recomenda armazenamento externo para volumes Container. O projeto exige volume externo ext4 aprovado; o Kingston FAT32/USB 2.0 atual não está aprovado.
+- A MikroTik recomenda armazenamento externo para volumes Container. O Kingston DataTraveler G3 foi observado em ext4, mas ainda precisa de testes de desempenho, estabilidade, persistência e restauração independente antes de ser aprovado para runtime.
 - O serviço Container usa REST com permissões amplas de escrita; restringir por IP, firewall e certificado.
 - `ADMIN_OWNER_PHONE` deve estar configurado e corresponder à conta principal cadastrada. Sem essa variável o serviço encerra na inicialização.
 - O JSON local usa gravação atômica, mas não é banco transacional multi-arquivo.
