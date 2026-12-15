@@ -8,21 +8,22 @@ Pix, Mercado Pago, InfinitePay, planos comerciais, cadastro de clientes e venda 
 
 O módulo independente `router-manager/` é a nova base do produto e não depende do runtime antigo:
 
-- Painel HTTPS local e autenticação administrativa própria.
+- Painel HTTPS local com sessões seguras, cookies protegidos, CSRF e limitação de tentativas de login.
 - Restrição obrigatória por CIDRs LAN/VPN.
-- Cliente RouterOS REST HTTPS com validação de certificado.
+- Cliente RouterOS REST HTTPS com validação de certificado, prefixo `/rest` obrigatório e sem redirecionamentos.
 - Diagnóstico somente leitura de recursos, RouterBOARD, interfaces, IPs, rotas, DHCP, firewall/NAT, serviços e discos.
 - Campos de resposta filtrados; nenhum terminal ou comando arbitrário exposto.
-- Testes de segurança básicos e build ARMv5 no CI.
+- Testes de sessão, CSRF, limitação de login, REST/TLS e build ARMv5 no CI.
+- Script de preflight RouterOS somente leitura, validado automaticamente.
 
 **Estado atual: MVP de consulta somente leitura.** Ainda não altera configurações, não cria backup, não instala Container e não deve ser implantado em produção. O runtime legado continua no repositório durante a migração e não é o produto final.
 
-Consulte [router-manager/README.md](router-manager/README.md), [segurança](docs/ROUTER-MANAGER-SECURITY.md) e [escopo/aceite](docs/PRODUCT-SCOPE-ROUTER-MANAGER.md).
+Consulte [router-manager/README.md](router-manager/README.md), [segurança](docs/ROUTER-MANAGER-SECURITY.md), [plano seguro do instalador](docs/INSTALLER-SAFETY-PLAN.md), [preflight somente leitura](routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc) e [escopo/aceite](docs/PRODUCT-SCOPE-ROUTER-MANAGER.md).
 
 ## Próximas etapas
 
 1. Validar o MVP com mocks e CI; testar REST contra RouterOS real.
-2. Construir autenticação/sessões com provisionamento inicial seguro e gestão de usuários.
+2. Integrar e homologar o cliente REST com versões RouterOS suportadas; provisionar credenciais com privilégio mínimo.
 3. Ampliar diagnóstico sem expor dados sensíveis.
 4. Implementar backup/export, validação e restauração testada.
 5. Implementar ações tipadas, cada uma com confirmação, auditoria e rollback.
