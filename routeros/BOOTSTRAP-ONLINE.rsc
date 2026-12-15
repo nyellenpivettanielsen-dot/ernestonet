@@ -3,7 +3,7 @@
 # Este bootstrap prepara staging e inicia o preflight seguro ao final.
 # Nao altera rede, firewall, Hotspot, Container, certificados ou usuarios;
 # nao formata o USB nem remove arquivos fora da pasta de staging gerenciada.
-# Fonte imutavel: commit 326af7aa09659384a027830b8267d2864561c3d3.
+# Fonte imutavel: commit ff33b4eb2f2ca50165a93cb64b3656125ffd6efb.
 # HTTPS com verificacao de certificado obrigatoria. Nunca desative check-certificate.
 
 :local model [/system routerboard get model]
@@ -37,7 +37,7 @@
 :local paths {"routeros/00-ernestonet-diagnostico.rsc";"routeros/INSTALAR-ERNESTONET.rsc";"routeros/00-preflight.rsc";"routeros/01-hotspot-profile.rsc";"routeros/03-walled-garden-mercadopago.rsc";"routeros/04-admin-security-template.rsc";"routeros/06-usb-backup-template.rsc";"routeros/07-enable-required-device-mode.rsc";"routeros/08-container-network-template.rsc";"routeros/09-rest-certificate-template.rsc";"routeros/10-rest-user-template.rsc";"routeros/11-time-sync-template.rsc";"routeros/12-public-acme-certificate-template.rsc";"routeros/13-hotspot-https-profile-template.rsc";"routeros/14-export-api-cert-template.rsc";"routeros/15-schedule-cert-refresh-template.rsc";"routeros/16-create-local-directories-template.rsc";"routeros/17-hotspot-html-directory-template.rsc";"routeros/18-create-local-container-template.rsc";"routeros/19-start-local-container-template.rsc";"routeros/20-hotspot-server-template.rsc";"routeros/21-trial-10min-template.rsc";"routeros/22-update-container-template.rsc";"routeros/23-usb-storage-preflight.rsc";"routeros/24-wireguard-admin-template.rsc";"routeros/modules/01-rede-base-limpa.rsc";"alogin.html";"api.json";"hotspot/account-portal.js";"hotspot/css/style.css";"hotspot/device-registry.js";"hotspot/login.html";"hotspot/md5.js";"hotspot/pix-checkout.js";"hotspot/pix-config.js";"hotspot/status.html";"hotspot/trial.html"};
 :local total 0
 :foreach path in=$paths do={
-    :local url ("https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/326af7aa09659384a027830b8267d2864561c3d3/" . $path)
+    :local url ("https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/ff33b4eb2f2ca50165a93cb64b3656125ffd6efb/" . $path)
     :local destination ($base . "/" . $path)
     :put ("Baixando " . $path)
     :local previous [/file find where name=$destination]
