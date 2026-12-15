@@ -34,15 +34,15 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"))
 	if err!=nil{t.Fatal(err)}
 	a:=&app{router:router,vault:vault,store:store,deviceLimiter:newRateLimiter(20,time.Minute)}
-	registerBody,_:=json.Marshal(registerAccountRequest{Name:"Cliente de Teste",Phone:"51999998888",Email:"cliente@example.com",Password:"password-123"})
+	registerBody,_:=json.Marshal(registerAccountRequest{Name:"Cliente de Teste",Username:"cliente.teste",Phone:"51999998888",Email:"cliente@example.com",Password:"password-123"})
 	req:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/register",bytes.NewReader(registerBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec:=httptest.NewRecorder()
 	a.registerAccount(rec,req)
 	if rec.Code!=http.StatusCreated{t.Fatalf("register status=%d body=%s",rec.Code,rec.Body.String())}
 	acct,ok:=store.getAccount("51999998888")
-	if !ok||acct.Name!="Cliente de Teste"||!acct.Disabled||!acct.ExpiresAt.IsZero(){t.Fatalf("new account must not receive internet entitlement: %+v",acct)}
-	loginBody,_:=json.Marshal(map[string]string{"phone":"51999998888","password":"password-123"})
+	if !ok||acct.Name!="Cliente de Teste"||acct.Username!="cliente.teste"||!acct.Disabled||!acct.ExpiresAt.IsZero(){t.Fatalf("new account must not receive internet entitlement: %+v",acct)}
+	loginBody,_:=json.Marshal(map[string]string{"username":"CLIENTE.TESTE","password":"password-123"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec=httptest.NewRecorder()
@@ -52,7 +52,14 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	if err:=json.Unmarshal(rec.Body.Bytes(),&dashboard);err!=nil{t.Fatal(err)}
 	if dashboard["status"]!="no_plan"{t.Fatalf("new account dashboard status=%v",dashboard["status"])}
 	if dashboard["name"]!="Cliente de Teste"{t.Fatalf("dashboard name=%v",dashboard["name"])}
-	loginBody,_=json.Marshal(map[string]string{"phone":"51999998888","password":"incorrect-password"})
+	// The same account must remain accessible with its phone after username setup.
+	phoneLoginBody,_:=json.Marshal(map[string]string{"phone":"(51) 99999-8888","password":"password-123"})
+	phoneReq:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(phoneLoginBody))
+	phoneReq.RemoteAddr="192.0.2.10:12345"
+	phoneRec:=httptest.NewRecorder()
+	a.accountDashboard(phoneRec,phoneReq)
+	if phoneRec.Code!=http.StatusOK{t.Fatalf("phone login after username status=%d body=%s",phoneRec.Code,phoneRec.Body.String())}
+	loginBody,_=json.Marshal(map[string]string{"username":"cliente.teste","password":"incorrect-password"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec=httptest.NewRecorder()
