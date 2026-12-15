@@ -32,6 +32,7 @@ type registeredDevice struct {
 type account struct {
 	Role string `json:"role,omitempty"`
 	Username string `json:"username,omitempty"`
+	ProtectedFromPromotion bool `json:"protected_from_promotion,omitempty"`
 	PromotedPreviousDisabled bool `json:"promoted_previous_disabled,omitempty"`
 	PromotedAt time.Time `json:"promoted_at,omitempty"`
 	PromotedBy string `json:"promoted_by,omitempty"`
@@ -187,6 +188,7 @@ func (s *fileStore) promoteAccount(phone, actor, routerOSUserID string) (account
 	old, ok := s.data.Accounts[phone]
 	if !ok { return account{}, errNotFound }
 	if old.Role == "owner" { return account{}, errors.New("conta proprietária protegida") }
+	if old.ProtectedFromPromotion { return account{}, errors.New("conta de teste deve permanecer cliente pagante") }
 	if old.Role == "admin" { return account{}, errors.New("conta já é administradora") }
 	updated := old
 	updated.Role = "admin"
