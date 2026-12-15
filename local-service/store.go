@@ -31,6 +31,7 @@ type registeredDevice struct {
 
 type account struct {
 	Role string `json:"role,omitempty"`
+	Username string `json:"username,omitempty"`
 	PromotedPreviousDisabled bool `json:"promoted_previous_disabled,omitempty"`
 	PromotedAt time.Time `json:"promoted_at,omitempty"`
 	PromotedBy string `json:"promoted_by,omitempty"`
@@ -125,9 +126,13 @@ func (s *fileStore) putAccount(a account) error {
 	defer s.mu.Unlock()
 	now := time.Now().UTC()
 	if old, ok := s.data.Accounts[a.Phone]; ok {
+		if a.Username == "" { a.Username = old.Username }
 		a.CreatedAt = old.CreatedAt
-	} else if a.CreatedAt.IsZero() {
-		a.CreatedAt = now
+	} else if a.CreatedAt.IsZero() { a.CreatedAt = now }
+	if a.Username != "" {
+		a.Username = normalizeUsername(a.Username)
+		if !validUsername(a.Username) { return errors.New("invalid username") }
+		for phone, existing := range s.data.Accounts { if phone != a.Phone && normalizeUsername(existing.Username) == a.Username { return errors.New("username already exists") } }
 	}
 	a.UpdatedAt = now
 	old, hadOld := s.data.Accounts[a.Phone]
@@ -145,9 +150,13 @@ func (s *fileStore) putAccountWithPaymentExpiry(a account) error {
 	defer s.mu.Unlock()
 	now := time.Now().UTC()
 	if old, ok := s.data.Accounts[a.Phone]; ok {
+		if a.Username == "" { a.Username = old.Username }
 		a.CreatedAt = old.CreatedAt
-	} else if a.CreatedAt.IsZero() {
-		a.CreatedAt = now
+	} else if a.CreatedAt.IsZero() { a.CreatedAt = now }
+	if a.Username != "" {
+		a.Username = normalizeUsername(a.Username)
+		if !validUsername(a.Username) { return errors.New("invalid username") }
+		for phone, existing := range s.data.Accounts { if phone != a.Phone && normalizeUsername(existing.Username) == a.Username { return errors.New("username already exists") } }
 	}
 	a.UpdatedAt = now
 	oldAccount, hadAccount := s.data.Accounts[a.Phone]
@@ -216,6 +225,22 @@ func (s *fileStore) getAccount(phone string) (account, bool) {
 	defer s.mu.RUnlock()
 	a, ok := s.data.Accounts[phone]
 	return a, ok
+}
+
+func (s *fileStore) getAccountByUsername(username string) (account, bool) {
+	username = normalizeUsername(username)
+	if username == "" { return account{}, false }
+	s.mu.RLock(); defer s.mu.RUnlock()
+	for _, acct := range s.data.Accounts { if acct.Username != "" && normalizeUsername(acct.Username) == username { return acct, true } }
+	return account{}, false
+}
+
+// Legacy records without username can authenticate by phone only during migration.
+func (s *fileStore) getAccountForLogin(identifier string) (account, bool) {
+	if acct, ok := s.getAccountByUsername(identifier); ok { return acct, true }
+	phone := normalizePhone(identifier)
+	if validPhone(phone) { if acct, ok := s.getAccount(phone); ok && acct.Username == "" { return acct, true } }
+	return account{}, false
 }
 
 // hasAccountEmail prevents two accounts from sharing the same login/contact
