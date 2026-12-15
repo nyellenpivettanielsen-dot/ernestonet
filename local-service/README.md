@@ -50,7 +50,7 @@ Use `config.example.env` como referência. Segredos reais são configurados no W
 - `ADMIN_OWNER_USERNAME`: nome de usuário da conta proprietária para login no portal e painel.
 - `BOOTSTRAP_OWNER_PASSWORD`: senha temporária de primeiro provisionamento; usada apenas quando o registro owner ainda não existe.
 - `BOOTSTRAP_TEST_USERNAME`, `BOOTSTRAP_TEST_PHONE`, `BOOTSTRAP_TEST_EMAIL`, `BOOTSTRAP_TEST_PASSWORD`: criam `Ernestoteste` como cliente bloqueado, sem plano e protegido contra promoção/liberação gratuita. Configure dados de contato válidos localmente.
-- Após confirmar as duas contas no painel, execute `routeros/28-remove-bootstrap-secrets.rsc` para remover as variáveis temporárias do envlist. As senhas cifradas e os dados permanecem em `state.json`.
+- Após confirmar as duas contas no painel, execute `routeros/28-remove-bootstrap-secrets.rsc`: ele remove as variáveis temporárias do envlist e apaga as cópias editadas dos templates 18 e 14, que podem conter segredos. As senhas cifradas e os dados permanecem em `state.json`; não remova `DATA_ENCRYPTION_KEY` nem `state.json.key`.
 - `ADMIN_ALLOWED_CIDRS`: lista opcional de IPs/CIDRs administrativos. Se vazia, a proteção depende obrigatoriamente do firewall/VPN; não exponha a porta 8443 à WAN.
 
 ## Rotas
