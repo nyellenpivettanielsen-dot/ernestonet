@@ -32,7 +32,7 @@ func TestRouterClientGETUsesTLSAndAllowlist(t *testing.T) {
 func TestRouterClientRejectsHTTPErrorWithoutBodyLeak(t *testing.T) {
 	srv:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){http.Error(w,"sensitive router detail",http.StatusForbidden)}));defer srv.Close()
 	roots:=x509.NewCertPool();roots.AddCert(srv.Certificate())
-	client:=&routerClient{base:srv.URL,user:"readonly",pass:"secret",http:&http.Client{Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots}}}}
+	client:=&routerClient{base:srv.URL+"/rest",user:"readonly",pass:"secret",http:&http.Client{Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots}}}}
 	_,err:=client.get(context.Background(),"/system/resource");if err==nil{t.Fatal("expected HTTP error")}
 	if got:=err.Error();got=="sensitive router detail"||got==""{t.Fatalf("unexpected error disclosure: %q",got)}
 }
