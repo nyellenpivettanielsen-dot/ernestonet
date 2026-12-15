@@ -283,7 +283,7 @@ func TestPrimaryOwnerRegistrationCreatesFreeRouterOSUser(t *testing.T) {
  if created["comment"]!="ErnestoNet owner free access" || created["disabled"]!="false" { t.Fatalf("owner Hotspot user not configured for free access: %+v", created) }
 }
 
-func TestUsernameLookupIsCaseInsensitiveUniqueAndLegacyPhoneIsTemporary(t *testing.T) {
+func TestUsernameLookupIsCaseInsensitiveUniqueAndPhoneLoginRemainsAvailable(t *testing.T) {
 	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
 	if err != nil { t.Fatal(err) }
 	first := account{Phone:"51999990001", Username:"ErnestoTeste", PasswordCipher:"cipher"}
@@ -298,8 +298,8 @@ func TestUsernameLookupIsCaseInsensitiveUniqueAndLegacyPhoneIsTemporary(t *testi
 	if got, ok := store.getAccountForLogin(legacy.Phone); !ok || got.Phone != legacy.Phone {
 		t.Fatal("legacy account without username must remain accessible during migration")
 	}
-	if _, ok := store.getAccountForLogin("51999990001"); ok {
-		t.Fatal("phone fallback must not override an account that already has a username")
+	if got, ok := store.getAccountForLogin("51999990001"); !ok || got.Phone != first.Phone {
+		t.Fatal("registered phone must remain a valid login after username is set")
 	}
 }
 
