@@ -23,12 +23,21 @@
 - Pagamento pendente, não identificado, com valor divergente ou não confirmado nunca libera acesso.
 - Ledger de créditos de 30 dias, renovação, expiração automática, bloqueio/liberação e reconciliação do Mercado Pago.
 - Até três MACs persistentes por conta; backend valida usuário, IP e MAC contra sessão ativa RouterOS e desconecta o quarto dispositivo.
-- Login persistente: MAC-cookie do RouterOS após o primeiro login válido; reconexões ao mesmo Wi-Fi autenticam sem redigitar telefone/senha. Cookie limitado a 30 dias e revogado ao vencer/bloquear a conta ou remover o aparelho. Aparelhos que já estavam conectados precisam de um login normal único após ativar o recurso.
+- Login persistente: MAC-cookie do RouterOS após o primeiro login válido; reconexões ao mesmo Wi-Fi autenticam sem redigitar nome de usuário/senha. Cookie limitado a 30 dias e revogado ao vencer/bloquear a conta ou remover o aparelho. Aparelhos que já estavam conectados precisam de um login normal único após ativar o recurso.
 - Painel administrativo com clientes, pagamentos, sessões, hostname DHCP quando disponível, bloqueio/liberação, alteração de preço e gestão de papéis.
 - Conta owner identificada tecnicamente por ADMIN_OWNER_PHONE e, para autenticação humana, por ADMIN_OWNER_USERNAME; admin promovido tem acesso gratuito, mas não altera preço nem credenciais.
 - CI automatiza sintaxe JS, testes Go com race detector, go vet, cross-build ARMv5 e construção do TAR Docker.
 - Hardening HTTP: limites explícitos de 16 KiB para headers nos listeners HTTPS 8443 e 8444.
 - Cadastro: unicidade de e-mail implementada no armazenamento local, com teste automatizado de duplicidade case-insensitive.
+
+## Bootstrap local de contas
+
+- No primeiro início, o serviço cria a conta owner usando `ADMIN_OWNER_PHONE`, `ADMIN_OWNER_USERNAME` e `BOOTSTRAP_OWNER_PASSWORD`; provisiona o usuário técnico do Hotspot e dá acesso gratuito permanente.
+- O bootstrap é idempotente: reinícios não substituem senhas já salvas.
+- `Ernestoteste` é criada como cliente, sem plano, bloqueada e com `ProtectedFromPromotion`; não pode receber promoção nem liberação administrativa gratuita. O acesso exige pagamento aprovado.
+- Telefone e e-mail da conta de teste são dados de contato configurados localmente. O telefone deve ser distinto do owner.
+- As senhas de bootstrap são cifradas no banco local. Após confirmar as contas, executar `routeros/28-remove-bootstrap-secrets.rsc` para remover os valores temporários do envlist.
+- O bootstrap ainda precisa de teste físico no E50UG e validação de reboot/restauração; não declarar produção com base somente no CI.
 
 ## Estado real do E50UG conhecido em 13/12/2026
 
