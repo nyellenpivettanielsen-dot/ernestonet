@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"bytes"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -24,6 +25,18 @@ type routerClient struct { base, user, pass string; http *http.Client }
 type app struct { cfg config; router *routerClient; networks []*net.IPNet; sessions *sessionStore }
 
 var readPaths = []string{"/system/resource", "/system/routerboard", "/interface", "/ip/address", "/ip/route", "/ip/dhcp-server", "/ip/firewall/filter", "/ip/firewall/nat", "/ip/service", "/disk"}
+var readFields = map[string]string{
+	"/system/resource":"version,board-name,architecture-name,cpu-load,free-memory,total-memory,free-hdd-space,total-hdd-space,uptime",
+	"/system/routerboard":"model,serial-number,firmware-type,factory-firmware,current-firmware,upgrade-firmware",
+	"/interface":"name,type,running,disabled,mtu,mac-address,rx-byte,tx-byte",
+	"/ip/address":"address,network,interface,disabled",
+	"/ip/route":"dst-address,gateway,active,disabled,distance",
+	"/ip/dhcp-server":"name,interface,disabled",
+	"/ip/firewall/filter":"chain,action,protocol,dst-port,in-interface-list,out-interface-list,disabled",
+	"/ip/firewall/nat":"chain,action,protocol,dst-port,in-interface-list,out-interface-list,to-addresses,to-ports,disabled",
+	"/ip/service":"name,port,disabled,address",
+	"/disk":"slot,type,name,fs,mount-point,free,size,mount-read-only",
+}
 
 func loadConfig() (config,error) {
 	c:=config{listen:env("LISTEN_ADDR",":8443"),certFile:os.Getenv("TLS_CERT_FILE"),keyFile:os.Getenv("TLS_KEY_FILE"),routerURL:os.Getenv("ROUTEROS_REST_URL"),routerUser:os.Getenv("ROUTEROS_USERNAME"),routerPass:os.Getenv("ROUTEROS_PASSWORD"),routerCA:os.Getenv("ROUTEROS_CA_FILE"),adminUser:os.Getenv("ADMIN_USERNAME"),adminPass:os.Getenv("ADMIN_PASSWORD"),allowedCIDRs:os.Getenv("ADMIN_ALLOWED_CIDRS")}
@@ -48,11 +61,26 @@ func newRouter(c config)(*routerClient,error){
 	return &routerClient{base:strings.TrimRight(c.routerURL,"/"),user:c.routerUser,pass:c.routerPass,http:&http.Client{Timeout:6*time.Second,CheckRedirect:func(req *http.Request,via []*http.Request)error{return http.ErrUseLastResponse},Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots,MinVersion:tls.VersionTLS12},MaxIdleConns:8,IdleConnTimeout:30*time.Second}}},nil
 }
 func (c *routerClient) get(ctx context.Context,path string)([]map[string]any,error){
-	allowed:=false;for _,p:=range readPaths{if path==p{allowed=true;break}};if !allowed{return nil,errors.New("path não permitido")}
-	req,e:=http.NewRequestWithContext(ctx,http.MethodGet,c.base+path,nil);if e!=nil{return nil,e};req.SetBasicAuth(c.user,c.pass)
+	fields,allowed:=readFields[path]
+	if !allowed{return nil,errors.New("path não permitido")}
+	endpoint,e:=url.Parse(c.base+path);if e!=nil{return nil,e}
+	query:=endpoint.Query();query.Set(".proplist",fields);endpoint.RawQuery=query.Encode()
+	req,e:=http.NewRequestWithContext(ctx,http.MethodGet,endpoint.String(),nil);if e!=nil{return nil,e};req.SetBasicAuth(c.user,c.pass)
 	resp,e:=c.http.Do(req);if e!=nil{return nil,e};defer resp.Body.Close()
 	if resp.StatusCode<200||resp.StatusCode>=300{return nil,fmt.Errorf("RouterOS respondeu HTTP %d",resp.StatusCode)}
-	body,e:=io.ReadAll(io.LimitReader(resp.Body,(1<<20)+1));if e!=nil{return nil,e};if len(body)>1<<20{return nil,errors.New("resposta RouterOS excede 1 MiB")};var rows []map[string]any;if e=json.Unmarshal(body,&rows);e!=nil{return nil,e};return rows,nil
+	body,e:=io.ReadAll(io.LimitReader(resp.Body,(1<<20)+1));if e!=nil{return nil,e};if len(body)>1<<20{return nil,errors.New("resposta RouterOS excede 1 MiB")};trimmed:=bytes.TrimSpace(body);if len(trimmed)==0{return nil,errors.New("resposta RouterOS vazia")}
+	var rows []map[string]any
+	switch trimmed[0] {
+	case '[':
+		if e=json.Unmarshal(trimmed,&rows);e!=nil{return nil,e}
+	case '{':
+		var one map[string]any
+		if e=json.Unmarshal(trimmed,&one);e!=nil{return nil,e}
+		rows=[]map[string]any{one}
+	default:
+		return nil,errors.New("formato JSON inesperado do RouterOS")
+	}
+	return rows,nil
 }
 func pick(rows []map[string]any,fields ...string)[]map[string]any{
 	out:=make([]map[string]any,0,len(rows));for _,r:=range rows{x:=map[string]any{};for _,f:=range fields{if v,ok:=r[f];ok{x[f]=v}};out=append(out,x)};return out
