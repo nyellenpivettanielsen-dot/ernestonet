@@ -294,3 +294,28 @@ func TestUsernameLookupIsCaseInsensitiveUniqueAndLegacyPhoneIsTemporary(t *testi
 		t.Fatal("phone fallback must not override an account that already has a username")
 	}
 }
+
+func TestLegacyAccountCanClaimUsernameOnceWithPassword(t *testing.T) {
+	vault, err := newPasswordVault("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	if err != nil { t.Fatal(err) }
+	cipher, err := vault.seal("legacy-password")
+	if err != nil { t.Fatal(err) }
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	legacy := account{Phone:"51999990004", PasswordCipher:cipher, Disabled:true}
+	if err := store.putAccount(legacy); err != nil { t.Fatal(err) }
+	a := &app{store:store, vault:vault, deviceLimiter:newRateLimiter(20,time.Minute)}
+	body, _ := json.Marshal(setAccountUsernameRequest{Phone:legacy.Phone, Username:"cliente.migrado", Password:"legacy-password"})
+	req := httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/username",bytes.NewReader(body))
+	req.RemoteAddr="192.0.2.30:12345"
+	rec := httptest.NewRecorder()
+	a.setAccountUsername(rec,req)
+	if rec.Code!=http.StatusOK { t.Fatalf("claim status=%d body=%s",rec.Code,rec.Body.String()) }
+	got,ok:=store.getAccountForLogin("CLIENTE.MIGRADO")
+	if !ok || got.Phone!=legacy.Phone { t.Fatalf("username was not persisted: %+v",got) }
+	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/username",bytes.NewReader(body))
+	req.RemoteAddr="192.0.2.30:12345"
+	rec=httptest.NewRecorder()
+	a.setAccountUsername(rec,req)
+	if rec.Code!=http.StatusConflict { t.Fatalf("second claim should be rejected, got %d: %s",rec.Code,rec.Body.String()) }
+}
