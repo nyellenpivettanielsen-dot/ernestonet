@@ -282,6 +282,7 @@ func TestAccountUsernameIsUniqueAndPhoneRemainsAlternateLogin(t *testing.T) {
 	if got, ok := store.getAccountForLogin("CLIENTE.TESTE"); !ok || got.Phone != first.Phone { t.Fatal("case-insensitive username login failed") }
 	if got, ok := store.getAccountForLogin("(51) 99999-0001"); !ok || got.Phone != first.Phone { t.Fatal("phone login must remain available after username is assigned") }
 	if err := store.putAccount(account{Phone:"51999990002", Username:"cliente.teste", PasswordCipher:"cipher"}); err == nil { t.Fatal("duplicate username must be rejected case-insensitively") }
+	if err := store.putAccount(account{Phone:"51999990003", Username:"51999990003", PasswordCipher:"cipher"}); err == nil { t.Fatal("numeric-only username must be rejected to avoid ambiguity with phone login") }
 }
 
 
