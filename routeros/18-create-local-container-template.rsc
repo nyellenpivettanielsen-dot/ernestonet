@@ -89,6 +89,7 @@
  /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
+/container envs add list=$envList key=ADMIN_OWNER_USERNAME value=$ownerUsername
 /container envs add list=$envList key=ADMIN_ALLOWED_CIDRS value=$adminCIDRs
 /container envs add list=$envList key=ROUTEROS_REST_URL value="https://172.31.255.1/rest"
 /container envs add list=$envList key=ROUTEROS_USERNAME value=$restUser
