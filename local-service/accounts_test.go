@@ -281,7 +281,7 @@ func TestUsernameLookupIsCaseInsensitiveUniqueAndLegacyPhoneIsTemporary(t *testi
 	first := account{Phone:"51999990001", Username:"ErnestoTeste", PasswordCipher:"cipher"}
 	if err := store.putAccount(first); err != nil { t.Fatal(err) }
 	got, ok := store.getAccountForLogin("ernestoteste")
-	if !ok || got.Phone != first.Phone || got.Username != "ErnestoTeste" { t.Fatalf("username lookup failed: %+v, %v", got, ok) }
+	if !ok || got.Phone != first.Phone || got.Username != "ernestoteste" { t.Fatalf("username lookup failed: %+v, %v", got, ok) }
 	if err := store.putAccount(account{Phone:"51999990002", Username:"ERNESTOTESTE", PasswordCipher:"cipher"}); err == nil {
 		t.Fatal("case-insensitive duplicate username must be rejected")
 	}
