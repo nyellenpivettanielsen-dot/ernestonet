@@ -27,7 +27,7 @@ type app struct { cfg config; router *routerClient; networks []*net.IPNet }
 var readPaths = []string{"/system/resource", "/system/routerboard", "/interface", "/ip/address", "/ip/route", "/ip/dhcp-server", "/ip/firewall/filter", "/ip/firewall/nat", "/ip/service", "/disk"}
 
 func loadConfig() (config,error) {
-	c:=config{listen:env("LISTEN_ADDR","127.0.0.1:8443"),certFile:os.Getenv("TLS_CERT_FILE"),keyFile:os.Getenv("TLS_KEY_FILE"),routerURL:os.Getenv("ROUTEROS_REST_URL"),routerUser:os.Getenv("ROUTEROS_USERNAME"),routerPass:os.Getenv("ROUTEROS_PASSWORD"),routerCA:os.Getenv("ROUTEROS_CA_FILE"),adminUser:os.Getenv("ADMIN_USERNAME"),adminPass:os.Getenv("ADMIN_PASSWORD"),allowedCIDRs:os.Getenv("ADMIN_ALLOWED_CIDRS")}
+	c:=config{listen:env("LISTEN_ADDR",":8443"),certFile:os.Getenv("TLS_CERT_FILE"),keyFile:os.Getenv("TLS_KEY_FILE"),routerURL:os.Getenv("ROUTEROS_REST_URL"),routerUser:os.Getenv("ROUTEROS_USERNAME"),routerPass:os.Getenv("ROUTEROS_PASSWORD"),routerCA:os.Getenv("ROUTEROS_CA_FILE"),adminUser:os.Getenv("ADMIN_USERNAME"),adminPass:os.Getenv("ADMIN_PASSWORD"),allowedCIDRs:os.Getenv("ADMIN_ALLOWED_CIDRS")}
 	if c.certFile==""||c.keyFile=="" { return c,errors.New("TLS_CERT_FILE e TLS_KEY_FILE são obrigatórios") }
 	if c.adminUser==""||len(c.adminPass)<16 { return c,errors.New("defina ADMIN_USERNAME e ADMIN_PASSWORD com pelo menos 16 caracteres") }
 	u,err:=url.Parse(strings.TrimRight(c.routerURL,"/")); if err!=nil||u.Scheme!="https"||u.Host==""||c.routerUser==""||c.routerPass=="" { return c,errors.New("ROUTEROS_REST_URL HTTPS e credenciais RouterOS são obrigatórios") }
@@ -38,7 +38,7 @@ func loadConfig() (config,error) {
 func env(k,d string)string{if v:=strings.TrimSpace(os.Getenv(k));v!=""{return v};return d}
 func parseNetworks(raw string)([]*net.IPNet,error){
 	var out []*net.IPNet
-	for _,s:=range strings.Split(raw,","){s=strings.TrimSpace(s);if s==""{continue};_,n,e:=net.ParseCIDR(s);if e!=nil{return nil,e};if n.String()=="0.0.0.0/0"||n.String()=="::/0"{return nil,errors.New("não é permitido liberar todas as origens")};out=append(out,n)}
+	for _,s:=range strings.Split(raw,","){s=strings.TrimSpace(s);if s==""{continue};_,n,e:=net.ParseCIDR(s);if e!=nil{return nil,e};if n.String()=="0.0.0.0/0"||n.String()=="::/0"||!n.IP.IsPrivate(){return nil,errors.New("ADMIN_ALLOWED_CIDRS deve conter somente redes privadas LAN/VPN")};out=append(out,n)}
 	if len(out)==0{return nil,errors.New("ADMIN_ALLOWED_CIDRS deve restringir o acesso à LAN/VPN")}
 	return out,nil
 }
