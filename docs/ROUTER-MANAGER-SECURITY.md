@@ -1,19 +1,25 @@
 # Segurança do Router Manager
 
 ## Limites implementados
-- O painel e a API de diagnóstico exigem HTTPS, autenticação e CIDR de origem permitido.
-- A lista vazia de CIDRs bloqueia a inicialização; redes universais IPv4/IPv6 são rejeitadas.
-- O cliente REST usa HTTPS com verificação de certificado; não há modo insecure.
-- O cliente só permite GET para caminhos constantes no código.
-- A resposta do diagnóstico inclui somente campos explicitamente selecionados.
-- A UI escapa conteúdo exibido antes de inseri-lo no DOM.
-- O healthcheck não fornece configuração nem dados do roteador.
+- Painel e API exigem HTTPS e origem dentro de CIDRs privados LAN/VPN.
+- A lista vazia, redes públicas e rotas universais são rejeitadas.
+- Login com sessão aleatória de 256 bits; cookie Secure, HttpOnly e SameSite=Strict.
+- Token CSRF exigido em métodos não seguros, junto com validação estrita do cabeçalho Origin.
+- Cinco falhas de login bloqueiam temporariamente o IP por cinco minutos.
+- Sessões expiram após oito horas e são mantidas apenas em memória (reinício invalida todas).
+- Cliente RouterOS usa HTTPS com validação de certificado e não segue redirecionamentos.
+- URL REST exige o prefixo documentado `/rest`.
+- Cliente só permite GET em caminhos constantes no código; não aceita path do usuário.
+- Respostas REST limitadas a 1 MiB e filtradas por campos explicitamente selecionados.
+- A UI escapa texto antes de inserir conteúdo no DOM.
+- Healthcheck não fornece configuração nem dados do roteador.
 
-## Não implementado ainda
-- Sessões web com cookies, MFA e gestão de usuários.
-- Operações de escrita, backup automático, rollback e auditoria persistente.
-- Instalador RouterOS, provisionamento de certificados e criação automatizada do usuário REST.
-- Rate limit por conta e política de rotação de credenciais.
+## Limitações restantes
+- Não há MFA nem gestão multiusuário.
+- Limite de login é em memória e por IP; deve ser complementado por firewall e monitoramento.
+- Sem auditoria persistente, backup, restauração ou operações de escrita.
+- Sem instalador RouterOS, provisionamento de certificados ou criação automatizada do usuário REST.
+- A credencial do usuário RouterOS é fornecida por ambiente; precisa ser guardada em arquivo de segredo com permissões restritas no runtime final.
 
 ## Regra para a próxima fase
-Nenhuma escrita RouterOS deve ser habilitada até existir API de operações tipadas, verificação de permissões, confirmação explícita, checkpoint, auditoria sanitizada e testes de falha/rollback. Não implementar endpoint de terminal, script genérico ou caminho REST fornecido pelo cliente.
+Nenhuma escrita RouterOS deve ser habilitada até existir API de operações tipadas, usuário RouterOS com privilégio mínimo, backup/export verificado, confirmação explícita, checkpoint, auditoria sanitizada, verificação pós-ação e rollback testado. Não implementar endpoint de terminal, script genérico ou caminho REST fornecido pelo cliente.
