@@ -1,9 +1,12 @@
 # ErnestoNet — 10 minutos de janela temporária para pagamento por aparelho.
 # RouterOS registra o uso do trial por MAC e permite reutilizar somente após trial-uptime reset.
 # 3650d equivale a aproximadamente 10 anos: na prática, uma única janela temporária para pagamento por MAC.
-# Ajuste o nome do Server Profile abaixo ao perfil real do seu Hotspot.
+# Descobre o perfil associado ao servidor Hotspot da interface LAN.
 
-:local serverProfile "default"
+:local hsInterface "bridge"
+:local servers [/ip hotspot find where interface=$hsInterface]
+:if ([:len $servers] != 1) do={ :error ("Esperado exatamente um servidor Hotspot em " . $hsInterface . "; encontrados: " . [:len $servers] . ". Nenhuma alteracao feita.") }
+:local serverProfile [/ip hotspot get [:pick $servers 0] profile]
 :local trialProfile "ernestonet-trial-10m"
 :local serverID [/ip hotspot profile find where name=$serverProfile]
 :if ([:len $serverID] = 0) do={
