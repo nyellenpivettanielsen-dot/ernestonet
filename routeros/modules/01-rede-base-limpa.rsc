@@ -47,7 +47,7 @@
         :error ("Conflito: WAN recebeu " . $wanAddress . ", dentro da LAN 192.168.88.0/24. Altere o endereco LAN antes de continuar.")
     }
 } else={
-    :error ("WAN ainda nao recebeu lease DHCP (status: " . $wanStatus . "). Modulo interrompido antes de configurar a LAN; verifique modem/cabo e execute novamente.")
+    :put ("WAN sem lease DHCP (status: " . $wanStatus . "). Continuando a preparacao offline da LAN; a WAN obterá lease quando o modem/cabo estiver conectado.")
 }
 
 # LAN: ether2-ether5 agrupadas em uma bridge.
@@ -131,5 +131,5 @@
 :put "LAN: ether2-ether5 em bridge, gateway 192.168.88.1/24, DHCP ativo."
 :put "WinBox: conecte pela LAN em 192.168.88.1 ou via MAC WinBox."
 :put "AP externo: modo bridge, DHCP server desligado, conecte uma porta LAN a ether2-ether5."
-:put "IMPORTANTE: confirme que a WAN nao recebeu endereco da rede 192.168.88.0/24."
+:put "Se a WAN estava desconectada, conecte-a depois e confira o lease DHCP e conflito de sub-rede."
 :put "Este modulo ainda NAO instala Hotspot, Container ou gateways de pagamento.";
