@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
 """Ensure stable release assets can only be replaced by pushes to main."""
 from pathlib import Path
-import re
 import sys
 
 workflow = Path(__file__).resolve().parents[1] / ".github/workflows/local-service.yml"
 text = workflow.read_text(encoding="utf-8")
 errors = []
 
-step = re.search(
-    r"(?ms)^      - name: Update ErnestoNetARMv5 release asset\n(?P<body>.*?)(?=^      - |^  [a-zA-Z0-9_-]+:|\\Z)",
-    text,
-)
-if not step:
-    errors.append("etapa de publicacao do asset estavel nao encontrada")
-else:
-    condition = re.search(r"(?m)^        if: (.+)$", step.group("body"))
-    expected = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    if not condition or condition.group(1).strip() != expected:
-        errors.append("publicacao deve exigir push na branch main")
+required_release_guard = "      - name: Update ErnestoNetARMv5 release asset\n        if: github.event_name == 'push' && github.ref == 'refs/heads/main'"
+if required_release_guard not in text:
+    errors.append("publicacao deve exigir push na branch main")
 
 expected_branches = '    branches: [main, "feature/**", "refactor/**"]'
 if expected_branches not in text:
