@@ -2,8 +2,9 @@ name: local-service-ci
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "refactor/**"]
     paths:
+      - "router-manager/**"
       - "local-service/**"
       - "hotspot/login.html"
       - "hotspot/pix-*.js"
@@ -19,11 +20,15 @@ on:
       - "scripts/validate-routeros-paths.py"
       - "scripts/validate-online-bootstrap.py"
       - "scripts/validate-release-publish-guard.py"
+      - "scripts/validate-router-manager-preflight.py"
+      - "routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc"
+      - "docs/INSTALLER-SAFETY-PLAN.md"
       - ".github/workflows/release-container.yml"
       - ".github/workflows/promote-stable.yml"
       - ".github/workflows/local-service.yml"
   pull_request:
     paths:
+      - "router-manager/**"
       - "local-service/**"
       - "hotspot/login.html"
       - "hotspot/pix-*.js"
@@ -37,6 +42,9 @@ on:
       - ".github/workflows/local-service.yml"
       - "docs/IMPLEMENTATION-STATUS.md"
       - "scripts/validate-routeros-paths.py"
+      - "scripts/validate-router-manager-preflight.py"
+      - "routeros/ROUTER-MANAGER-PREFLIGHT-READONLY.rsc"
+      - "docs/INSTALLER-SAFETY-PLAN.md"
 
 concurrency:
   group: local-service-${{ github.ref }}
@@ -46,6 +54,46 @@ permissions:
   contents: write
 
 jobs:
+  router-manager:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: router-manager
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache-dependency-path: router-manager/go.mod
+      - name: Validate RouterOS preflight is read-only
+        run: python3 ../scripts/validate-router-manager-preflight.py
+      - name: Format Go source
+        run: gofmt -w .
+      - name: Unit tests
+        run: go test -race -count=1 ./...
+      - name: Static analysis
+        run: go vet ./...
+      - name: ARMv5 cross-build
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -ldflags="-s -w -buildid=" -o /tmp/ernestonet-router-manager .
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ARM32v5 RouterOS container archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          docker buildx build --platform linux/arm/v5 --output type=oci,dest=/tmp/router-manager-arm32v5.oci.tar .
+          skopeo copy oci-archive:/tmp/router-manager-arm32v5.oci.tar docker-archive:/tmp/router-manager-arm32v5.tar:ernestonet-router-manager:arm32v5
+          tar -tf /tmp/router-manager-arm32v5.tar | grep -qx 'manifest.json'
+          docker_archive_manifest="$(tar -xOf /tmp/router-manager-arm32v5.tar manifest.json)"
+          echo "$docker_archive_manifest" | grep -q 'ernestonet-router-manager'
+          rm -f /tmp/router-manager-arm32v5.oci.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: router-manager-arm32v5-container
+          path: /tmp/router-manager-arm32v5.tar
+          retention-days: 30
+
   test-and-cross-build:
     runs-on: ubuntu-latest
     defaults:
