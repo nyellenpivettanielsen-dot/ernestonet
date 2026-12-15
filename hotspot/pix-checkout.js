@@ -10,7 +10,7 @@
   function formatMoney(cents) { return "R$ " + (Number(cents || 0) / 100).toFixed(2).replace(".", ","); }
   var recoverForm = document.getElementById("pix-recover-form");
   var recoverSubmit = document.getElementById("pix-recover-submit");
-  var activePhone = "";
+  var activeUsername = "";
   var activePassword = "";
   var result = document.getElementById("pix-result");
   var qrWrap = document.getElementById("pix-qr-wrap");
@@ -64,9 +64,9 @@
     if (!apiBase || polling) return;
     var email = document.getElementById("pix-email").value.trim();
     var cpf = document.getElementById("pix-cpf").value.replace(/[^0-9]/g, "");
-    var phone = document.getElementById("pix-phone").value.trim();
+    var username = document.getElementById("pix-username").value.trim().toLowerCase();
     var password = document.getElementById("pix-password").value;
-    activePhone = phone;
+    activeUsername = username;
     activePassword = password;
     submit.disabled = true;
     recoverSubmit.disabled = true;
@@ -74,7 +74,7 @@
     request("/api/v1/payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, phone: phone, cpf: cpf, password: password })
+      body: JSON.stringify({ email: email, username: username, cpf: cpf, password: password })
     }).then(function (payment) {
       if (!payment.id) throw new Error("O serviço não retornou um identificador de cobrança.");
       activePaymentId = payment.id;
@@ -96,7 +96,7 @@
   recoverForm.addEventListener("submit", function (event) {
     event.preventDefault();
     if (!apiBase || polling) return;
-    activePhone = document.getElementById("pix-recover-phone").value.trim();
+    activeUsername = document.getElementById("pix-recover-username").value.trim().toLowerCase();
     activePassword = document.getElementById("pix-recover-password").value;
     recoverSubmit.disabled = true;
     submit.disabled = true;
@@ -104,7 +104,7 @@
     request("/api/v1/payments/recover", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: activePhone, password: activePassword })
+      body: JSON.stringify({ username: activeUsername, password: activePassword })
     }).then(function (payment) {
       if (!payment.id) throw new Error("Não encontramos uma cobrança recuperável.");
       activePaymentId = payment.id;
@@ -115,9 +115,9 @@
       qrImage.hidden = !payment.qr_code_base64;
       qrWrap.hidden = !payment.qr_code && !payment.qr_code_base64;
       if (payment.status === "approved" && payment.provisioned) {
-        document.getElementById("username").value = activePhone.replace(/[^0-9]/g, "");
+        document.getElementById("username").value = activeUsername;
         document.getElementById("password").value = activePassword;
-        message("Pagamento já confirmado. Seu acesso está provisionado; entre com seu telefone e senha.");
+        message("Pagamento já confirmado. Seu acesso está provisionado; entre com seu nome de usuário e senha.");
         recoverSubmit.disabled = false;
         if (window.showTab) window.showTab("login-panel");
         return;
@@ -155,9 +155,9 @@
           return;
         }
         if (payment.status === "approved" && payment.provisioned) {
-          document.getElementById("username").value = activePhone.replace(/[^0-9]/g, "");
+          document.getElementById("username").value = activeUsername;
           document.getElementById("password").value = activePassword;
-          message("Pagamento confirmado e acesso provisionado. Entre com seu telefone e senha.");
+          message("Pagamento confirmado e acesso provisionado. Entre com seu nome de usuário e senha.");
           polling = false;
           submit.disabled = false;
           recoverSubmit.disabled = false;
