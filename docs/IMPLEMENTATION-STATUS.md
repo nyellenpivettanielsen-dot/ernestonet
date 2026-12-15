@@ -7,7 +7,7 @@
 - Plano inicial R$ 15,00 por 30 dias corridos, preço persistente e editável pelo owner.
 - Até 3 dispositivos persistentes por conta e até 3 sessões simultâneas.
 - Sem limite artificial de banda ou franquia de dados.
-- Cadastro com nome de usuário único, nome completo, telefone, e-mail e senha; username, telefone e e-mail duplicados são recusados. Login novo por username; compatibilidade temporária de telefone para contas antigas sem username.
+- Cadastro com nome de usuário único, nome completo, telefone, e-mail e senha; username, telefone e e-mail duplicados são recusados. Login por telefone ou nome de usuário com a mesma senha, inclusive para contas que já migraram para username.
 - Janela temporária de 10 minutos por MAC para concluir pagamento; não é plano gratuito.
 - Acesso pago somente após confirmação server-side do gateway.
 - Mercado Pago e InfinitePay implementados como provedores distintos.
@@ -33,7 +33,7 @@
 ## Bloqueador de identidade ainda aberto
 
 - O login humano já aceita username e o telefone foi mantido como compatibilidade para registros antigos.
-- **Telefone e e-mail ainda são obrigatórios no cadastro atual**, e o telefone continua sendo a chave técnica do usuário Hotspot/RouterOS e de parte do fluxo de cobrança.
+- **Telefone e e-mail ainda são obrigatórios no cadastro atual**, e o telefone continua sendo a chave técnica do usuário Hotspot/RouterOS e de parte do fluxo de cobrança. O login por telefone ou username está coberto por teste automatizado; isso não equivale a tornar telefone/e-mail opcionais.
 - Portanto, esta etapa ainda não atende integralmente ao requisito de contato opcional. Antes de produção, a identidade interna/Hotspot precisa ser desacoplada do telefone, mantendo migração segura de contas e pedidos antigos. A cobrança deverá solicitar os dados de contato exigidos pelo provedor apenas no checkout, quando necessários.
 
 ## Bootstrap local de contas
