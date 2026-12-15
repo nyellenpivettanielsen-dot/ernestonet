@@ -75,6 +75,40 @@ func (a *app) registerAccount(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w,http.StatusCreated,map[string]any{"registered":true,"name":acct.Name,"username":acct.Username,"phone":acct.Phone,"status":"no_plan"})
 }
 
+
+type setAccountUsernameRequest struct {
+	Phone string `json:"phone"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// setAccountUsername is a one-time bridge for accounts created before usernames existed.
+func (a *app) setAccountUsername(w http.ResponseWriter, r *http.Request) {
+	if !a.deviceLimiter.allow(clientIP(r)) { writeJSON(w,http.StatusTooManyRequests,map[string]string{"error":"muitas tentativas; aguarde um pouco"}); return }
+	var req setAccountUsernameRequest
+	if err:=decodeJSONBody(w,r,4096,&req); err!=nil { writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"}); return }
+	req.Phone=normalizePhone(req.Phone)
+	req.Username=normalizeUsername(req.Username)
+	if !validPhone(req.Phone)||!validUsername(req.Username)||len(req.Password)<8||len(req.Password)>72 {
+		writeJSON(w,http.StatusBadRequest,map[string]string{"error":"telefone, nome de usuário ou senha inválidos"}); return
+	}
+	a.createMu.Lock()
+	defer a.createMu.Unlock()
+	acct,ok:=a.store.getAccount(req.Phone)
+	if !ok { writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"conta não encontrada"}); return }
+	if acct.Username!="" { writeJSON(w,http.StatusConflict,map[string]string{"error":"esta conta já possui nome de usuário"}); return }
+	password,err:=a.vault.open(acct.PasswordCipher)
+	if err!=nil||subtle.ConstantTimeCompare([]byte(password),[]byte(req.Password))!=1 {
+		writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"}); return
+	}
+	acct.Username=req.Username
+	if err:=a.store.putAccount(acct); err!=nil {
+		if strings.Contains(err.Error(),"username already exists") { writeJSON(w,http.StatusConflict,map[string]string{"error":"este nome de usuário já está em uso"}); return }
+		writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"não foi possível atualizar a conta"}); return
+	}
+	writeJSON(w,http.StatusOK,map[string]any{"updated":true,"username":acct.Username})
+}
+
 func (a *app) accountDashboard(w http.ResponseWriter, r *http.Request) {
 	if !a.deviceLimiter.allow(clientIP(r)) {
 		writeJSON(w,http.StatusTooManyRequests,map[string]string{"error":"muitas tentativas; aguarde um pouco"}); return
