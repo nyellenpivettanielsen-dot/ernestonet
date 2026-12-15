@@ -516,7 +516,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	oldPassword, err := a.vault.open(account.PasswordCipher)
 	if err != nil || subtle.ConstantTimeCompare([]byte(oldPassword), []byte(req.Password)) != 1 {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error":"phone or password is incorrect"})
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error":"username or password is incorrect"})
 		return
 	}
 	req.Name = account.Name
