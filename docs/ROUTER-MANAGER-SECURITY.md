@@ -17,7 +17,9 @@
 ## Limitações restantes
 - Não há MFA nem gestão multiusuário.
 - Limite de login é em memória e por IP; deve ser complementado por firewall e monitoramento.
-- Sem auditoria persistente, backup, restauração ou operações de escrita.
+- Sem auditoria persistente, backup binário, restauração ou alterações de configuração.
+- A exportação textual `.rsc` é opcional e usa credenciais temporárias informadas no momento; requer um usuário separado com `read,write,ftp,test,api,rest-api`. Essa permissão `write` é ampla, por isso a senha não fica em ambiente nem é armazenada pelo app; restrinja a origem ao IP do Container e remova/desative o usuário temporário após o uso.
+- O export textual omite senhas e chaves privadas, mas ainda contém topologia, endereços e regras e deve ser guardado como dado sensível.
 - Sem instalador RouterOS, provisionamento de certificados ou criação automatizada do usuário REST.
 - A credencial do usuário RouterOS é fornecida por ambiente; precisa ser guardada em arquivo de segredo com permissões restritas no runtime final.
 
