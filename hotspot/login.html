@@ -54,7 +54,7 @@ $(endif)
 <p class="help">Crie sua conta para identificar seus aparelhos e acompanhar seus pagamentos. O acesso normal é liberado após confirmação do pagamento.</p>
 <form id="register-form">
 <label class="field-label" for="register-name">Nome completo</label><input class="field" id="register-name" name="name" type="text" placeholder="Seu nome completo" autocomplete="name" minlength="2" maxlength="80" required>
-<label class="field-label" for="register-username">Nome de usuário</label><input class="field" id="register-username" name="username" type="text" placeholder="Escolha um nome de usuário" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required>
+<label class="field-label" for="register-username">Nome de usuário</label><input class="field" id="register-username" name="username" type="text" placeholder="Escolha um nome de usuário" autocomplete="username" minlength="3" maxlength="32" pattern="(?=.*[A-Za-z])[A-Za-z0-9._-]{3,32}" title="Use de 3 a 32 caracteres e inclua pelo menos uma letra." required>
 <label class="field-label" for="register-phone">Telefone / WhatsApp</label><input class="field" id="register-phone" name="phone" type="tel" inputmode="numeric" placeholder="DDD + telefone" autocomplete="tel" oninput="this.value=this.value.replace(/[^0-9]/g,'')" minlength="10" maxlength="13" required>
 <label class="field-label" for="register-email">E-mail</label><input class="field" id="register-email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="email" required>
 <label class="field-label" for="register-password">Crie uma senha</label><input class="field" id="register-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
