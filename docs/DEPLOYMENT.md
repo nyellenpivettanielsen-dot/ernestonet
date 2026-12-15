@@ -1,4 +1,6 @@
 # ErnestoNet — instalação E50UG / RouterOS 7.20.8
+
+> **Atenção — integração, não produção:** este guia aponta para a branch mutável `integration/ernestonet-consolidation` apenas para homologação de código. Não execute a instalação no roteador até existir release imutável com checksum, pacote ARMv5 aprovado e testes físicos de backup, persistência, reboot e rollback concluídos.
 Snapshot do aparelho informado em 13/12/2026. Reexecute o preflight somente de leitura antes de instalar; não presuma que o estado físico permaneceu igual.
 
 ## Estado confirmado
