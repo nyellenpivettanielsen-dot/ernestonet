@@ -22,7 +22,7 @@ type config struct {
 	listen, certFile, keyFile, routerURL, routerUser, routerPass, routerCA, adminUser, adminPass, allowedCIDRs string
 }
 type routerClient struct { base, user, pass string; http *http.Client }
-type app struct { cfg config; router *routerClient; networks []*net.IPNet; sessions *sessionStore }
+type app struct { cfg config; router *routerClient; networks []*net.IPNet; sessions *sessionStore; backupSem chan struct{} }
 
 var readPaths = []string{"/system/resource", "/system/routerboard", "/system/identity", "/system/clock", "/interface", "/interface/bridge", "/ip/address", "/ip/route", "/ip/dhcp-client", "/ip/dhcp-server", "/ip/dhcp-server/lease", "/ip/arp", "/ip/dns", "/ip/firewall/filter", "/ip/firewall/nat", "/ip/service", "/disk"}
 var readFields = map[string]string{
@@ -123,7 +123,7 @@ func main(){
 	cfg,e:=loadConfig();if e!=nil{log.Fatal(e)}
 	nets,e:=parseNetworks(cfg.allowedCIDRs);if e!=nil{log.Fatal(e)}
 	router,e:=newRouter(cfg);if e!=nil{log.Fatal(e)}
-	a:=&app{cfg:cfg,router:router,networks:nets,sessions:newSessionStore()}
+	a:=&app{cfg:cfg,router:router,networks:nets,sessions:newSessionStore(),backupSem:make(chan struct{},1)}
 	mux:=http.NewServeMux()
 	mux.HandleFunc("GET /healthz",func(w http.ResponseWriter,r *http.Request){writeJSON(w,http.StatusOK,map[string]string{"status":"ok"})})
 	mux.Handle("POST /api/v1/session/login",secureNetwork(nets,http.HandlerFunc(a.login)))
