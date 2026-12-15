@@ -18,7 +18,7 @@ O runtime antigo de captive portal/pagamentos permanece temporariamente no repos
 
 ## Implementação disponível agora
 
-O módulo independente `router-manager/` inicia sem telefone do proprietário, gateway de pagamento ou cadastro de assinantes. Inclui painel HTTPS, sessões seguras com cookies protegidos, token CSRF para métodos não seguros, bloqueio temporário após falhas de login, allowlist de CIDRs privados, cliente REST com validação TLS e prefixo `/rest`, e diagnóstico com caminhos GET fixos e campos filtrados.
+O módulo independente `router-manager/` inicia sem telefone do proprietário, gateway de pagamento ou cadastro de assinantes. Inclui painel HTTPS, sessões seguras com cookies protegidos, token CSRF para métodos não seguros, bloqueio temporário após falhas de login, allowlist de CIDRs privados, cliente REST com validação TLS e prefixo `/rest`, diagnóstico com propriedades explicitamente permitidas e preflight RouterOS somente leitura. Há Dockerfile ARM32/v5 e build de artefato no CI, ainda sem instalador RouterOS.
 
 A entrega continua **somente leitura**. O login por sessão foi implementado, mas ainda não há gerenciamento de escrita, backup, restauração, instalador ou homologação física. As credenciais ainda são configuradas por ambiente; o provisionamento inicial e a gestão multiusuário não existem.
 
@@ -63,6 +63,8 @@ Não presumir WAN DHCP, bridge LAN, endereços IP, interfaces livres, reset de f
 - [ ] Backup/export, verificação, restauração e rollback testados.
 - [ ] Operações de escrita tipadas, confirmadas e auditadas.
 - [x] Preflight RouterOS somente leitura e validador CI.
+- [x] Dockerfile e build de imagem ARM32/v5 em CI.
+- [ ] Validar leitura de certificados/volumes e rede no Container real.
 - [ ] Instalador seguro e desinstalador/rollback.
 - [ ] Remoção controlada do legado comercial.
 - [ ] Homologação física no E50UG e versão RouterOS suportada.
