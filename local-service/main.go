@@ -39,6 +39,7 @@ type app struct {
 	providerChecks map[string]time.Time
 	adminSessions *adminSessionStore
 	ownerPhone string
+	ownerUsername string
 	audit *auditLogger
 }
 
@@ -83,13 +84,17 @@ func main() {
 	}
 
 	ownerPhone := normalizePhone(os.Getenv("ADMIN_OWNER_PHONE"))
+	ownerUsername := normalizeUsername(os.Getenv("ADMIN_OWNER_USERNAME"))
 	if !validPhone(ownerPhone) { log.Fatal("ADMIN_OWNER_PHONE must contain the principal account phone, including country code") }
+	if ownerUsername != "" && !validUsername(ownerUsername) { log.Fatal("ADMIN_OWNER_USERNAME must be 3–32 lowercase letters, numbers, dot, underscore or hyphen") }
 	adminCIDRs, err := parseAdminCIDRs(os.Getenv("ADMIN_ALLOWED_CIDRS"))
 	if err != nil { log.Fatal("ADMIN_ALLOWED_CIDRS contains an invalid network") }
 
-	if ownerAcct, ok := store.getAccount(ownerPhone); ok && ownerAcct.Role != "owner" {
-		log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment")
+	if ownerAcct, ok := store.getAccount(ownerPhone); ok {
+		if ownerAcct.Role != "owner" { log.Fatal("ADMIN_OWNER_PHONE already belongs to an existing non-owner account; verify the configured principal before deployment") }
+		if ownerUsername != "" && ownerAcct.Username != "" && normalizeUsername(ownerAcct.Username) != ownerUsername { log.Fatal("stored owner username differs from ADMIN_OWNER_USERNAME; migrate it deliberately before startup") }
 	}
+	if ownerUsername != "" { if existing, ok := store.getAccountByUsername(ownerUsername); ok && existing.Phone != ownerPhone { log.Fatal("ADMIN_OWNER_USERNAME already belongs to another account") } }
 
 	initialPriceCents, err := strconv.ParseInt(envOr("PRICE_CENTS", "1500"), 10, 64)
 	if err != nil || initialPriceCents < 100 { log.Fatal("PRICE_CENTS must be an integer of at least 100") }
@@ -128,6 +133,7 @@ func main() {
 		providerChecks: make(map[string]time.Time),
 		adminSessions:newAdminSessionStore(),
 		ownerPhone:ownerPhone,
+		ownerUsername:ownerUsername,
 		audit:audit,
 	}
 	go a.runWorker()
@@ -153,6 +159,7 @@ func main() {
 	mux.HandleFunc("GET /healthz", a.health)
 	mux.HandleFunc("GET /api/v1/config", a.publicConfig)
 	mux.HandleFunc("POST /api/v1/accounts/register", a.registerAccount)
+	mux.HandleFunc("POST /api/v1/accounts/username", a.setAccountUsername)
 	mux.HandleFunc("POST /api/v1/accounts/dashboard", a.accountDashboard)
 	mux.HandleFunc("POST /api/v1/dashboard/session", a.customerDashboard)
 	mux.HandleFunc("POST /api/v1/devices/register-session", a.registerSessionDevice)
@@ -426,12 +433,14 @@ func (a *app) deleteDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 type recoverPaymentRequest struct {
-	Phone string `json:"phone"`
+	Username string `json:"username"`
+	Phone string `json:"phone,omitempty"` // legacy API compatibility
 	Password string `json:"password"`
 }
 
 type createPaymentRequest struct {
 	priceCents int64
+	Username string `json:"username"`
 	durationDays int
 	Name string `json:"name,omitempty"`
 	Email string `json:"email"`
@@ -464,24 +473,22 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Email = strings.TrimSpace(req.Email)
-	req.Phone = normalizePhone(req.Phone)
+	identifier:=normalizeUsername(req.Username); if identifier=="" { identifier=normalizePhone(req.Phone) }
 	req.CPF = normalizePhone(req.CPF)
 	provider := a.payments.currentProvider()
 	cpfRequired := provider == "mercadopago"
-	if !validPhone(req.Phone) || (cpfRequired && !validCPF(req.CPF)) || len(req.Password) < 8 || len(req.Password) > 72 {
+	if identifier=="" || (cpfRequired && !validCPF(req.CPF)) || len(req.Password) < 8 || len(req.Password) > 72 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"Brazilian phone and password (8–72 characters) are required; a valid CPF is required for Mercado Pago"})
 		return
 	}
 
 	a.createMu.Lock()
 	defer a.createMu.Unlock()
+	account, exists := a.store.getAccountForLogin(identifier)
+	if !exists { writeJSON(w,http.StatusConflict,map[string]string{"error":"cadastro não encontrado; crie sua conta antes de comprar um plano"}); return }
+	req.Phone=account.Phone
 	if a.store.hasPendingPhone(req.Phone) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error":"there is already a pending payment for this phone"})
-		return
-	}
-	account, exists := a.store.getAccount(req.Phone)
-	if !exists {
-		writeJSON(w, http.StatusConflict, map[string]string{"error":"crie seu cadastro com nome, telefone, e-mail e senha antes de comprar um plano"})
 		return
 	}
 	if isPrivilegedAccount(account) {
@@ -553,7 +560,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	req.priceCents = a.payments.currentPrice()
 	req.durationDays = a.store.getPlanDurationDays()
 	intent := order{
-		PublicID:publicID, Name:req.Name, Phone:req.Phone, Email:req.Email,
+		PublicID:publicID, Name:req.Name, Username:account.Username, Phone:req.Phone, Email:req.Email,
 		PasswordCipher:passwordCipher, MPTokenCipher:tokenCipher, MPAccountID:mpAccountID,
 		Provider:provider, ProviderCredentialCipher:providerCredentialCipher, ProviderHandle:providerHandle,
 		Status:"creating", AmountCents:req.priceCents, DurationHours:a.store.getPlanDurationDays()*24,
@@ -651,11 +658,13 @@ func (a *app) recoverPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
-	phone := normalizePhone(req.Phone)
-	if len(phone) < 10 || len(phone) > 13 || len(req.Password) < 8 || len(req.Password) > 72 {
+	identifier:=normalizeUsername(req.Username); if identifier=="" { identifier=normalizePhone(req.Phone) }
+	acct, acctOK := a.store.getAccountForLogin(identifier)
+	if !acctOK || len(req.Password) < 8 || len(req.Password) > 72 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"telefone ou senha inválidos"})
 		return
 	}
+	phone:=acct.Phone
 	if !a.recoverPhoneLimiter.allow(phone) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error":"muitas tentativas para este telefone; aguarde 15 minutos"})
 		return
@@ -801,7 +810,7 @@ func (a *app) provisionOrder(ctx context.Context, o order) error {
 			acct.LegacyUntil = acct.ExpiresAt
 		}
 	} else {
-		acct = account{Phone:current.Phone, PasswordCipher:current.PasswordCipher}
+		acct = account{Phone:current.Phone, Username:current.Username, PasswordCipher:current.PasswordCipher}
 	}
 	if acct.Email == "" { acct.Email = current.Email }
 	if !hasGrant(acct.Grants, current.PublicID) {
