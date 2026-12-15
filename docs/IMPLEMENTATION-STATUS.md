@@ -30,6 +30,12 @@
 - Hardening HTTP: limites explícitos de 16 KiB para headers nos listeners HTTPS 8443 e 8444.
 - Cadastro: unicidade de e-mail implementada no armazenamento local, com teste automatizado de duplicidade case-insensitive.
 
+## Bloqueador de identidade ainda aberto
+
+- O login humano já aceita username e o telefone foi mantido como compatibilidade para registros antigos.
+- **Telefone e e-mail ainda são obrigatórios no cadastro atual**, e o telefone continua sendo a chave técnica do usuário Hotspot/RouterOS e de parte do fluxo de cobrança.
+- Portanto, esta etapa ainda não atende integralmente ao requisito de contato opcional. Antes de produção, a identidade interna/Hotspot precisa ser desacoplada do telefone, mantendo migração segura de contas e pedidos antigos. A cobrança deverá solicitar os dados de contato exigidos pelo provedor apenas no checkout, quando necessários.
+
 ## Bootstrap local de contas
 
 - No primeiro início, o serviço cria a conta owner usando `ADMIN_OWNER_PHONE`, `ADMIN_OWNER_USERNAME` e `BOOTSTRAP_OWNER_PASSWORD`; provisiona o usuário técnico do Hotspot e dá acesso gratuito permanente.
