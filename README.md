@@ -147,6 +147,7 @@ Os workflows também verificam os scripts, compilam para ARMv5 e preparam o arqu
 - [Segurança do serviço](docs/LOCAL-SERVICE-SECURITY.md)
 - [Backup e restauração](docs/USB-BACKUP-RESTORE.md)
 - [Avaliação do armazenamento](docs/USB-RUNTIME-AND-BACKUP-PLAN.md)
+- [Correções do diagnóstico físico e pendências locais](docs/KNOWN-ISSUES-AND-LOCAL-REPAIR.md)
 
 ## Situação de produção
 
