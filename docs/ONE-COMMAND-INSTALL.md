@@ -14,7 +14,7 @@ Este método baixa o bootstrap oficial por HTTPS e inicia o preflight. Ele não 
 4. Copie o bloco inteiro abaixo, cole uma vez no Terminal e pressione Enter:
 
 ```routeros
-/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
+:do { /tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes } on-error={ :error "Falha ao baixar bootstrap com TLS validado; nao importe arquivo antigo." }; :if ([:len [/file find where name="BOOTSTRAP-ERNESTONET.rsc"]] = 0) do={ :error "Bootstrap ausente; nenhuma importacao executada." }; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
 ```
 
 5. Aguarde o processo terminar. Leia as mensagens apresentadas no Terminal.
@@ -54,7 +54,7 @@ O comando exige validação TLS (`check-certificate=yes`). **Não troque por `no
 Cole esta linha inteira no Terminal do WinBox:
 
 ```routeros
-/tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
+:do { /tool fetch url="https://raw.githubusercontent.com/nyellenpivettanielsen-dot/ernestonet/main/routeros/BOOTSTRAP-ONLINE.rsc" dst-path="BOOTSTRAP-ERNESTONET.rsc" check-certificate=yes } on-error={ :error "Falha ao baixar bootstrap com TLS validado; nao importe arquivo antigo." }; :if ([:len [/file find where name="BOOTSTRAP-ERNESTONET.rsc"]] = 0) do={ :error "Bootstrap ausente; nenhuma importacao executada." }; /import file-name="BOOTSTRAP-ERNESTONET.rsc"
 ```
 
 ## O que acontece
