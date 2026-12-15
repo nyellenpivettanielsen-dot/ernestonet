@@ -54,3 +54,10 @@ func TestUnsafeSessionRequestRequiresCSRF(t *testing.T) {
 		})
 	}
 }
+
+func TestSecureNetworkRequiresTLSAndPrivateCIDR(t *testing.T) {
+	nets,err:=parseNetworks("192.168.88.0/24");if err!=nil{t.Fatal(err)}
+	h:=secureNetwork(nets,http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusNoContent)}))
+	cases:=[]struct{name,remote string;tls bool;want int}{{"plain HTTP","192.168.88.10:443",false,http.StatusUpgradeRequired},{"public source","8.8.8.8:443",true,http.StatusNotFound},{"LAN HTTPS","192.168.88.10:443",true,http.StatusNoContent}}
+	for _,tc:=range cases{t.Run(tc.name,func(t *testing.T){r:=httptest.NewRequest(http.MethodGet,"https://router.local/",nil);r.RemoteAddr=tc.remote;if tc.tls{r.TLS=&tls.ConnectionState{}};w:=httptest.NewRecorder();h.ServeHTTP(w,r);if w.Code!=tc.want{t.Fatalf("want %d, got %d",tc.want,w.Code)}})}
+}
