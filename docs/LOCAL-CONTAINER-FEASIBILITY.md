@@ -30,13 +30,18 @@ A coleta fornecida pelo operador mostra:
 - `veth-pix` configurada como `172.31.255.2/29`, gateway `172.31.255.1`; bridge privada `br-pix` possui o endereço `172.31.255.1/29`.
 - O certificado REST do servidor contém SAN IP `172.31.255.1` e foi emitido pela CA interna `ernestonet-rest-ca`, que aparece como confiável. O certificado de servidor aparece `trusted=no`; isso, por si só, não indica falha, pois a confiança deve ser estabelecida pela CA. Ainda falta validar a configuração efetiva de `www-ssl` e a confiança do cliente no arquivo CA.
 - O certificado público ACME cobre `hme0b2p34as.sn.mynetname.net`; a variável `PORTAL_ORIGIN` observada no Container usa `https://login.ernestonet.local`. Esses nomes não correspondem; alinhar hostname, SAN e origem antes de ativar o portal HTTPS.
-- O DNS do RouterOS não apresenta servidores estáticos ou dinâmicos na coleta; a tabela de rotas apresentada contém somente a rota conectada de `br-pix`, sem rota padrão visível. A saída de DHCP client ainda é necessária para concluir se existe WAN DHCP ativo.
-- `ether1` aparece como porta da bridge `bridge`, junto com `ether2`–`ether5`, enquanto a topologia planejada exige `ether1` como WAN separada. Não remover a porta remotamente sem confirmar o caminho de administração e o acesso WinBox.
+- DHCP client `client1` está na bridge `bridge` e mostra `status=searching...`, sem lease. DNS não apresenta servidores estáticos ou dinâmicos; a tabela de rotas tem somente a rota conectada de `br-pix`, sem rota padrão visível. A conectividade WAN não está operacional na coleta.
+- `ether1` aparece como porta da bridge `bridge`, junto com `ether2`–`ether5`; DHCP client também está na bridge, mas sem lease. O IP `192.168.88.1/24` da bridge está desabilitado. A topologia planejada exige `ether1` como WAN separada e `ether2`–`ether5` como LAN. Não remover a porta remotamente sem confirmar o caminho de administração e o acesso WinBox.
+- `www-ssl` está ativo na porta 443 com `ernestonet-rest-server` e allowlist `172.31.255.2/32`; o serviço HTTP `www` na porta 80 também aparece ativo sem allowlist. O grupo REST tem `read,write,api,rest-api`; o firewall contém regra específica para a origem VETH acessar o HTTPS REST. Revisar exposição de HTTP e privilégio REST antes de iniciar o Container.
 - `veth-pix` aparece como porta inativa da bridge privada enquanto o Container está parado.
 - `DATA_ENCRYPTION_KEY` está vazio. Conforme `docs/LOCAL-HOMOLOGATION.md`, o serviço gera uma chave aleatória e a persiste em `state.json.key` quando a variável não é fornecida. Portanto, vazio não comprova falha por si só; preservar `state.json` e `state.json.key` juntos e validar a inicialização/criptografia.
 - A variável `TLS_KEY_PASSPHRASE` foi exposta em texto na saída compartilhada. Tratar o segredo como comprometido e rotacioná-lo localmente; nunca registrar seu valor em documentação ou Git.
 
 Esta seção registra apenas a saída observada em 15/12/2026; não afirma que os testes de conectividade, autenticação REST, importação da imagem ou desempenho já foram aprovados.
+
+## Padrão de conta principal solicitado
+
+O usuário solicitou que o login da conta principal seja **`ernesto`**. Tratar isso como requisito do assistente: criar/reservar o username `ernesto`, configurar a senha de forma privada e não publicar senha padrão universal no GitHub. O serviço atualmente documenta `ADMIN_OWNER_PHONE` como vínculo obrigatório da conta owner; suportar `ernesto` como username primário exige integração e testes, não apenas alterar uma variável no roteador.
 
 ## Imagem do projeto
 
