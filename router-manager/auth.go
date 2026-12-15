@@ -92,7 +92,7 @@ func sameOrigin(r *http.Request) bool {
 	origin:=r.Header.Get("Origin")
 	return origin!=""&&origin=="https://"+r.Host
 }
-func secureNetwork(networks []*net.IPNet,next http.Handler)http.Handler {
+func ipAllowed(networks []*net.IPNet,remote string)bool {\n\thost,_,err:=net.SplitHostPort(remote);if err!=nil{host=remote};ip:=net.ParseIP(strings.Trim(host,"[]"));if ip==nil{return false};for _,n:=range networks{if n.Contains(ip){return true}};return false\n}\nfunc secureNetwork(networks []*net.IPNet,next http.Handler)http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.TLS==nil {http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return}
 		ip:=net.ParseIP(remoteIP(r.RemoteAddr));allowed:=false
