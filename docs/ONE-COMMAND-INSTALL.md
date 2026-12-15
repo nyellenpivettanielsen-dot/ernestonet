@@ -85,6 +85,6 @@ O serviço Container ARMv5 também não é baixado por este bootstrap: o RouterO
 
 ## Fonte e reprodutibilidade
 
-O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `1f6e97f86508de94c080f7cd59e0d4fe22d595e5`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
+O bootstrap está em `routeros/BOOTSTRAP-ONLINE.rsc`. Os arquivos de suporte são buscados do commit fixo `b9e62cf6e44b8f0b3e0cbe48ab2ea009b5c96a9e`, evitando que uma alteração posterior na branch `main` mude silenciosamente o conteúdo de um download já iniciado.
 
 Consulte também [Estado de implementação](IMPLEMENTATION-STATUS.md) e [Testes de aceitação](ACCEPTANCE-TESTS.md). CI verde não substitui teste físico no E50UG.
