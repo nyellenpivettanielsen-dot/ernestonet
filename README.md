@@ -8,7 +8,7 @@ O objetivo do projeto é oferecer uma instalação assistida por **um único com
 
 ## Recursos do sistema
 
-- Cadastro, login e painel do cliente.
+- Cadastro, login por telefone ou nome de usuário (mesma senha) e painel do cliente.
 - Mercado Pago Pix e InfinitePay Checkout.
 - Confirmação de pagamento no servidor; retorno do navegador ou webhook isolado não libera acesso.
 - Plano padrão de R$ 15,00 por 30 dias, com preço editável pelo proprietário.
