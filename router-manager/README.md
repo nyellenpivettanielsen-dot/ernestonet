@@ -4,16 +4,25 @@ Este módulo é uma implementação independente do legado de captive portal. N�
 
 ## Estado desta entrega
 
-- Painel HTTPS local com autenticação administrativa HTTP Basic.
-- Restrição obrigatória por CIDRs LAN/VPN.
-- Cliente RouterOS REST exclusivamente HTTPS, com validação da CA.
+- Painel HTTPS local com login administrativo por sessão.
+- Cookies `Secure`, `HttpOnly` e `SameSite=Strict`; token CSRF em memória para operações POST autenticadas.
+- Bloqueio temporário após cinco falhas de login por IP (janela de cinco minutos).
+- Restrição obrigatória por CIDRs privados LAN/VPN.
+- Cliente RouterOS REST exclusivamente HTTPS, com validação da CA e sem seguir redirecionamentos.
+- A URL REST deve ser completa, por exemplo `https://192.168.88.1/rest`.
 - Consultas GET em uma lista fechada: recursos, RouterBOARD, interfaces, endereços, rotas, DHCP, firewall/NAT, serviços e discos.
-- Resposta filtrada por campos permitidos; não retorna senhas, tokens ou conteúdo arbitrário.
+- Resposta filtrada por campos permitidos e limitada a 1 MiB; não retorna senhas, tokens ou conteúdo arbitrário.
 - Nenhuma operação de escrita está implementada nesta etapa.
 
 ## Variáveis obrigatórias
 
-`LISTEN_ADDR` (padrão `:8443`; restrinja por firewall e `ADMIN_ALLOWED_CIDRS`), `TLS_CERT_FILE`, `TLS_KEY_FILE`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (mínimo 16 caracteres), `ADMIN_ALLOWED_CIDRS`, `ROUTEROS_REST_URL` (HTTPS), `ROUTEROS_USERNAME`, `ROUTEROS_PASSWORD`. `ROUTEROS_CA_FILE` é opcional quando a CA já é confiável no sistema.
+- `LISTEN_ADDR` (padrão `:8443`; firewall do RouterOS deve liberar apenas LAN/VPN).
+- `TLS_CERT_FILE` e `TLS_KEY_FILE`.
+- `ADMIN_USERNAME` e `ADMIN_PASSWORD` (mínimo 16 caracteres).
+- `ADMIN_ALLOWED_CIDRS` (somente redes privadas LAN/VPN; exemplo: `192.168.88.0/24,10.10.0.0/24`).
+- `ROUTEROS_REST_URL` (HTTPS terminando em `/rest`, sem query ou credenciais na URL).
+- `ROUTEROS_USERNAME` e `ROUTEROS_PASSWORD`.
+- `ROUTEROS_CA_FILE` é opcional quando a CA já é confiável no sistema.
 
 Use um usuário RouterOS exclusivo, com política de leitura mínima e acesso REST limitado à rede do serviço. Não reutilize a senha do administrador principal do roteador. Não exponha REST nem painel na WAN.
 
@@ -27,4 +36,4 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -o /tmp/ernestone
 
 ## Limitações
 
-Este MVP ainda não é um instalador, não configura certificados, firewall, usuários RouterOS ou Container. Também não executa mudanças no roteador. Antes de qualquer operação de escrita serão adicionados backup, confirmação, auditoria e verificação pós-ação. Ainda exige homologação física no E50UG e compatibilidade com a versão RouterOS efetivamente instalada.
+Este MVP ainda não é um instalador, não configura certificados, firewall, usuários RouterOS ou Container. Também não executa mudanças no roteador. Antes de qualquer operação de escrita serão adicionados backup, confirmação, auditoria e verificação pós-ação. Ainda exige teste com RouterOS real e homologação física no E50UG.
