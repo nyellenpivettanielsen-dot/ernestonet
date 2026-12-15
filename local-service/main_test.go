@@ -216,6 +216,11 @@ func TestRecomputeExpiryPreservesLegacyEntitlement(t *testing.T) {
 	}
 }
 
+func TestAdminIPAllowedFailsClosedWithoutAllowlist(t *testing.T) {
+ a:=&app{}
+ if a.adminIPAllowed("192.0.2.1:1234"){t.Fatal("admin access allowed with empty CIDR allowlist")}
+}
+
 func TestParseAdminCIDRsRejectsEmptyAllowlist(t *testing.T) {
 	for _, raw := range []string{"", " ", ", ,"} {
 		if _, err := parseAdminCIDRs(raw); err == nil {
@@ -413,7 +418,8 @@ func TestAdminSessionRequiresHTTPSAndRespectsRevokedRole(t *testing.T) {
  store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
  acct:=account{Phone:"55511112222",Name:"Admin",Role:"admin",PasswordCipher:"unused"};if err:=store.putAccount(acct);err!=nil{t.Fatal(err)}
  sessions:=newAdminSessionStore();token,err:=sessions.create(acct.Phone,"admin");if err!=nil{t.Fatal(err)}
- a:=&app{store:store,adminSessions:sessions,adminLimiter:newRateLimiter(10,time.Minute)}
+ adminCIDRs,err:=parseAdminCIDRs("192.0.2.0/24");if err!=nil{t.Fatal(err)}
+ a:=&app{store:store,adminSessions:sessions,adminLimiter:newRateLimiter(10,time.Minute),adminCIDRs:adminCIDRs}
  handler:=a.adminAuthenticated(a.adminAccess(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusNoContent)})))
  req:=httptest.NewRequest(http.MethodGet,"https://admin.example/admin",nil);req.RemoteAddr="192.0.2.1:1234";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token});rec:=httptest.NewRecorder();handler.ServeHTTP(rec,req)
  if rec.Code!=http.StatusNoContent{t.Fatalf("valid HTTPS session returned %d: %s",rec.Code,rec.Body.String())}
