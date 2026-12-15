@@ -20,6 +20,11 @@
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_DA_CONTA_OWNER_COM_DDI"
 :local ownerUsername "ernestogm"
+:local ownerBootstrapPassword "SENHA_INICIAL_OWNER_FORTE"
+:local testUsername "Ernestoteste"
+:local testPhone "TELEFONE_TESTE_COM_DDI"
+:local testEmail "EMAIL_TESTE"
+:local testPassword "SENHA_INICIAL_TESTE_FORTE"
 :local adminCIDRs "10.77.77.0/24"
 :local routerPassword "SENHA_REST_FORTE_COM_32_CARACTERES_OU_MAIS"
 :local tlsKeyPassphrase "PREENCHER_LOCALMENTE"
@@ -28,6 +33,10 @@
 :if ($portalOrigin != ("https://" . [/ip cloud get dns-name])) do={ :error "portalOrigin deve corresponder exatamente ao DNS atual do IP Cloud." }
 :if ($encryptionKey = "BASE64_DE_32_BYTES_ALEATORIOS" || [:len $encryptionKey] != 44) do={ :error "DATA_ENCRYPTION_KEY precisa ser Base64 de exatamente 32 bytes." }
 :if ($ownerPhone = "TELEFONE_DA_CONTA_OWNER_COM_DDI" || [:len $ownerPhone] < 10) do={ :error "Preencha ADMIN_OWNER_PHONE com telefone normalizado incluindo DDI." }
+:if ($ownerBootstrapPassword = "SENHA_INICIAL_OWNER_FORTE" || [:len $ownerBootstrapPassword] < 12) do={ :error "Defina senha inicial forte do owner (mínimo 12 caracteres)." }
+:if ($testPhone = "TELEFONE_TESTE_COM_DDI" || [:len $testPhone] < 10 || $testPhone = $ownerPhone) do={ :error "Defina telefone de teste válido e diferente do owner." }
+:if ($testEmail = "EMAIL_TESTE" || [:find $testEmail "@"] = nil) do={ :error "Defina e-mail de contato da conta de teste." }
+:if ($testPassword = "SENHA_INICIAL_TESTE_FORTE" || [:len $testPassword] < 12) do={ :error "Defina senha inicial forte da conta de teste (mínimo 12 caracteres)." }
 :if ($adminCIDRs = "" || $adminCIDRs = "0.0.0.0/0") do={ :error "ADMIN_ALLOWED_CIDRS precisa restringir o painel à VPN." }
 :if ($tlsKeyPassphrase = "PREENCHER_LOCALMENTE" || [:len $tlsKeyPassphrase] < 8) do={ :error "Defina TLS_KEY_PASSPHRASE igual à usada no script 14." }
 :if ($routerPassword = "SENHA_REST_FORTE_COM_32_CARACTERES_OU_MAIS" || [:len $routerPassword] < 24) do={ :error "Defina senha REST forte com pelo menos 24 caracteres." }
@@ -90,6 +99,11 @@
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
 /container envs add list=$envList key=ADMIN_OWNER_USERNAME value=$ownerUsername
+/container envs add list=$envList key=BOOTSTRAP_OWNER_PASSWORD value=$ownerBootstrapPassword
+/container envs add list=$envList key=BOOTSTRAP_TEST_USERNAME value=$testUsername
+/container envs add list=$envList key=BOOTSTRAP_TEST_PHONE value=$testPhone
+/container envs add list=$envList key=BOOTSTRAP_TEST_EMAIL value=$testEmail
+/container envs add list=$envList key=BOOTSTRAP_TEST_PASSWORD value=$testPassword
 /container envs add list=$envList key=ADMIN_ALLOWED_CIDRS value=$adminCIDRs
 /container envs add list=$envList key=ROUTEROS_REST_URL value="https://172.31.255.1/rest"
 /container envs add list=$envList key=ROUTEROS_USERNAME value=$restUser
