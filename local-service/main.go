@@ -497,7 +497,7 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 	provider := a.payments.currentProvider()
 	cpfRequired := provider == "mercadopago"
 	if identifier=="" || (cpfRequired && !validCPF(req.CPF)) || len(req.Password) < 8 || len(req.Password) > 72 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"Brazilian phone and password (8–72 characters) are required; a valid CPF is required for Mercado Pago"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"username and password (8–72 characters) are required; a valid CPF is required for Mercado Pago"})
 		return
 	}
 
