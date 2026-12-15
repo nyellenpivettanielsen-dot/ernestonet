@@ -1,9 +1,12 @@
 # Liga o certificado publico ao perfil Hotspot existente.
 # https-redirect=no evita erros de certificado ao cliente abrir sites HTTPS externos; o DHCP captive-portal option usa o hostname/certificado valido.
 # O DNS name IP Cloud cria uma entrada DNS estatica local para o Hotspot.
-# Confirme o nome do perfil e o certificado antes de executar.
+# Descobre o perfil associado ao servidor Hotspot da interface LAN antes de alterar TLS.
 
-:local hsProfile "default"
+:local hsInterface "bridge"
+:local hsServers [/ip hotspot find where interface=$hsInterface]
+:if ([:len $hsServers] != 1) do={ :error ("Esperado exatamente um servidor Hotspot em " . $hsInterface . "; encontrados: " . [:len $hsServers] . ". Nenhuma alteracao feita.") }
+:local hsProfile [/ip hotspot get [:pick $hsServers 0] profile]
 :local certName "hotspot-pix-public"
 :local dnsName [/ip cloud get dns-name]
 :local pids [/ip hotspot profile find where name=$hsProfile]
