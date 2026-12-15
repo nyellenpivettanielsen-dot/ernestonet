@@ -19,6 +19,7 @@
 :local portalOrigin "https://hme0b2p34as.sn.mynetname.net"
 :local encryptionKey "BASE64_DE_32_BYTES_ALEATORIOS"
 :local ownerPhone "TELEFONE_DA_CONTA_OWNER_COM_DDI"
+:local ownerUsername "ernestogm"
 :local adminCIDRs "10.77.77.0/24"
 :local routerPassword "SENHA_REST_FORTE_COM_32_CARACTERES_OU_MAIS"
 :local tlsKeyPassphrase "PREENCHER_LOCALMENTE"
@@ -88,6 +89,7 @@
  /container envs add list=$envList key=PORTAL_ORIGIN value=$portalOrigin
 /container envs add list=$envList key=DATA_ENCRYPTION_KEY value=$encryptionKey
 /container envs add list=$envList key=ADMIN_OWNER_PHONE value=$ownerPhone
+/container envs add list=$envList key=ADMIN_OWNER_USERNAME value=$ownerUsername
 /container envs add list=$envList key=ADMIN_ALLOWED_CIDRS value=$adminCIDRs
 /container envs add list=$envList key=ROUTEROS_REST_URL value="https://172.31.255.1/rest"
 /container envs add list=$envList key=ROUTEROS_USERNAME value=$restUser
