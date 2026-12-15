@@ -25,7 +25,7 @@
 :local portalOrigin "https://NOME-DNS-IP-CLOUD.sn.mynetname.net"
 :local ownerPhone "TELEFONE_NORMALIZADO_DA_CONTA_OWNER"
 :local adminCIDRs "10.77.77.0/24" # manter igual a sub-rede VPN do template 24
-:local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
+# Preencha somente no arquivo local do roteador; deixe vazio se api.key nao tiver senha.\n:local tlsKeyPassphrase ""\n:local routerPassword "SUBSTITUA_POR_SENHA_REST_FORTE"
 
 :if ($enableExternalRuntime != "YES") do={ :error "Bloqueado por padrao. Habilite somente apos volume externo ext4, desempenho, backup independente e homologacao aprovados." }
 :local diskIds [/disk find where mount-point=$mountPoint]
@@ -64,7 +64,7 @@
 /container envs add list=$envList key=ROUTEROS_PASSWORD value=$routerPassword
 /container envs add list=$envList key=ROUTEROS_CA_FILE value="/certs/router-ca.crt"
 /container envs add list=$envList key=TLS_CERT_FILE value="/certs/api.crt"
-/container envs add list=$envList key=TLS_KEY_FILE value="/certs/api.key"
+/container envs add list=$envList key=TLS_KEY_FILE value="/certs/api.key"\n# Necessario somente se api.key estiver criptografada; nunca commitar o valor.\n/container envs add list=$envList key=TLS_KEY_PASSPHRASE value=$tlsKeyPassphrase
 /container envs add list=$envList key=DATA_FILE value="/var/lib/hotspot/state.json"
 /container envs add list=$envList key=LISTEN_ADDR value=":8443"
 /container envs add list=$envList key=HOTSPOT_PROFILE value="plano-30d"
