@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -60,4 +61,12 @@ func TestSecureNetworkRequiresTLSAndPrivateCIDR(t *testing.T) {
 	h:=secureNetwork(nets,http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusNoContent)}))
 	cases:=[]struct{name,remote string;tls bool;want int}{{"plain HTTP","192.168.88.10:443",false,http.StatusUpgradeRequired},{"public source","8.8.8.8:443",true,http.StatusNotFound},{"LAN HTTPS","192.168.88.10:443",true,http.StatusNoContent}}
 	for _,tc:=range cases{t.Run(tc.name,func(t *testing.T){scheme:="https";if !tc.tls{scheme="http"};r:=httptest.NewRequest(http.MethodGet,scheme+"://router.local/",nil);r.RemoteAddr=tc.remote;w:=httptest.NewRecorder();h.ServeHTTP(w,r);if w.Code!=tc.want{t.Fatalf("want %d, got %d",tc.want,w.Code)}})}
+}
+
+func TestLoginAttemptStoreHasHardMemoryBound(t *testing.T) {
+	store:=newSessionStore();now:=time.Now()
+	for i:=0;i<4096;i++ {store.attempts[strconv.Itoa(i)]=loginAttempt{windowStart:now}}
+	store.failed("new-private-ip",now)
+	if len(store.attempts)!=4096 {t.Fatalf("attempt map exceeded cap: %d",len(store.attempts))}
+	if !store.locked("new-private-ip",now) {t.Fatal("overflow should temporarily block new login sources")}
 }
