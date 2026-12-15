@@ -77,6 +77,22 @@ jobs:
         run: go vet ./...
       - name: ARMv5 cross-build
         run: CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -ldflags="-s -w -buildid=" -o /tmp/ernestonet-router-manager .
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ARM32v5 RouterOS container archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+          docker buildx build --platform linux/arm/v5 --output type=oci,dest=/tmp/router-manager-arm32v5.oci.tar .
+          skopeo copy oci-archive:/tmp/router-manager-arm32v5.oci.tar docker-archive:/tmp/router-manager-arm32v5.tar:ernestonet-router-manager:arm32v5
+          tar -tf /tmp/router-manager-arm32v5.tar | grep -qx 'manifest.json'
+          docker_archive_manifest="$(tar -xOf /tmp/router-manager-arm32v5.tar manifest.json)"
+          echo "$docker_archive_manifest" | grep -q 'ernestonet-router-manager'
+          rm -f /tmp/router-manager-arm32v5.oci.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: router-manager-arm32v5-container
+          path: /tmp/router-manager-arm32v5.tar
+          retention-days: 30
 
   test-and-cross-build:
     runs-on: ubuntu-latest
