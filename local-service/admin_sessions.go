@@ -49,7 +49,7 @@ func(a *app)adminLogin(w http.ResponseWriter,r *http.Request){
  if err:=decodeJSONBody(w,r,4096,&req);err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"dados inválidos"});return}
  identifier:=normalizeUsername(req.Username);if identifier==""{identifier=normalizePhone(req.Phone)};if identifier==""||len(req.Password)<8||len(req.Password)>72{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"credenciais inválidas"});return}
  acct,ok:=a.store.getAccountForLogin(identifier);if !ok{writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"usuário ou senha não conferem"});return}
- pass,err:=a.vault.open(acct.PasswordCipher);if err!=nil||subtle.ConstantTimeCompare([]byte(pass),[]byte(req.Password))!=1{writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"telefone ou senha não conferem"});return}
+ pass,err:=a.vault.open(acct.PasswordCipher);if err!=nil||subtle.ConstantTimeCompare([]byte(pass),[]byte(req.Password))!=1{writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"usuário ou senha não conferem"});return}
  role:=acct.Role;if role==""{role="customer"}
  if role!="admin"&&role!="owner"{writeJSON(w,http.StatusForbidden,map[string]string{"error":"esta conta não possui permissão administrativa"});return}
  if role=="owner"&&a.ownerPhone!=""&&acct.Phone!=a.ownerPhone{writeJSON(w,http.StatusForbidden,map[string]string{"error":"conta proprietária não autorizada"});return}
