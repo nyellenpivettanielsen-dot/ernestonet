@@ -54,17 +54,17 @@ func (c *routerClient) exportText(ctx context.Context)(content []byte,filename s
 	suffix,err:=randomToken();if err!=nil{return nil,"",err}
 	suffix=strings.NewReplacer("-","","_","").Replace(suffix)
 	base:="ernestonet-export-"+time.Now().UTC().Format("20060102T150405")+"-"+suffix[:8]
-	filename=base+".rsc"
+	fileName:=base+".rsc"
 	defer func(){
 		cleanupCtx,cancel:=context.WithTimeout(context.Background(),8*time.Second);defer cancel()
-		if err:=c.deleteExport(cleanupCtx,filename);err!=nil {
+		if err:=c.deleteExport(cleanupCtx,fileName);err!=nil {
 			if retErr==nil {retErr=fmt.Errorf("exportação obtida, mas não foi possível apagar o arquivo temporário: %w",err)}
 		}
 	}()
 	if _,err=c.request(ctx,http.MethodPost,"/export",map[string]string{"file":base,"compact":""},64<<10);err!=nil{return nil,"",err}
 	var out bytes.Buffer
 	for offset:=0;offset<=maxConfigExport; {
-		raw,readErr:=c.request(ctx,http.MethodPost,"/file/read",map[string]string{"file":filename,"chunk-size":"32768","offset":strconv.Itoa(offset)},64<<10)
+		raw,readErr:=c.request(ctx,http.MethodPost,"/file/read",map[string]string{"file":fileName,"chunk-size":"32768","offset":strconv.Itoa(offset)},64<<10)
 		if readErr!=nil{return nil,"",readErr}
 		trimmed:=bytes.TrimSpace(raw)
 		var rows []map[string]any
@@ -82,7 +82,7 @@ func (c *routerClient) exportText(ctx context.Context)(content []byte,filename s
 		if offset>maxConfigExport{return nil,"",errors.New("exportação excede 4 MiB; operação cancelada")}
 	}
 	if out.Len()==0{return nil,"",errors.New("exportação RouterOS vazia")}
-	return out.Bytes(),filename,nil
+	return out.Bytes(),fileName,nil
 }
 func (a *app) exportConfiguration(w http.ResponseWriter,r *http.Request) {
 	r.Body=http.MaxBytesReader(w,r.Body,4096)
