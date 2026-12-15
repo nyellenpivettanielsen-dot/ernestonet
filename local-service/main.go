@@ -213,13 +213,20 @@ func parseAdminCIDRs(raw string) ([]*net.IPNet, error) {
 	var out []*net.IPNet
 	for _, item := range strings.Split(raw, ",") {
 		item = strings.TrimSpace(item)
-		if item == "" { continue }
+		if item == "" {
+			continue
+		}
 		_, network, err := net.ParseCIDR(item)
-		if err != nil { return nil, fmt.Errorf("invalid ADMIN_ALLOWED_CIDRS entry %q", item) }
+		if err != nil {
+			return nil, fmt.Errorf("invalid ADMIN_ALLOWED_CIDRS entry %q", item)
+		}
 		if network.String() == "0.0.0.0/0" || network.String() == "::/0" {
 			return nil, fmt.Errorf("administrative access cannot be allowed from every address")
 		}
 		out = append(out, network)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("ADMIN_ALLOWED_CIDRS must contain at least one trusted management network")
 	}
 	return out, nil
 }
