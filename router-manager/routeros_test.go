@@ -57,3 +57,23 @@ func TestRouterClientRejectsOversizedResponse(t *testing.T) {
 	client:=&routerClient{base:srv.URL+"/rest",user:"readonly",pass:"secret",http:&http.Client{Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots}}}}
 	if _,err:=client.get(context.Background(),"/system/resource");err==nil{t.Fatal("expected oversized response rejection")}
 }
+
+func TestOverviewFiltersSensitiveRouterProperties(t *testing.T) {
+	srv:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Query().Get(".proplist")==""{t.Errorf("missing .proplist for %s",r.URL.Path)}
+		w.Header().Set("Content-Type","application/json")
+		_,_=w.Write([]byte(`[{"name":"ether1","version":"7.20.8","cpu-load":"3","password":"never-return","secret":"never-return"}]`))
+	}));defer srv.Close()
+	roots:=x509.NewCertPool();roots.AddCert(srv.Certificate())
+	client:=&routerClient{base:srv.URL+"/rest",user:"readonly",pass:"secret",http:&http.Client{Transport:&http.Transport{TLSClientConfig:&tls.Config{RootCAs:roots}}}}
+	a:=&app{router:client}
+	r:=httptest.NewRequest(http.MethodGet,"https://router.local/api/v1/overview",nil)
+	w:=httptest.NewRecorder();a.overview(w,r)
+	if w.Code!=http.StatusOK{t.Fatalf("overview status=%d body=%s",w.Code,w.Body.String())}
+	body:=w.Body.String()
+	if strings.Contains(body,"password")||strings.Contains(body,"secret"){t.Fatalf("sensitive properties leaked: %s",body)}
+	if !strings.Contains(body,`"version":"7.20.8"`){t.Fatalf("expected filtered router version: %s",body)}
+}
+func TestEveryReadPathHasExplicitPropertyList(t *testing.T) {
+	for _,path:=range readPaths{if fields:=readFields[path];fields==""{t.Errorf("missing property allowlist for %s",path)}}
+}
