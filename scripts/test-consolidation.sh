@@ -22,6 +22,14 @@ test -s docs/PHYSICAL-PREFLIGHT-TEST.md
 test -s docs/STORAGE-PROFILES.md
 test -s docs/OFFLINE-IMPLEMENTATION-ROADMAP.md
 
+# Parse the browser scripts in CI so a successful Go build cannot hide a portal syntax error.
+if command -v node >/dev/null 2>&1; then
+  node --check hotspot/account-portal.js
+  node --check hotspot/pix-checkout.js
+else
+  echo "WARN: node not installed; browser script syntax checks skipped."
+fi
+
 python3 - <<'PY'
 from pathlib import Path
 
