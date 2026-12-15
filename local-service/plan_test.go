@@ -51,7 +51,7 @@ func TestAdminPlanPriceRequiresOwnerSessionAndPersists(t *testing.T) {
  store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"));if err!=nil{t.Fatal(err)}
  owner:=account{Phone:"55500000000",Role:"owner"};if err:=store.putAccount(owner);err!=nil{t.Fatal(err)}
  sessions:=newAdminSessionStore();token,err:=sessions.create(owner.Phone,"owner");if err!=nil{t.Fatal(err)}
- a:=&app{store:store,payments:&paymentClient{priceCents:1500},adminSessions:sessions,adminLimiter:newRateLimiter(10,time.Minute)}
+ a:=&app{store:store,payments:&paymentClient{priceCents:1500},adminSessions:sessions,adminLimiter:newRateLimiter(10,time.Minute),adminCIDRs:mustTestAdminCIDRs(t, "127.0.0.1/32")}
  handler:=a.adminAuthenticated(a.ownerOnly(http.HandlerFunc(a.adminSetPlan)))
  req:=httptest.NewRequest(http.MethodPost,"https://portal.test/admin/api/plan",bytes.NewReader([]byte(`{"price_cents":2750}`)))
  req.RemoteAddr="127.0.0.1:12345";req.AddCookie(&http.Cookie{Name:"ernestonet_admin",Value:token})
