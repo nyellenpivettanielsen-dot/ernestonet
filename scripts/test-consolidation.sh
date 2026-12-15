@@ -6,6 +6,7 @@ test -s routeros/30-native-capability-audit.rsc
 test -s routeros/31-native-primitives-probe.rsc
 test -s routeros/28-remove-bootstrap-secrets.rsc
 test -s local-service/bootstrap.go
+test -s local-service/bootstrap_test.go
 test -s docs/NATIVE-HTTP-ENDPOINT-BLOCKER.md
 test -s docs/CONSOLIDATION-DECISIONS.md
 test -s docs/INSTALLER-STATE-MACHINE.md
@@ -31,6 +32,17 @@ if command -v node >/dev/null 2>&1; then
 else
   echo "WARN: node not installed; browser script syntax checks skipped."
 fi
+
+# Username authentication and first-boot account bootstrap must stay wired end to end.
+grep -q 'POST /api/v1/accounts/username' local-service/main.go
+grep -q 'getAccountByUsername' local-service/store.go
+grep -q 'legacy-username-form' hotspot/login.html
+grep -q 'register-username' hotspot/login.html
+grep -q 'BOOTSTRAP_OWNER_PASSWORD' local-service/main.go
+grep -q 'BOOTSTRAP_TEST_PASSWORD' local-service/main.go
+for key in BOOTSTRAP_OWNER_PASSWORD BOOTSTRAP_TEST_PASSWORD; do
+  grep -q "$key" routeros/28-remove-bootstrap-secrets.rsc
+done
 
 python3 - <<'PY'
 from pathlib import Path
@@ -71,17 +83,6 @@ if "um único comando bootstrap" not in requirements:
     raise SystemExit("FAIL: one-command bootstrap limit is not documented")
 if "executar um único comando de instalação" in installer:
     raise SystemExit("FAIL: user-facing install guide still requires a RouterOS command")
-
-# Username authentication and first-boot account bootstrap must stay wired end to end.
-grep -q 'POST /api/v1/accounts/username' local-service/main.go
-grep -q 'getAccountByUsername' local-service/store.go
-grep -q 'legacy-username-form' hotspot/login.html
-grep -q 'register-username' hotspot/login.html
-grep -q 'BOOTSTRAP_OWNER_PASSWORD' local-service/main.go
-grep -q 'BOOTSTRAP_TEST_PASSWORD' local-service/main.go
-for key in BOOTSTRAP_OWNER_PASSWORD BOOTSTRAP_TEST_PASSWORD; do
-  grep -q "$key" routeros/28-remove-bootstrap-secrets.rsc
-done
 
 # The initial Windows app must remain a secure, read-only diagnostic until runtime approval.
 app = Path("installer/windows/Program.cs").read_text(encoding="utf-8").lower()
