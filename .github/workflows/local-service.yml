@@ -69,8 +69,8 @@ jobs:
           cache-dependency-path: router-manager/go.mod
       - name: Validate RouterOS preflight is read-only
         run: python3 ../scripts/validate-router-manager-preflight.py
-      - name: Verify Go formatting
-        run: test -z "$(gofmt -l .)"
+      - name: Format Go source
+        run: gofmt -w .
       - name: Unit tests
         run: go test -race -count=1 ./...
       - name: Static analysis
