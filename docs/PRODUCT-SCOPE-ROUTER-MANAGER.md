@@ -18,9 +18,9 @@ O runtime antigo de captive portal/pagamentos permanece temporariamente no repos
 
 ## Implementação disponível agora
 
-O módulo independente `router-manager/` inicia sem telefone do proprietário, gateway de pagamento ou cadastro de assinantes. Inclui painel HTTPS, autenticação Basic própria, allowlist de CIDRs, cliente REST com validação TLS e endpoint de diagnóstico com caminhos GET fixos e campos filtrados.
+O módulo independente `router-manager/` inicia sem telefone do proprietário, gateway de pagamento ou cadastro de assinantes. Inclui painel HTTPS, sessões seguras com cookies protegidos, token CSRF para métodos não seguros, bloqueio temporário após falhas de login, allowlist de CIDRs privados, cliente REST com validação TLS e prefixo `/rest`, e diagnóstico com caminhos GET fixos e campos filtrados.
 
-A primeira entrega é **somente leitura**. Ainda não há gerenciamento de escrita, backup, restauração, instalador ou homologação física. A autenticação HTTP Basic é provisória para o MVP; antes de uso geral deve evoluir para sessões seguras, provisionamento de credenciais e proteção contra tentativas repetidas.
+A entrega continua **somente leitura**. O login por sessão foi implementado, mas ainda não há gerenciamento de escrita, backup, restauração, instalador ou homologação física. As credenciais ainda são configuradas por ambiente; o provisionamento inicial e a gestão multiusuário não existem.
 
 ## Escopo funcional do produto
 
@@ -57,10 +57,12 @@ Não presumir WAN DHCP, bridge LAN, endereços IP, interfaces livres, reset de f
 - [x] API de diagnóstico usa apenas GET em caminhos allowlisted.
 - [x] Resposta de diagnóstico seleciona campos explicitamente.
 - [x] Painel HTTPS com autenticação e restrição de CIDR.
-- [ ] Sessões seguras, provisionamento inicial e rate limit.
-- [ ] Testes de integração com RouterOS real.
+- [x] Sessões seguras, CSRF e rate limit em memória.
+- [ ] Provisionamento inicial e gestão de usuários.
+- [ ] Testes de integração com RouterOS real (testes REST com servidor HTTPS simulado já existem).
 - [ ] Backup/export, verificação, restauração e rollback testados.
 - [ ] Operações de escrita tipadas, confirmadas e auditadas.
+- [x] Preflight RouterOS somente leitura e validador CI.
 - [ ] Instalador seguro e desinstalador/rollback.
 - [ ] Remoção controlada do legado comercial.
 - [ ] Homologação física no E50UG e versão RouterOS suportada.
