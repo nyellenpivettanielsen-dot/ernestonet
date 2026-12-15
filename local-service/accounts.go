@@ -12,10 +12,12 @@ import (
 func normalizeUsername(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
 func validUsername(s string) bool {
 	if len(s) < 3 || len(s) > 32 { return false }
+	hasLetter := false
 	for _, r := range s {
 		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-') { return false }
+		if r >= 'a' && r <= 'z' { hasLetter = true }
 	}
-	return true
+	return hasLetter
 }
 
 func effectiveAccountRole(a account) string { if a.Role=="" { return "customer" }; return a.Role }
