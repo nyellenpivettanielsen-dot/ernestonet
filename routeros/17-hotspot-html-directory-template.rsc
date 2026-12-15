@@ -1,8 +1,11 @@
 # Aponta o perfil Hotspot para a cópia preservada e atualizada do portal.
 # Execute depois de routeros/16-create-local-directories-template.rsc e upload dos arquivos.
-# Confirme o perfil Hotspot atual antes de executar.
+# Descobre o perfil efetivamente usado pelo servidor Hotspot da interface LAN.
 
-:local hsProfile "default"
+ :local hsInterface "bridge"
+:local hsServers [/ip hotspot find where interface=$hsInterface]
+:if ([:len $hsServers] != 1) do={ :error ("Esperado exatamente um servidor Hotspot em " . $hsInterface . "; encontrados: " . [:len $hsServers] . ". Nenhuma alteracao feita.") }
+:local hsProfile [/ip hotspot get [:pick $hsServers 0] profile]
 :local appRoot "usb1-part1/ernestonet"
 :local portalDir ($appRoot . "/portal")
 :local diskIds [/disk find where mount-point="usb1-part1"]
