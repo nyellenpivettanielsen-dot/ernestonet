@@ -6,4 +6,10 @@
     :local ids [/container envs find where list=$envList and key=$key]
     :foreach id in=$ids do={ /container envs remove $id }
 }
-:put "Segredos temporários de bootstrap removidos do envlist. As contas e senhas cifradas permanecem no banco local."
+# Os dois templates podem conter chaves/senhas digitadas localmente; apague as cópias editadas.
+:local secretFiles {"usb1-part1/ernestonet/scripts/18-create-local-container-template.rsc";"usb1-part1/ernestonet/scripts/14-export-api-cert-template.rsc"}
+:foreach path in=$secretFiles do={
+    :local ids [/file find where name=$path]
+    :foreach id in=$ids do={ /file remove $id }
+}
+:put "Segredos temporários removidos do envlist e os templates locais com segredos foram apagados. As contas e senhas cifradas permanecem no banco local."
