@@ -30,6 +30,7 @@ type registeredDevice struct {
 
 type account struct {
 	Role string `json:"role,omitempty"`
+	Username string `json:"username,omitempty"`
 	PromotedPreviousDisabled bool `json:"promoted_previous_disabled,omitempty"`
 	PromotedAt time.Time `json:"promoted_at,omitempty"`
 	PromotedBy string `json:"promoted_by,omitempty"`
@@ -118,6 +119,13 @@ func (s *fileStore) get(id string) (order, error) {
 func (s *fileStore) putAccount(a account) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	a.Username = normalizeUsername(a.Username)
+	if a.Username != "" && !validUsername(a.Username) { return errors.New("invalid username") }
+	if a.Username != "" {
+		for phone, existing := range s.data.Accounts {
+			if phone != a.Phone && normalizeUsername(existing.Username) == a.Username { return errors.New("username already exists") }
+		}
+	}
 	now := time.Now().UTC()
 	if old, ok := s.data.Accounts[a.Phone]; ok {
 		a.CreatedAt = old.CreatedAt
@@ -211,6 +219,25 @@ func (s *fileStore) getAccount(phone string) (account, bool) {
 	defer s.mu.RUnlock()
 	a, ok := s.data.Accounts[phone]
 	return a, ok
+}
+
+func (s *fileStore) getAccountByUsername(username string) (account, bool) {
+	username = normalizeUsername(username)
+	if username == "" { return account{}, false }
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, a := range s.data.Accounts {
+		if normalizeUsername(a.Username) == username { return a, true }
+	}
+	return account{}, false
+}
+
+// Login accepts a username first, then falls back to the account's registered phone.
+func (s *fileStore) getAccountForLogin(identifier string) (account, bool) {
+	phone := normalizePhone(identifier)
+	if validPhone(phone) { if a, ok := s.getAccount(phone); ok { return a, true } }
+	if a, ok := s.getAccountByUsername(identifier); ok { return a, true }
+	return account{}, false
 }
 
 func (s *fileStore) hasPendingPhone(phone string) bool {

@@ -35,10 +35,10 @@ $(endif)
 <button class="tab" type="button" data-target="register-panel" aria-selected="false">Criar cadastro</button>
 </div>
 <section id="login-panel" class="panel active">
-<p class="help">Entre para consultar seu plano, seus aparelhos e conectar à internet.</p>
+<p class="help">Entre com telefone ou nome de usuário para consultar seu plano, seus aparelhos e conectar à internet.</p>
 <form name="login" action="https://$(hostname)/login" method="post" onsubmit="return window.accountPortalLogin(event)">
 <input type="hidden" name="dst" value="$(link-orig)"><input type="hidden" name="popup" value="true">
-<label class="field-label" for="username">Telefone / WhatsApp</label><input class="field" id="username" name="username" type="tel" inputmode="numeric" placeholder="DDD + telefone" autocomplete="username" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required>
+<label class="field-label" for="username">Telefone ou nome de usuário</label><input class="field" id="username" name="username" type="text" inputmode="text" placeholder="DDD + telefone ou nome de usuário" autocomplete="username" maxlength="32" required>
 <label class="field-label" for="password">Senha</label><input class="field" id="password" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" required>
 <button class="submit" id="account-login" type="submit">Entrar na minha conta</button>
 </form>
@@ -54,6 +54,7 @@ $(endif)
 <p class="help">Crie sua conta para identificar seus aparelhos e acompanhar seus pagamentos. O acesso normal é liberado após confirmação do pagamento.</p>
 <form id="register-form">
 <label class="field-label" for="register-name">Nome completo</label><input class="field" id="register-name" name="name" type="text" placeholder="Seu nome completo" autocomplete="name" minlength="2" maxlength="80" required>
+<label class="field-label" for="register-username">Nome de usuário</label><input class="field" id="register-username" name="username" type="text" placeholder="Escolha um nome de usuário" autocomplete="username" minlength="3" maxlength="32" pattern="(?=.*[A-Za-z])[A-Za-z0-9._-]{3,32}" title="Use de 3 a 32 caracteres e inclua pelo menos uma letra." required>
 <label class="field-label" for="register-phone">Telefone / WhatsApp</label><input class="field" id="register-phone" name="phone" type="tel" inputmode="numeric" placeholder="DDD + telefone" autocomplete="tel" oninput="this.value=this.value.replace(/[^0-9]/g,'')" minlength="10" maxlength="13" required>
 <label class="field-label" for="register-email">E-mail</label><input class="field" id="register-email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="email" required>
 <label class="field-label" for="register-password">Crie uma senha</label><input class="field" id="register-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
@@ -61,7 +62,7 @@ $(endif)
 </form><div id="register-result" class="notice" aria-live="polite"></div>
 </section>
 <section id="pix-panel" class="panel">
-<p class="help">Plano de 30 dias por <strong id="plan-price-label">R$ 15,00</strong>. Use o mesmo telefone e senha do seu cadastro.</p>
+<p class="help">Plano de 30 dias por <strong id="plan-price-label">R$ 15,00</strong>. Use o telefone cadastrado e a senha da sua conta para comprar ou renovar seu plano.</p>
 <form id="pix-form">
 <label class="field-label" for="pix-phone">Telefone / WhatsApp</label><input class="field" id="pix-phone" name="phone" type="tel" placeholder="DDD + telefone" autocomplete="tel" oninput="this.value=this.value.replace(/[^0-9]/g,'')" minlength="10" maxlength="13" required>
 <label id="pix-cpf-label" class="field-label" for="pix-cpf">CPF (necessário no Mercado Pago)</label><input class="field" id="pix-cpf" name="cpf" type="text" inputmode="numeric" placeholder="Somente números" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g, '')" minlength="11" maxlength="11">

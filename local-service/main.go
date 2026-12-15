@@ -399,13 +399,15 @@ func (a *app) deleteDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 type recoverPaymentRequest struct {
-	Phone string `json:"phone"`
+	Username string `json:"username,omitempty"`
+	Phone string `json:"phone,omitempty"`
 	Password string `json:"password"`
 }
 
 type createPaymentRequest struct {
 	priceCents int64
 	Name string `json:"name,omitempty"`
+	Username string `json:"username,omitempty"`
 	Email string `json:"email"`
 	Phone string `json:"phone"`
 	CPF string `json:"cpf"`
@@ -437,24 +439,28 @@ func (a *app) createPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Email = strings.TrimSpace(req.Email)
+	req.Username = normalizeUsername(req.Username)
 	req.Phone = normalizePhone(req.Phone)
 	req.CPF = normalizePhone(req.CPF)
 	provider := a.payments.currentProvider()
 	cpfRequired := provider == "mercadopago"
-	if !validPhone(req.Phone) || (cpfRequired && !validCPF(req.CPF)) || len(req.Password) < 8 || len(req.Password) > 72 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"Brazilian phone and password (8–72 characters) are required; a valid CPF is required for Mercado Pago"})
+	identifier := req.Username
+	if identifier == "" { identifier = req.Phone }
+	if identifier == "" || (cpfRequired && !validCPF(req.CPF)) || len(req.Password) < 8 || len(req.Password) > 72 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"informe telefone ou nome de usuário, senha (8–72 caracteres) e CPF válido quando usar Mercado Pago"})
 		return
 	}
 
 	a.createMu.Lock()
 	defer a.createMu.Unlock()
-	if a.store.hasPendingPhone(req.Phone) {
-		writeJSON(w, http.StatusConflict, map[string]string{"error":"there is already a pending payment for this phone"})
-		return
-	}
-	account, exists := a.store.getAccount(req.Phone)
+	account, exists := a.store.getAccountForLogin(identifier)
 	if !exists {
 		writeJSON(w, http.StatusConflict, map[string]string{"error":"crie seu cadastro com nome, telefone, e-mail e senha antes de comprar um plano"})
+		return
+	}
+	req.Phone = account.Phone
+	if a.store.hasPendingPhone(req.Phone) {
+		writeJSON(w, http.StatusConflict, map[string]string{"error":"já existe um pagamento pendente para esta conta"})
 		return
 	}
 	if isPrivilegedAccount(account) {
@@ -622,9 +628,17 @@ func (a *app) recoverPayment(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"dados inválidos"})
 		return
 	}
+	identifier := normalizeUsername(req.Username)
+	if identifier == "" { identifier = normalizePhone(req.Phone) }
+	if identifier == "" || len(req.Password) < 8 || len(req.Password) > 72 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"telefone ou nome de usuário e senha inválidos"})
+		return
+	}
+	acct, accountExists := a.store.getAccountForLogin(identifier)
 	phone := normalizePhone(req.Phone)
-	if len(phone) < 10 || len(phone) > 13 || len(req.Password) < 8 || len(req.Password) > 72 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"telefone ou senha inválidos"})
+	if accountExists { phone = acct.Phone }
+	if !validPhone(phone) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"informe o telefone cadastrado ou o nome de usuário da conta"})
 		return
 	}
 	if !a.recoverPhoneLimiter.allow(phone) {

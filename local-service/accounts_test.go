@@ -34,15 +34,15 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	store,err:=newFileStore(filepath.Join(t.TempDir(),"state.json"))
 	if err!=nil{t.Fatal(err)}
 	a:=&app{router:router,vault:vault,store:store,deviceLimiter:newRateLimiter(20,time.Minute)}
-	registerBody,_:=json.Marshal(registerAccountRequest{Name:"Cliente de Teste",Phone:"51999998888",Email:"cliente@example.com",Password:"password-123"})
+	registerBody,_:=json.Marshal(registerAccountRequest{Name:"Cliente de Teste",Username:"cliente.teste",Phone:"51999998888",Email:"cliente@example.com",Password:"password-123"})
 	req:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/register",bytes.NewReader(registerBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec:=httptest.NewRecorder()
 	a.registerAccount(rec,req)
 	if rec.Code!=http.StatusCreated{t.Fatalf("register status=%d body=%s",rec.Code,rec.Body.String())}
 	acct,ok:=store.getAccount("51999998888")
-	if !ok||acct.Name!="Cliente de Teste"||!acct.Disabled||!acct.ExpiresAt.IsZero(){t.Fatalf("new account must not receive internet entitlement: %+v",acct)}
-	loginBody,_:=json.Marshal(map[string]string{"phone":"51999998888","password":"password-123"})
+	if !ok||acct.Name!="Cliente de Teste"||acct.Username!="cliente.teste"||!acct.Disabled||!acct.ExpiresAt.IsZero(){t.Fatalf("new account must not receive internet entitlement: %+v",acct)}
+	loginBody,_:=json.Marshal(map[string]string{"username":"CLIENTE.TESTE","password":"password-123"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec=httptest.NewRecorder()
@@ -52,7 +52,14 @@ func TestCustomerCanRegisterWithoutInternetEntitlementAndLoginDashboard(t *testi
 	if err:=json.Unmarshal(rec.Body.Bytes(),&dashboard);err!=nil{t.Fatal(err)}
 	if dashboard["status"]!="no_plan"{t.Fatalf("new account dashboard status=%v",dashboard["status"])}
 	if dashboard["name"]!="Cliente de Teste"{t.Fatalf("dashboard name=%v",dashboard["name"])}
-	loginBody,_=json.Marshal(map[string]string{"phone":"51999998888","password":"incorrect-password"})
+	// The same account must remain accessible with its phone after username setup.
+	phoneLoginBody,_:=json.Marshal(map[string]string{"phone":"(51) 99999-8888","password":"password-123"})
+	phoneReq:=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(phoneLoginBody))
+	phoneReq.RemoteAddr="192.0.2.10:12345"
+	phoneRec:=httptest.NewRecorder()
+	a.accountDashboard(phoneRec,phoneReq)
+	if phoneRec.Code!=http.StatusOK{t.Fatalf("phone login after username status=%d body=%s",phoneRec.Code,phoneRec.Body.String())}
+	loginBody,_=json.Marshal(map[string]string{"username":"cliente.teste","password":"incorrect-password"})
 	req=httptest.NewRequest(http.MethodPost,"https://portal.example/api/v1/accounts/dashboard",bytes.NewReader(loginBody))
 	req.RemoteAddr="192.0.2.10:12345"
 	rec=httptest.NewRecorder()
@@ -264,4 +271,40 @@ func TestPrimaryOwnerRegistrationCreatesFreeRouterOSUser(t *testing.T) {
  got, ok := store.getAccount(ownerPhone)
  if !ok || got.Role!="owner" || got.Disabled || got.RouterOSUserID!="*OWN" { t.Fatalf("owner account not provisioned: %+v", got) }
  if created["comment"]!="ErnestoNet owner free access" || created["disabled"]!="false" { t.Fatalf("owner Hotspot user not configured for free access: %+v", created) }
+}
+
+
+func TestAccountUsernameIsUniqueAndPhoneRemainsAlternateLogin(t *testing.T) {
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	first := account{Phone:"51999990001", Username:"Cliente.Teste", PasswordCipher:"cipher"}
+	if err := store.putAccount(first); err != nil { t.Fatal(err) }
+	if got, ok := store.getAccountForLogin("CLIENTE.TESTE"); !ok || got.Phone != first.Phone { t.Fatal("case-insensitive username login failed") }
+	if got, ok := store.getAccountForLogin("(51) 99999-0001"); !ok || got.Phone != first.Phone { t.Fatal("phone login must remain available after username is assigned") }
+	if err := store.putAccount(account{Phone:"51999990002", Username:"cliente.teste", PasswordCipher:"cipher"}); err == nil { t.Fatal("duplicate username must be rejected case-insensitively") }
+	if err := store.putAccount(account{Phone:"51999990003", Username:"51999990003", PasswordCipher:"cipher"}); err == nil { t.Fatal("numeric-only username must be rejected to avoid ambiguity with phone login") }
+}
+
+
+func TestAdminLoginAcceptsUsernameAndPhone(t *testing.T) {
+	vault, err := newPasswordVault("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	if err != nil { t.Fatal(err) }
+	cipher, err := vault.seal("admin-password-123")
+	if err != nil { t.Fatal(err) }
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	acct := account{Phone:"51999990009", Username:"admin.teste", Role:"admin", PasswordCipher:cipher}
+	if err := store.putAccount(acct); err != nil { t.Fatal(err) }
+	a := &app{store:store, vault:vault, adminSessions:newAdminSessionStore(), adminLimiter:newRateLimiter(10,time.Minute)}
+	for _, identifier := range []string{"admin.teste", "(51) 99999-0009"} {
+		body, _ := json.Marshal(map[string]string{"username":identifier,"password":"admin-password-123"})
+		req := httptest.NewRequest(http.MethodPost, "https://portal.example/admin/api/login", bytes.NewReader(body))
+		req.Header.Set("Origin", "https://portal.example")
+		req.Header.Set("X-Forwarded-Proto", "https")
+		req.RemoteAddr = "192.0.2.20:12345"
+		rec := httptest.NewRecorder()
+		a.adminLogin(rec, req)
+		if rec.Code != http.StatusOK { t.Fatalf("admin login with %q status=%d body=%s", identifier, rec.Code, rec.Body.String()) }
+		if len(rec.Result().Cookies()) == 0 { t.Fatalf("admin login with %q did not issue a session cookie", identifier) }
+	}
 }

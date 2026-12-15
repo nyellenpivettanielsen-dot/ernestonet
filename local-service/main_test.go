@@ -503,3 +503,25 @@ func TestLoadOrCreateDataEncryptionKeyValidatesProvidedKey(t *testing.T) {
 		t.Fatal("invalid supplied key was accepted")
 	}
 }
+
+
+func TestRecoverPaymentCanResolveUsername(t *testing.T) {
+	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{9}, 32))
+	vault, err := newPasswordVault(key)
+	if err != nil { t.Fatal(err) }
+	cipher, err := vault.seal("customer-password-123")
+	if err != nil { t.Fatal(err) }
+	store, err := newFileStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil { t.Fatal(err) }
+	acct := account{Phone:"51999990005", Username:"cliente.novo", PasswordCipher:cipher, Disabled:true}
+	if err := store.putAccount(acct); err != nil { t.Fatal(err) }
+	o := order{PublicID:"username-order", Phone:acct.Phone, PasswordCipher:cipher, Status:"pending", AmountCents:1500, CreatedAt:time.Now().UTC()}
+	if err := store.put(o); err != nil { t.Fatal(err) }
+	a := &app{vault:vault, store:store, recoverLimiter:newRateLimiter(5,time.Minute), recoverPhoneLimiter:newRateLimiter(5,15*time.Minute), providerChecks:make(map[string]time.Time)}
+	body, _ := json.Marshal(recoverPaymentRequest{Username:"CLIENTE.NOVO", Password:"customer-password-123"})
+	req := httptest.NewRequest(http.MethodPost, "https://portal.example/api/v1/payments/recover", bytes.NewReader(body))
+	req.RemoteAddr = "192.0.2.11:12345"
+	rec := httptest.NewRecorder()
+	a.recoverPayment(rec, req)
+	if rec.Code != http.StatusOK { t.Fatalf("username recovery status=%d body=%s", rec.Code, rec.Body.String()) }
+}
