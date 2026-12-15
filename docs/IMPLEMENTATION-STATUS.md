@@ -1,6 +1,6 @@
 # Estado de implementação — ErnestoNet
 
-Atualizado em 14/12/2026.
+Atualizado em 15/12/2026 (código + diagnóstico físico informado pelo operador).
 
 ## O que existe no código
 
@@ -26,6 +26,24 @@ Atualizado em 14/12/2026.
 - Corrigida a divergência de diretórios: os templates 09, 14, 15, 16, 17 e 18 agora apontam para `usb1-part1/ernestonet` e suas subpastas persistentes. Isso corrige a inconsistência anterior entre NAND e USB; ainda requer validação de sintaxe e execução no RouterOS.
 - README e guia de implantação foram alinhados à topologia e deixam explícito que o módulo não é um instalador completo.
 - **Instalação automática completa em um único comando ainda não implementada.** A próxima entrega deve implementar etapas idempotentes com retomada, mas só após validação da sintaxe RouterOS e da segurança de cada módulo.
+
+## Diagnóstico físico atualizado — 15/12/2026
+
+Coleta feita no E50UG com RouterOS 7.24.8:
+
+- USB Kingston `usb1-part1` agora confirmado como ext4, montado gravável, ~3,93 GB totais/~3,77 GB livres. Desempenho e estabilidade ainda não homologados.
+- Pacote `container` 7.24.8 instalado.
+- `hotspot-pix-service` está parado, com `start-on-boot=no`, `restart-policy=no`, `remote-image` vazio e `image-id` vazio. O TAR local existe (~6,5 MiB), mas a imagem ainda não foi validada/importada de forma comprovada.
+- `root-dir`, `tmpdir`, envlist e mountlists estão referenciados no Container; os dois volumes nomeados apontam para `/certs` e `/var/lib/hotspot`.
+- Rede privada `br-pix`/`veth-pix` configurada em `172.31.255.0/29`; o VETH está inativo enquanto o Container permanece parado.
+- CA REST interna aparece confiável; certificado de servidor tem SAN IP `172.31.255.1`. Falta verificar o serviço `www-ssl`, o certificado efetivamente associado e a validação TLS pelo Container.
+- Certificado ACME público cobre `hme0b2p34as.sn.mynetname.net`, mas `PORTAL_ORIGIN` está definido como `https://login.ernestonet.local`; corrigir a divergência de hostname/SAN antes da ativação.
+- DNS sem servidores configurados/recebidos na saída apresentada e nenhuma rota padrão visível na tabela de rotas apresentada. DHCP client ainda precisa ser verificado.
+- `ether1` está incluída na bridge LAN `bridge`, diferente da topologia planejada WAN em `ether1`. Não alterar remotamente sem preservar o acesso administrativo.
+- `DATA_ENCRYPTION_KEY` vazia: o comportamento documentado do serviço é gerar e persistir chave em `state.json.key`; preservar esse arquivo junto com `state.json`. Não concluir falha apenas pelo valor vazio.
+- A passphrase TLS foi exposta na saída enviada; rotacionar o segredo no equipamento e evitar copiá-lo para issues, logs ou Git.
+
+Os itens acima são observações, não homologação. Nenhum teste de rede, TLS, REST, imagem, pagamento ou persistência foi aprovado por essa coleta.
 
 ## Próximos blocos necessários
 
