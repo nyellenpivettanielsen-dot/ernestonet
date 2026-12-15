@@ -234,9 +234,9 @@ func (s *fileStore) getAccountByUsername(username string) (account, bool) {
 
 // Login accepts a username first, then falls back to the account's registered phone.
 func (s *fileStore) getAccountForLogin(identifier string) (account, bool) {
-	if a, ok := s.getAccountByUsername(identifier); ok { return a, true }
 	phone := normalizePhone(identifier)
-	if validPhone(phone) { return s.getAccount(phone) }
+	if validPhone(phone) { if a, ok := s.getAccount(phone); ok { return a, true } }
+	if a, ok := s.getAccountByUsername(identifier); ok { return a, true }
 	return account{}, false
 }
 
