@@ -295,7 +295,7 @@ func TestAdminLoginAcceptsUsernameAndPhone(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	acct := account{Phone:"51999990009", Username:"admin.teste", Role:"admin", PasswordCipher:cipher}
 	if err := store.putAccount(acct); err != nil { t.Fatal(err) }
-	a := &app{store:store, vault:vault, adminSessions:newAdminSessionStore(), adminLimiter:newRateLimiter(10,time.Minute)}
+	a := &app{store:store, vault:vault, adminSessions:newAdminSessionStore(), adminLimiter:newRateLimiter(10,time.Minute), adminCIDRs:mustTestAdminCIDRs(t, "192.0.2.0/24")}
 	for _, identifier := range []string{"admin.teste", "(51) 99999-0009"} {
 		body, _ := json.Marshal(map[string]string{"username":identifier,"password":"admin-password-123"})
 		req := httptest.NewRequest(http.MethodPost, "https://portal.example/admin/api/login", bytes.NewReader(body))
