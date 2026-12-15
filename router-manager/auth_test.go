@@ -1,0 +1,56 @@
+package main
+
+import (
+	"crypto/tls"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestLoginCreatesSecureSession(t *testing.T) {
+	a:=&app{cfg:config{adminUser:"admin",adminPass:"a-very-long-test-password"},sessions:newSessionStore()}
+	r:=httptest.NewRequest(http.MethodPost,"https://router.local/api/v1/session/login",strings.NewReader(`{"username":"admin","password":"a-very-long-test-password"}`))
+	r.TLS=&tls.ConnectionState{};r.Host="router.local";r.RemoteAddr="192.168.88.20:1234";r.Header.Set("Origin","https://router.local");r.Header.Set("Content-Type","application/json")
+	w:=httptest.NewRecorder();a.login(w,r)
+	if w.Code!=http.StatusOK {t.Fatalf("login status=%d body=%s",w.Code,w.Body.String())}
+	cookies:=w.Result().Cookies();if len(cookies)!=1||cookies[0].Name!=sessionCookie{t.Fatalf("session cookie missing: %#v",cookies)}
+	c:=cookies[0];if !c.Secure||!c.HttpOnly||c.SameSite!=http.SameSiteStrictMode{t.Fatalf("cookie flags not secure: %#v",c)}
+	var result struct{Authenticated bool `json:"authenticated"`;CSRF string `json:"csrf_token"`}
+	if err:=json.Unmarshal(w.Body.Bytes(),&result);err!=nil{t.Fatal(err)}
+	if !result.Authenticated||result.CSRF==""{t.Fatal("login response missing session state")}
+	if _,ok:=a.sessions.valid(c.Value,time.Now());!ok{t.Fatal("issued session is not valid")}
+}
+func TestLoginRejectsCrossOrigin(t *testing.T) {
+	a:=&app{cfg:config{adminUser:"admin",adminPass:"long-enough-password"},sessions:newSessionStore()}
+	r:=httptest.NewRequest(http.MethodPost,"https://router.local/api/v1/session/login",strings.NewReader(`{"username":"admin","password":"long-enough-password"}`))
+	r.TLS=&tls.ConnectionState{};r.Host="router.local";r.RemoteAddr="192.168.88.20:1234";r.Header.Set("Origin","https://attacker.example");r.Header.Set("Content-Type","application/json")
+	w:=httptest.NewRecorder();a.login(w,r)
+	if w.Code!=http.StatusForbidden{t.Fatalf("expected 403, got %d",w.Code)}
+}
+func TestLoginThrottlesRepeatedFailures(t *testing.T) {
+	a:=&app{cfg:config{adminUser:"admin",adminPass:"long-enough-password"},sessions:newSessionStore()}
+	for i:=0;i<loginMaxFailures;i++ {
+		r:=httptest.NewRequest(http.MethodPost,"https://router.local/api/v1/session/login",strings.NewReader(`{"username":"admin","password":"wrong"}`))
+		r.TLS=&tls.ConnectionState{};r.Host="router.local";r.RemoteAddr="192.168.88.20:1234";r.Header.Set("Origin","https://router.local");r.Header.Set("Content-Type","application/json")
+		w:=httptest.NewRecorder();a.login(w,r)
+		if w.Code!=http.StatusUnauthorized{t.Fatalf("attempt %d: expected 401, got %d",i+1,w.Code)}
+	}
+	r:=httptest.NewRequest(http.MethodPost,"https://router.local/api/v1/session/login",strings.NewReader(`{"username":"admin","password":"long-enough-password"}`))
+	r.TLS=&tls.ConnectionState{};r.Host="router.local";r.RemoteAddr="192.168.88.20:1234";r.Header.Set("Origin","https://router.local");r.Header.Set("Content-Type","application/json")
+	w:=httptest.NewRecorder();a.login(w,r)
+	if w.Code!=http.StatusTooManyRequests{t.Fatalf("expected 429 after repeated failures, got %d",w.Code)}
+}
+func TestUnsafeSessionRequestRequiresCSRF(t *testing.T) {
+	store:=newSessionStore();token,csrf,err:=store.create(time.Now());if err!=nil{t.Fatal(err)}
+	a:=&app{sessions:store}
+	handler:=a.session(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusNoContent)}))
+	for _,tc:=range []struct{name,origin,csrf string;want int}{{"missing csrf","https://router.local","",http.StatusForbidden},{"wrong origin","https://evil.local",csrf,http.StatusForbidden},{"valid","https://router.local",csrf,http.StatusNoContent}} {
+		t.Run(tc.name,func(t *testing.T){
+			r:=httptest.NewRequest(http.MethodPost,"https://router.local/api/v1/session/logout",nil);r.Host="router.local";r.AddCookie(&http.Cookie{Name:sessionCookie,Value:token});r.Header.Set("Origin",tc.origin);r.Header.Set("X-CSRF-Token",tc.csrf)
+			w:=httptest.NewRecorder();handler.ServeHTTP(w,r);if w.Code!=tc.want{t.Fatalf("want %d, got %d",tc.want,w.Code)}
+		})
+	}
+}
