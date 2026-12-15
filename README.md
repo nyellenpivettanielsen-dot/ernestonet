@@ -6,6 +6,10 @@ O objetivo do projeto é oferecer uma instalação assistida por **um único com
 
 > **Estado atual — importante:** há um lançador SFTP `.auto.rsc` que inicia o download e o preflight sem copiar comandos no Terminal. Ele **ainda não instala sozinho toda a rede, Hotspot, Container, certificados, VPN e pagamentos**. A instalação completa e retomável continua em desenvolvimento.
 
+## Conta proprietária e administração
+
+As instruções para configurar ou alterar manualmente a conta principal estão em [docs/OWNER-ACCOUNT-CONFIG.md](docs/OWNER-ACCOUNT-CONFIG.md). Senhas, tokens e chaves privadas devem ser definidos diretamente no MikroTik ou no formulário protegido; não os grave no repositório.
+
 ## Recursos do sistema
 
 - Cadastro, login por telefone ou nome de usuário (mesma senha) e painel do cliente.
