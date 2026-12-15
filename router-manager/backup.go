@@ -75,6 +75,7 @@ func (c *routerClient) exportText(ctx context.Context)(content []byte,filename s
 		chunk,ok:=rows[0]["data"].(string);if !ok{return nil,"",errors.New("resposta de leitura de arquivo inválida")}
 		if chunk=="" {break}
 		chunkBytes:=[]byte(chunk)
+		if len(chunkBytes)>32768{return nil,"",errors.New("RouterOS retornou bloco maior que 32 KiB")}
 		if out.Len()+len(chunkBytes)>maxConfigExport{return nil,"",errors.New("exportação excede 4 MiB; operação cancelada")}
 		_,_=out.Write(chunkBytes)
 		offset+=len(chunkBytes)
@@ -89,6 +90,7 @@ func (a *app) exportConfiguration(w http.ResponseWriter,r *http.Request) {
 	dec:=json.NewDecoder(r.Body);dec.DisallowUnknownFields()
 	if err:=dec.Decode(&input);err!=nil {http.Error(w,"requisição inválida",http.StatusBadRequest);return}
 	var extra any;if err:=dec.Decode(&extra);err!=io.EOF {http.Error(w,"requisição inválida",http.StatusBadRequest);return}
+	if mediaType:=strings.ToLower(strings.TrimSpace(strings.Split(r.Header.Get("Content-Type"),";")[0]));mediaType!="application/json" {http.Error(w,"Content-Type inválido",http.StatusUnsupportedMediaType);return}
 	if strings.TrimSpace(input.Username)==""||len(input.Username)>128||input.Password==""||len(input.Password)>256 {
 		http.Error(w,"credenciais temporárias inválidas",http.StatusBadRequest);return
 	}
