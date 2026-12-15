@@ -216,6 +216,14 @@ func TestRecomputeExpiryPreservesLegacyEntitlement(t *testing.T) {
 	}
 }
 
+func TestParseAdminCIDRsRejectsEmptyAllowlist(t *testing.T) {
+	for _, raw := range []string{"", " ", ", ,"} {
+		if _, err := parseAdminCIDRs(raw); err == nil {
+			t.Fatalf("empty administrative allowlist %q was accepted", raw)
+		}
+	}
+}
+
 func TestParseAdminCIDRsRejectsWorld(t *testing.T) {
 	if _, err := parseAdminCIDRs("0.0.0.0/0"); err == nil {
 		t.Fatal("world-open admin CIDR accepted")
