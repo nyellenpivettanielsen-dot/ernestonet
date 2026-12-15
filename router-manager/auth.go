@@ -92,12 +92,18 @@ func sameOrigin(r *http.Request) bool {
 	origin:=r.Header.Get("Origin")
 	return origin!=""&&origin=="https://"+r.Host
 }
-func ipAllowed(networks []*net.IPNet,remote string)bool {\n\thost,_,err:=net.SplitHostPort(remote);if err!=nil{host=remote};ip:=net.ParseIP(strings.Trim(host,"[]"));if ip==nil{return false};for _,n:=range networks{if n.Contains(ip){return true}};return false\n}\nfunc secureNetwork(networks []*net.IPNet,next http.Handler)http.Handler {
+func ipAllowed(networks []*net.IPNet,remote string)bool {
+	host,_,err:=net.SplitHostPort(remote)
+	if err!=nil {host=remote}
+	ip:=net.ParseIP(strings.Trim(host,"[]"))
+	if ip==nil {return false}
+	for _,n:=range networks {if n.Contains(ip) {return true}}
+	return false
+}
+func secureNetwork(networks []*net.IPNet,next http.Handler)http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.TLS==nil {http.Error(w,"HTTPS obrigatório",http.StatusUpgradeRequired);return}
-		ip:=net.ParseIP(remoteIP(r.RemoteAddr));allowed:=false
-		for _,n:=range networks {if ip!=nil&&n.Contains(ip){allowed=true;break}}
-		if !allowed {http.Error(w,"not found",http.StatusNotFound);return}
+		if !ipAllowed(networks,r.RemoteAddr) {http.Error(w,"not found",http.StatusNotFound);return}
 		next.ServeHTTP(w,r)
 	})
 }
