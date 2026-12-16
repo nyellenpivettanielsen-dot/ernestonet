@@ -86,3 +86,17 @@ Os itens acima são observações, não homologação. Nenhum teste de rede, TLS
 ## Condição de produção
 
 Não aceitar pagamentos reais até concluir a homologação física e todos os itens de `docs/ACCEPTANCE-TESTS.md`. Não formatar discos nem habilitar gateways reais automaticamente.
+
+
+## Assistente de configuração do provedor — primeira interface
+
+- Criada página autenticada `/admin/setup`, servida pelo próprio serviço local.
+- Painel administrativo inclui link “Configurar provedor”.
+- Fluxo guiado em seis etapas: identidade comercial, internet/WAN/LAN/Wi-Fi, planos, proprietário, pagamentos/acesso remoto/backup e revisão.
+- Permite gerar arquivo JSON de planejamento sem incluir senhas, tokens ou chaves.
+- Valores iniciais editáveis: provedor ErnestoNet, usuário sugerido `ernestogm`, R$ 15,00, 30 dias, 3 dispositivos e janela temporária de 10 minutos.
+- O formulário não persiste credenciais nem aplica mudanças no RouterOS. O arquivo exportado define `mode=planning_only` e `apply_changes=false`.
+- O SSID é tratado como configuração do AP externo quando o AP está em bridge; não se promete alterar rádios/APs sem integração suportada.
+- A rota é protegida pela autenticação administrativa e pelas restrições de IP já aplicadas ao painel.
+- Teste automatizado verifica conteúdo essencial, cabeçalhos no-store e ausência de senha fixa.
+- **Limite atual:** ainda faltam leitura de inventário ao vivo integrada ao wizard, salvamento seguro do rascunho, análise automática de conflitos, execução dos módulos RouterOS, credenciais secretas por canal protegido, backup verificado e rollback. Esta entrega é a primeira interface funcional de planejamento, não o instalador completo.
